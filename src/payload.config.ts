@@ -4,6 +4,7 @@ import { uk } from '@payloadcms/translations/languages/uk';
 import { captureException } from '@sentry/nextjs';
 import path from 'path';
 import { buildConfig, defaultLoggerOptions } from 'payload';
+import sharp from 'sharp';
 import { fileURLToPath } from 'url';
 
 import { collections } from './collections';
@@ -87,8 +88,16 @@ export default buildConfig({
       clientUploads: true,
       // The same schema with and without the token (CI and local runs have none).
       alwaysInsertFields: true,
+      // A file the server writes — a crop, an import — gets a new name, so the old one is deleted and
+      // the marked photo's address, cached a year, changes with it. Without it a crop keeps its name
+      // and Blob overwrites the file in place. The browser's uploads keep the key the server gives.
+      addRandomSuffix: true,
     }),
   ],
+  // For the admin's crop: Payload crops with nothing else. It leaves a JPEG or PNG upload as it came,
+  // but re-encodes every WebP, GIF and TIFF one (WebP at q80, no metadata) — accepted, as the
+  // storefront re-encodes every photo anyway (adr-20261130-photo-crop-with-sharp).
+  sharp,
   secret: env.PAYLOAD_SECRET,
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),

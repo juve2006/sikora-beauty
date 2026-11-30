@@ -203,7 +203,11 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
     site password closes to `next/image`'s own request (adr-20261029-site-password);
     `images.remotePatterns` admits only our store's host, read from `BLOB_READ_WRITE_TOKEN`.
     Locally photos stay on `/api/media/file/`. The move to R2 needs the same: public URLs, and
-    their host in `remotePatterns`. A product's photos reach the storefront only through
+    their host in `remotePatterns`. The admin crops a photo in Payload's edit drawer with `sharp`,
+    which `buildConfig` gets for that and which, so given, re-encodes every WebP, GIF and TIFF
+    upload once (WebP q80); a file the server writes takes Blob's random suffix,
+    so a cropped photo gets a new name and a new marked address; photos have no focal point
+    (adr-20261130-photo-crop-with-sharp). A product's photos reach the storefront only through
     `productPhotos()` (`src/lib/product-page.ts`) as `/api/photo/v2/<id>/<filename>`: a root endpoint
     of Payload (`src/lib/watermark.ts`), past the site password and admitted by
     `images.localPatterns`, fetches the original from its `url` and answers it with the store's mark

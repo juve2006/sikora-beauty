@@ -22,6 +22,9 @@ with no `imageSizes`. Widens adr-20261029-site-password by one more GET past the
 Refined by adr-20261114-mark-in-cosmetikas-place (2026-11-14): the mark's middle at 90.75% of the
 height, a patch over cosmetika's mark, the photo carried out to the card's frame, as `/photo/v2`.
 
+Refined by adr-20261130-photo-crop-with-sharp (2026-11-30): `sharp` crops in the admin too, and the
+owner's crop rewrites the original under a new name; the mark still never does.
+
 ## Context
 
 The client's mockup of a product photo (`.ai/workspace/client-feedback-2026-11-12/69-product-photo-watermark.png`)
