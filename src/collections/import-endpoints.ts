@@ -113,8 +113,9 @@ async function importOne(
         );
       }
       const data = Buffer.from(await response.arrayBuffer());
-      // Every environment shares one Blob store, and a server upload overwrites a file of the same
-      // name: a run on another database must never replace Production's photo.
+      // Every environment shares one Blob store, so a run on another database must never replace
+      // Production's photo: Blob's own suffix (payload.config) keeps names apart, and this one keeps
+      // them apart on a local disk too.
       const name = `${product.slug}-${index + 1}-${crypto.randomUUID().slice(0, 8)}.${mimetype.slice('image/'.length)}`;
       const doc = await req.payload.create({
         collection: 'media',

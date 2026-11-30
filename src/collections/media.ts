@@ -9,7 +9,8 @@ export const Media: CollectionConfig = {
   admin: { group: 'Каталог' },
   access: { read: servedOrStaff, ...editors },
   hooks: storefrontHooks,
-  upload: { mimeTypes: ['image/*'] },
+  // No focal point: nothing reads one, and changing it re-uploaded the whole file.
+  upload: { mimeTypes: ['image/*'], focalPoint: false },
   fields: [
     {
       name: 'markPreview',

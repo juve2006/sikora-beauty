@@ -265,8 +265,6 @@ export interface Media {
   filesize?: number | null;
   width?: number | null;
   height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
 }
 /**
  * Зона — верхній рівень каталогу (Обличчя, Тіло…), поле «Зона» в ній порожнє. Категорія — тип товару всередині зони: виберіть зону в полі «Зона».
@@ -925,8 +923,6 @@ export interface MediaSelect<T extends boolean = true> {
   filesize?: T;
   width?: T;
   height?: T;
-  focalX?: T;
-  focalY?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

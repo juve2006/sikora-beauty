@@ -10,9 +10,12 @@ paths:
   - src/lib/env.ts
   - src/collections/media.ts
 summary: Product photos go to a public Vercel Blob store, token required on Vercel, until the production host moves them to R2
-reviewed_at: 2026-10-30
+reviewed_at: 2026-11-30
 ---
 # Until the production host exists, uploaded photos live in a public Vercel Blob store
+
+Refined by adr-20261130-photo-crop-with-sharp (2026-11-30): `sharp` in Payload's config for the
+admin's crop, a random suffix on every file the server writes, and no focal point.
 
 ## Context
 
