@@ -30,7 +30,8 @@ deleting) or a cosmetologist («Косметолог»: fills in and publishes t
 drafts with photos, texts and prices, and changes prices in bulk through a CSV. A published
 product has its page at `/product/<slug>` (`/en/product/<slug>`): photos with the store's mark,
 added when a photo is shown where cosmetika.com.ua's mark stood, which it covers, the photo's
-backdrop carried out to the card's frame (the upload stays as it was), price, availability,
+backdrop carried out to the card's frame (the upload stays as it was; a photo's admin page shows
+it with or without the mark by «Знак на фото»), price, availability,
 its texts, delivery and payment, related products and «Додати в кошик»; every product card — the
 brand, the name, the short description, the volume and the price — has «У кошик» too; delivery is free from
 3500 грн, which the strip over the header, the product page and the checkout say. The strip, olive

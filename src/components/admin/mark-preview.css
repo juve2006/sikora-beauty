@@ -1,0 +1,22 @@
+.mark-preview {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  margin-bottom: 24px;
+}
+
+.mark-preview__photo {
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  border: 1px solid var(--theme-elevation-150);
+}
+
+.mark-preview__note {
+  margin: 0 0 24px;
+  color: var(--theme-elevation-600);
+}
+
+.mark-preview .mark-preview__note {
+  margin-bottom: 0;
+}

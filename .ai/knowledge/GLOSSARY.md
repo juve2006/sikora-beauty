@@ -85,6 +85,14 @@ One sellable item with one volume and one price, carrying the rich fields.
 Informal synonyms: товар, SKU, позиція.
 Use in: source code, schema, API, documentation.
 
+## Photo Mark
+
+The store's wordmark the site lays over a product's photo when it shows it; the photo's file stays
+without it, and no other photo gets it.
+
+Informal synonyms: знак на фото, водяний знак, ватермарка, watermark.
+Use in: UI strings («Знак на фото»), documentation.
+
 ## Rich Fields
 
 The product's expert content beyond name and price: purpose and expected cosmetic effect,
