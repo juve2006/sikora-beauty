@@ -12,6 +12,7 @@ KM_USAGE="usage: jig knowledge check [--quiet]
        jig knowledge paths add|remove <id> <glob>
        jig knowledge summary <id> <text>
        jig knowledge stages add|remove <id> <stage>
+       jig knowledge supersede <old-id> --by <new-id>
        jig knowledge proposed [--json]
        jig knowledge accept <id>... [--revision <n>] [--json]
        jig knowledge reject <id>... [--revision <n>] [--json]
@@ -32,7 +33,7 @@ cmd_knowledge() {
   local sub="${1:-}"
   [ $# -gt 0 ] && shift
   case "$sub" in
-    check | new | paths | stale | reviewed | accept | reject | decide | proposed | inventory | summary | stages | changed | sources | read | adr-convention) ;;
+    check | new | paths | stale | reviewed | accept | reject | decide | proposed | inventory | summary | stages | supersede | changed | sources | read | adr-convention) ;;
     *) jig_die "$KM_USAGE" ;;
   esac
 
@@ -105,6 +106,7 @@ cmd_knowledge() {
     proposed) km_proposed "$@" ;;
     summary) km_summary "$@" ;;
     stages) km_stages "$@" ;;
+    supersede) km_supersede "$@"; jig_status_page_touch --full ;;
     inventory) km_inventory "$@" ;;
     changed) km_changed "$@" ;;
     sources) km_sources "$@" ;;
@@ -531,6 +533,58 @@ km_summary() {
   doc=$(km_doc_by_id "$id")
   fm_set "$doc" summary "$text" || jig_die "knowledge summary: could not write: $id"
   printf 'summary    %s\n' "$(km_rel "$doc")"
+}
+
+# km_supersede <old-id> --by <new-id> — retire one document in favour of another:
+# `status: superseded` on the old one, `supersedes: <old-id>` on the new one.
+# Everything is refused before the first write; if the second write fails the
+# first is put back, so a refusal or a failure leaves both documents as they were.
+km_supersede() {
+  local usage="usage: jig knowledge supersede <old-id> --by <new-id>"
+  local old="" new=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --by) [ $# -ge 2 ] || jig_die "knowledge supersede: --by requires an id"
+        new="$2"; shift 2 ;;
+      -*) jig_die "knowledge supersede: unknown argument: $1" ;;
+      *) [ -z "$old" ] || jig_die "knowledge supersede: unknown argument: $1"
+        old="$1"; shift ;;
+    esac
+  done
+  if [ -z "$old" ] || [ -z "$new" ]; then jig_die "$usage"; fi
+  [ "$old" != "$new" ] || jig_die "knowledge supersede: a document cannot supersede itself: $old"
+
+  local old_file new_file
+  old_file=$(km_doc_by_id "$old")
+  new_file=$(km_doc_by_id "$new")
+
+  local old_type new_type old_status new_status held
+  old_type=$(fm_get "$old_file" type)
+  new_type=$(fm_get "$new_file" type)
+  old_status=$(fm_get "$old_file" status)
+  new_status=$(fm_get "$new_file" status)
+
+  [ "$old_type" = "$new_type" ] \
+    || jig_die "knowledge supersede: $old is type $old_type but $new is type $new_type; a document is replaced by one of its own type"
+  [ "$old_status" != superseded ] || jig_die "knowledge supersede: $old is already superseded"
+  jig_knowledge_status_resolvable "$old_status" \
+    || jig_die "knowledge supersede: $old is $old_status; only an active or accepted document is superseded"
+  jig_knowledge_status_resolvable "$new_status" \
+    || jig_die "knowledge supersede: $new is $new_status; the replacing document must be active or accepted (accept it first)"
+  # `supersedes` holds one id: writing over another would leave that document
+  # superseded with no successor naming it.
+  held=$(fm_get "$new_file" supersedes)
+  [ -z "$held" ] || jig_die "knowledge supersede: $new already supersedes $held; one document replaces one"
+  [ "$(fm_get "$old_file" supersedes)" != "$new" ] \
+    || jig_die "knowledge supersede: $old already supersedes $new; that would be a cycle"
+
+  fm_set "$old_file" status superseded || jig_die "knowledge supersede: could not write: $old"
+  if ! fm_set "$new_file" supersedes "$old"; then
+    fm_set "$old_file" status "$old_status" || :
+    jig_die "knowledge supersede: could not write: $new"
+  fi
+  printf 'superseded %s  by %s\n' "$(km_rel "$old_file")" "$new"
+  printf 'supersedes %s  %s\n' "$(km_rel "$new_file")" "$old"
 }
 
 # --- accept / reject --------------------------------------------------------------
@@ -1106,6 +1160,10 @@ km_check() {
   KM_META_FILE=$(mktemp "${TMPDIR:-/tmp}/jig-knowledge-meta.XXXXXX")
   KM_TRACKED_FILE=$(mktemp "${TMPDIR:-/tmp}/jig-knowledge-tracked.XXXXXX")
   KM_SOURCES_FILE=$(mktemp "${TMPDIR:-/tmp}/jig-knowledge-sources.XXXXXX")
+  KM_SUPERSEDES_FILE=$(mktemp "${TMPDIR:-/tmp}/jig-knowledge-supersedes.XXXXXX")
+  KM_SUPERSEDED_FILE=$(mktemp "${TMPDIR:-/tmp}/jig-knowledge-superseded.XXXXXX")
+  jig_cleanup_add "$KM_SUPERSEDES_FILE"
+  jig_cleanup_add "$KM_SUPERSEDED_FILE"
   jig_cleanup_add "$KM_LIST_FILE"
   jig_cleanup_add "$KM_IDS_FILE"
   jig_cleanup_add "$KM_IDS_ALL_FILE"
@@ -1126,17 +1184,22 @@ km_check() {
   # Pass 1: collect all declared ids up front, so `supersedes` can reference an
   # id defined in a document that sorts after the one referencing it, and the
   # `requires` graph can be walked in either direction.
-  local t meta_status meta_reqs
+  local t meta_status meta_reqs meta_supersedes block
   t=$(printf '\t')
   while IFS= read -r file; do
     [ -n "$file" ] || continue
     jig_knowledge_is_global "$file" && continue
-    fm_has "$file" || continue
-    id=$(fm_get "$file" id)
+    fm_read_v block "$file" || continue
+    fm_get_block_v id "$block" id
     [ -n "$id" ] || continue
     printf '%s\n' "$id" >> "$KM_IDS_ALL_FILE"
     relpath=$(jig_relpath "$file" "$JIG_PROJECT")
-    meta_status=$(fm_get "$file" status)
+    fm_get_block_v meta_status "$block" status
+    # Who is replaced and who replaces: pass 4 asks that every superseded
+    # document has a successor naming it.
+    fm_get_block_v meta_supersedes "$block" supersedes
+    [ -z "$meta_supersedes" ] || printf '%s\n' "$meta_supersedes" >> "$KM_SUPERSEDES_FILE"
+    [ "$meta_status" != superseded ] || printf '%s%s%s\n' "$id" "$t" "$relpath" >> "$KM_SUPERSEDED_FILE"
     meta_reqs=$(fm_list "$file" requires | sed '/^$/d' | tr '\n' ',' | sed 's/,$//')
     printf '%s%s%s%s%s%s%s\n' \
       "$id" "$t" "$relpath" "$t" "$meta_status" "$t" "$meta_reqs" >> "$KM_META_FILE"
@@ -1152,6 +1215,16 @@ km_check() {
 
   # Pass 3: the `requires` graph, which no single document can validate alone.
   km_check_requires "$KM_META_FILE"
+
+  # Pass 4: every superseded document must be named in some other document's
+  # `supersedes`.
+  local old_id old_rel supersedes_all
+  supersedes_all=$(cat "$KM_SUPERSEDES_FILE")
+  while IFS="$t" read -r old_id old_rel; do
+    [ -n "$old_id" ] || continue
+    jig_has_line "$old_id" "$supersedes_all" \
+      || km_warn "$old_rel" "status superseded but no document names it in supersedes (jig knowledge supersede $old_id --by <new-id>)"
+  done < "$KM_SUPERSEDED_FILE"
 
   [ "$KM_QUIET" -eq 1 ] \
     || printf 'knowledge check: %d documents, %d failures, %d warnings\n' \
@@ -1431,8 +1504,8 @@ km_stub_sources() {
 # ", a decision record" when the stub is an ADR: a team's accepted decision
 # is never edited in place, so an edit to one must stand out in the report.
 km_source_note() {
-  printf '%s\n' "$2" | awk -F '\t' -v s="$1" '$1 == s {
-    printf "source of %s%s\n", $2, ($3 == "adr" ? ", a decision record" : ""); exit }'
+  printf '%s\n' "$2" | awk -F '\t' -v s="$1" '!d && $1 == s {
+    printf "source of %s%s\n", $2, ($3 == "adr" ? ", a decision record" : ""); d = 1 }'
 }
 
 # km_changed_sources_block <base> — `knowledge changed --to-review`: the
@@ -3035,86 +3108,12 @@ _km_json_main() {
   esac
 }
 
-# _km_utf8_clean <s> — _KM_CLEAN <- <s> without the bytes that are not valid
-# UTF-8, _KM_LOSSY <- true when there were any. json_quote lets such bytes
-# through as they are, and one of them makes the whole line invalid JSON: a
-# source file is anything a person committed. Strict UTF-8 is checked and
-# repaired by iconv; where there is none, every byte outside ASCII becomes `?`,
-# one per byte, which is the lossy end of the same thing.
+# _km_utf8_clean <s> — json_utf8_clean (json.sh) into _KM_CLEAN and _KM_LOSSY,
+# the names this file's readers use.
 _km_utf8_clean() {
-  local ascii src
-  _KM_CLEAN=$1
-  _KM_LOSSY=false
-  if command -v iconv >/dev/null 2>&1; then
-    # Some iconv builds (macOS) accept what is not UTF-8 to a JSON parser: bytes
-    # F5 to FF, which lead no character, and F4 followed by 90 to BF, which leads
-    # one above U+10FFFF. Those go first; the continuation bytes they leave alone
-    # are iconv's to drop. F4 followed by 80 to 8F is U+100000 to U+10FFFF, valid
-    # and kept.
-    src=$(printf '%sx' "$1" | LC_ALL=C tr -d '\365-\377')
-    src=${src%x}
-    if [ -n "$(printf '%s' "$src" | LC_ALL=C tr -cd '\364')" ]; then
-      _km_drop_above_unicode "$src"
-      src=$_KM_CLEAN
-      _KM_CLEAN=$1
-    fi
-    if [ "$src" = "$1" ] && printf '%s' "$1" | iconv -f UTF-8 -t UTF-8 >/dev/null 2>&1; then
-      return 0
-    fi
-    # The sentinel keeps the trailing newlines $(...) would strip, and ends a
-    # truncated sequence the way following bytes would: three of them, since a
-    # four-byte lead left with fewer behind it takes them down with it (macOS
-    # iconv drops an incomplete last character whole).
-    _KM_CLEAN=$(printf '%sxxx' "$src" | iconv -c -f UTF-8 -t UTF-8 2>/dev/null || true)
-    _KM_CLEAN=${_KM_CLEAN%xxx}
-    _KM_LOSSY=true
-    return 0
-  fi
-  # Printable ASCII, tab, carriage return and newline stay.
-  ascii=$(printf '\t\r -~')
-  if [ -z "$(printf '%s' "$1" | LC_ALL=C tr -d "\n$ascii")" ]; then
-    return 0
-  fi
-  _KM_CLEAN=$(printf '%sx' "$1" | LC_ALL=C tr -c "\n$ascii" '?')
-  _KM_CLEAN=${_KM_CLEAN%x}
-  _KM_LOSSY=true
-}
-
-# _km_drop_above_unicode <s> — _KM_CLEAN <- <s> without each F4 byte and the byte
-# from 90 to BF that follows it. Matched by the shell, byte by byte under the C locale: sed and awk
-# would drop the carriage return of a CRLF line under Git Bash (conventions/shell.md). The text is
-# split on F4 by word splitting, not stripped with ${s//pattern/}: on bash 3.2 that substitution
-# costs the text's length once per match, and a source file can be long and hold many of them.
-# The `x` keeps a trailing F4's empty field, and the trailing newlines $(...) would strip.
-#
-# The work runs in a $(...) with a plain LC_ALL=C, never under `local LC_ALL=C`: bash restores a
-# local locale on return, which crashes Homebrew's bash on macOS now and then, while the
-# subshell's assignment dies with it, unrestored (conventions/shell.md). The text comes back
-# through the same sentinel-guarded $(...) that _km_utf8_clean already passes it through first,
-# and globbing needs no restoring there.
-_km_drop_above_unicode() {
-  _KM_CLEAN=$(
-    LC_ALL=C
-    # Each pattern opens with `(`: bash 3.2 cannot parse a bare `pattern)` inside $(...).
-    case $1 in (*$'\364'*) ;; (*) printf '%sx' "$1"; exit 0 ;; esac
-    local IFS=$'\364' part first=1
-    local -a parts acc
-    set -f
-    # shellcheck disable=SC2206 # the split on IFS is the point; globbing is off
-    parts=(${1}x)
-    # The pieces are joined once at the end: appending each to one string would
-    # copy all of it again per F4.
-    for part in "${parts[@]}"; do
-      if [ -n "$first" ]; then acc[0]=$part; first=; continue; fi
-      case $part in
-        ([$'\220'-$'\277']*) acc[${#acc[@]}]=${part#?} ;;
-        (*) acc[${#acc[@]}]=$'\364'$part ;;
-      esac
-    done
-    IFS=
-    printf '%s' "${acc[*]}"
-  )
-  _KM_CLEAN=${_KM_CLEAN%x}
+  json_utf8_clean "$1"
+  _KM_CLEAN=$_JSON_CLEAN
+  _KM_LOSSY=$_JSON_LOSSY
 }
 
 # _km_json_print <json> — the producer's one value, free of bytes that are not
@@ -3165,32 +3164,6 @@ _km_json_list() {
 $1
 EOF
   _JSON="[$out]"
-}
-
-# _km_json_quote_text <s> — _JSON <- <s> as a JSON string, for a text that may
-# be large: json_quote is quadratic in the length on bash 3.2 (a 83 KB diff
-# took minutes), so the escaping is one awk pass over the lines instead. A
-# backslash, a quote and every control byte are escaped as json_quote does;
-# <s> is a diff, so it is lines ending in a newline and is checked UTF-8 already.
-_km_json_quote_text() {
-  _JSON=$(printf '%s' "$1" | LC_ALL=C awk '
-    BEGIN {
-      cls = "[\\\\\"" sprintf("%c", 1) "-" sprintf("%c", 31) "]"
-      for (i = 1; i < 32; i++) esc[sprintf("%c", i)] = sprintf("\\u%04x", i)
-      esc["\n"] = "\\n"; esc["\r"] = "\\r"; esc["\t"] = "\\t"
-      esc["\\"] = "\\\\"; esc["\""] = "\\\""
-      ORS = ""; print "\""
-    }
-    {
-      line = $0; out = ""
-      while (match(line, cls)) {
-        out = out substr(line, 1, RSTART - 1) esc[substr(line, RSTART, 1)]
-        line = substr(line, RSTART + 1)
-      }
-      print out line "\\n"
-    }
-    END { print "\"" }
-  ')
 }
 
 # _km_waiting_field <tip> <path> <key> — a frontmatter value of the document as it is
@@ -3386,7 +3359,7 @@ _km_sources_diff_json() {
   [ "$_KM_LOSSY" = false ] || lossy=true
   json_quote "$state"; out="$out,\"state\":$_JSON"
   json_str_or_null "$KM_DIFF_HASH"; out="$out,\"approved_hash\":$_JSON"
-  if [ -n "$text" ]; then _km_json_quote_text "$text"; else _JSON=null; fi
+  if [ -n "$text" ]; then json_quote_text "$text"; else _JSON=null; fi
   out="$out,\"diff\":$_JSON,\"lossy\":$lossy}"
   _km_json_print "$out"
 }
@@ -3420,21 +3393,13 @@ km_stages() {
 # _km_json_text <file> — _JSON <- the file's whole text as a JSON string, _KM_LOSSY
 # <- true when bytes that are not UTF-8 were dropped from it. The text is read with
 # a sentinel, so the trailing newlines $(...) would strip stay, and is escaped by
-# _km_json_quote_text's one pass, which ends every line it sees with a newline:
-# a file that does not end in one gets it back off.
+# json_quote_text (json.sh), which takes a long text line by line.
 _km_json_text() {
   local text
   text=$(cat "$1" && printf x) || jig_die "knowledge read: cannot read $1"
   text=${text%x}
   _km_utf8_clean "$text"
-  text=$_KM_CLEAN
-  if [ -n "$text" ] && [ "${text%$'\n'}" = "$text" ]; then
-    _km_json_quote_text "$text
-"
-    _JSON="${_JSON%\\n\"}\""
-  else
-    _km_json_quote_text "$text"
-  fi
+  json_quote_text "$_KM_CLEAN"
 }
 
 # _km_read_json <id> — the data of `knowledge read <id> --json`: the document's
