@@ -68,7 +68,8 @@ into knowledge because they exist. Retain only the accepted intent in its durabl
 
 Update the document that owns the topic instead of adding a parallel one. Several tasks
 over time shape one feature document. When a decision replaces an earlier one, mark the
-old ADR `superseded` rather than editing history.
+old ADR `superseded` rather than editing history: `.ai/scripts/jig knowledge supersede <old-id> --by <new-id>`
+sets the old status and the new `supersedes`, and refuses what it cannot do cleanly.
 
 A part of `ARCHITECTURE.md` under **Intended — not built yet** that this task built moves out
 of that heading and is described as built — as it is, where it differs from the intention.
@@ -155,7 +156,9 @@ Every other run checks the roadmap here, before the commit:
 It checks the roadmap items that name the task when its `task.md` carries a `Spec:` line, so
 the checkmark reaches the base branch in the same change as the work; for a task with no link
 it says so and changes nothing. If it reports that no roadmap item names the task, the roadmap
-and the task disagree: ask the human, and do not edit the roadmap by hand.
+and the task disagree: ask the human, and do not edit the roadmap by hand. An item missed after the
+merge shows in `jig status` as `roadmap behind`; `jig spec item check <spec> --merged` checks it
+through a pull request.
 
 A task that was abandoned or moved instead of finished has no checkmark to earn: `jig task abandon
 <id> --reason` closed its item with why (`jig spec drop`). What the move decided about the system —
