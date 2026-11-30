@@ -12,6 +12,14 @@ export const Media: CollectionConfig = {
   upload: { mimeTypes: ['image/*'] },
   fields: [
     {
+      name: 'markPreview',
+      type: 'ui',
+      admin: {
+        components: { Field: '/components/admin/mark-preview' },
+        disableListColumn: true,
+      },
+    },
+    {
       name: 'alt',
       type: 'text',
       label: 'Що на фото (для незрячих і пошуку)',

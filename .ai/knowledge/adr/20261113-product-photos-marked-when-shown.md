@@ -10,8 +10,9 @@ paths:
   - src/lib/watermark.ts
   - src/lib/wordmark.ts
   - src/lib/product-page.ts
+  - "src/components/admin/mark-*.tsx"
 summary: Product photos get the store's wordmark when shown, through GET /api/photo/v1/:id/:filename with sharp, cached a year; the Blob original stays clean for the admin and Merchant Center
-reviewed_at: 2026-11-14
+reviewed_at: 2026-11-30
 ---
 # A product photo carries the store's mark, made when the photo is shown; the original stays clean
 
