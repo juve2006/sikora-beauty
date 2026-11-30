@@ -11,6 +11,9 @@ summary: Card via monobank acquiring with Checkbox receipts, plus Nova Poshta ca
 ---
 # Customers pay by card through monobank acquiring or cash on delivery through Nova Poshta
 
+Refined by adr-20261130-card-provider-monobank (2026-11-30): on 2026-11-06 the developer chose
+monobank although the owner banks at PrivatBank, and rejected LiqPay and Platon.
+
 ## Context
 
 Ukrainian shoppers of cosmetics often prefer to pay on receipt; card payments on a site need a
