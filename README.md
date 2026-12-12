@@ -1,7 +1,8 @@
 # ROSYNASKIN
 
 Online store for professional skincare and beauty gadgets — Dr.Spiller, Glymed+, Innoaesthetics,
-Me line, Dermafirm, Braderm, Institutum — with a care finder and cosmetologist consultations.
+Me line, Dermafirm, Braderm, Institutum, Lipss, Mediceuticals — with a care finder and cosmetologist
+consultations.
 Storefront in Ukrainian (default) and English. The repository and the services behind it keep the
 earlier name, `sikora-beauty`.
 
@@ -27,7 +28,12 @@ way to the storefront, shows every field a product must have, and a product says
 live; words of a medical claim are flagged as they are typed. Every admin user is an owner («Власник»: users, prices, availability,
 deleting) or a cosmetologist («Косметолог»: fills in and publishes the catalog). The owner's
 «Інструменти → Імпорт» page brings Dr. Spiller, Instytutum and Braderm from cosmetika.com.ua as
-drafts with photos, texts and prices, and changes prices in bulk through a CSV. A published
+drafts with photos, texts and prices, and changes prices in bulk through a CSV. The developer's
+`npm run brand-texts` takes the texts of existing products from each brand's own site, and
+Dr.Spiller's photos from the brand's own (totispharma) — published at once on a product already on
+the storefront, a draft on the rest; `npm run brand-products` brings the products of Me line, Glymed+,
+Innoaesthetics, Dermafirm, Lipss and Mediceuticals the store did not have, as drafts with the site's
+photo, texts and regular price (`src/db/brand-texts.ts` and `src/db/brand-products.ts` say how). A published
 product has its page at `/product/<slug>` (`/en/product/<slug>`): photos with the store's mark,
 added when a photo is shown where cosmetika.com.ua's mark stood, which it covers, the photo's
 backdrop carried out to the card's frame (the upload stays as it was; a photo's admin page shows

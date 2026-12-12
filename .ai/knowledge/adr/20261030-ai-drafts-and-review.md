@@ -14,6 +14,7 @@ paths:
   - src/components/admin/claims-warning.tsx
   - src/components/admin/translate-button.tsx
   - src/collections/products.ts
+  - src/lib/ai-draft-call.ts
 summary: Claude Haiku drafts product texts from pasted brand material (no INCI); an AI or imported draft is not published until marked «Перевірено»; a wording checklist warns
 reviewed_at: 2026-10-30
 ---

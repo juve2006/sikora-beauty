@@ -68,8 +68,11 @@ Nothing below is built yet; "checked by" names the check each rule gets once cod
   checked by: a required source field, review)
 - A product is visible on the storefront only after a person with an admin role publishes it; an
   import or an AI draft never publishes by itself, nor before a person marks its texts
-  «Перевірено». (adr-20261028-reviewed-ai-content-drafts, refined by adr-20261029-admin-roles and
-  adr-20261030-ai-drafts-and-review; checked by: Payload drafts and `access.read` on `products`,
+  «Перевірено». One exception: the developer's brand-site scripts publish their texts and photos on
+  a product already on the storefront; a new product or one not on sale yet still waits.
+  (adr-20261028-reviewed-ai-content-drafts, refined by adr-20261029-admin-roles,
+  adr-20261030-ai-drafts-and-review and adr-20261212-brand-site-content; checked by: Vitest on
+  `otherEdits` in `tests/brand-sites.test.ts`, and Payload drafts and `access.read` on `products`,
   `requireReview`, Vitest in `tests/content.test.ts`)
 - The store always has an owner: nobody changes their own role or deletes themselves.
   (adr-20261029-admin-roles; checked by: Vitest on `src/lib/access.ts`)
@@ -91,7 +94,9 @@ Nothing below is built yet; "checked by" names the check each rule gets once cod
   (adr-20261030-consultation-requests; checked by: Vitest on `src/lib/env.ts`)
 - Product texts describe cosmetic effects only; no medical claims. (adr-20261028-reviewed-ai-content-drafts;
   checked by: the wording checklist — the status field's description and the words
-  `src/lib/claims.ts` flags in the admin — and the person who marks the texts «Перевірено»)
+  `src/lib/claims.ts` flags in the admin — and the person who marks the texts «Перевірено»; for
+  texts the brand-site scripts publish, the words `brand-texts apply` prints before `write`, read
+  by the developer, adr-20261212-brand-site-content)
 - A published product has a Ukrainian name, whichever locale it was published from.
   (adr-20261028-storefront-languages-uk-en; checked by: the `beforeChange` hook on `products`)
 - A session is not staff: a shopper never passes `hasRole`, and no code draws a conclusion from

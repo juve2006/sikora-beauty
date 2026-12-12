@@ -151,7 +151,102 @@ export const aiDraft = z.object({
   warnings: z.string(),
 });
 
+// `npm run brand-texts`'s files: a brand page's text, saved by the script or downloaded by the
+// developer's own browser, and the draft written from it.
+export const brandPage = z.object({
+  url: z.url(),
+  text: z.string().trim().min(1, 'порожня сторінка'),
+});
+export const brandDraft = z.object({ url: z.url(), draft: aiDraft });
+// The pages the developer's browser downloads at once, by product slug.
+export const brandPages = z.record(z.string(), brandPage);
+// A page's variants with the photo each shows, as the developer's browser reads them.
+export const brandPhotos = z.object({
+  url: z.url(),
+  variants: z
+    .array(z.object({ url: z.url(), image: z.string() }))
+    .min(1, 'немає варіантів'),
+});
+export const brandPhotoPages = z.record(z.string(), brandPhotos);
+// `npm run brand-products`'s files: a new product as its brand's site shows it, its price the
+// regular one in hryvnias (totispharma shows none), its photos the site's, first the main one.
+export const foundProduct = z.object({
+  url: z.url(),
+  brand: z.string(),
+  name: z.string().trim().min(1, 'без назви'),
+  price: z.number().positive().optional(),
+  photos: z.array(z.url()),
+  volume: z.string().optional(),
+  text: z.string().trim().min(1, 'порожня сторінка'),
+});
+export const foundProducts = z.record(z.string(), foundProduct);
+// What a Shopify shop's products.json gives, of what we take.
+export const shopifyProducts = z.object({
+  products: z.array(
+    z.object({
+      handle: z.string(),
+      title: z.string(),
+      body_html: z.string().nullable(),
+      variants: z
+        .array(
+          z.object({
+            title: z.string(),
+            price: z.string(),
+            compare_at_price: z.string().nullable(),
+          }),
+        )
+        .min(1),
+      images: z.array(z.object({ src: z.url() })),
+    }),
+  ),
+});
+
 // A row of the owner's price list.
+// The CSVs of the brand-site scripts, corrected by hand before anything is written: a cell that is not
+// what it should be stops the run before its first write.
+const positive = (message: string) =>
+  z
+    .string()
+    .trim()
+    .refine(
+      (value) => value === '' || Number(value.replace(',', '.')) > 0,
+      message,
+    )
+    .transform((value) =>
+      value === '' ? undefined : Number(value.replace(',', '.')),
+    );
+
+export const brandMatchRow = z.object({
+  slug: z.string().trim().min(1, 'Немає адреси товару (slug)'),
+  brand: z.string().trim(),
+  name: z.string().trim(),
+  // An empty cell: the product has no page on the brand's site.
+  url: z.union([z.literal(''), z.url('Сторінка — не адреса')]),
+});
+
+export const brandProductRow = z.object({
+  slug: z
+    .string()
+    .trim()
+    .regex(/^[a-z0-9-]+$/, 'slug — лише a-z, 0-9 і дефіс'),
+  brand: z.string().trim().min(1, 'Немає бренду'),
+  name: z.string().trim().min(1, 'Немає назви'),
+  volume: positive('Обʼєм — не число'),
+  unit: z.enum(['', 'ml', 'g', 'pcs']),
+  // Hryvnias in the file, kopiyky after (RULES.md).
+  price: z
+    .string()
+    .trim()
+    .refine(
+      (value) => value === '' || parseHryvnias(value) !== null,
+      'Ціна — не сума в гривнях, як 1245 або 1245,50',
+    )
+    .transform((value) => (value === '' ? undefined : parseHryvnias(value)!)),
+  category: z.string().trim(),
+  set: z.enum(['', 'так']),
+  url: z.url('Сторінка — не адреса'),
+});
+
 export const priceRow = z.object({
   slug: z.string().trim().min(1, 'Немає адреси товару (slug)'),
   // An empty cell leaves the price as it is.
