@@ -121,6 +121,8 @@ export const brands = [
   { slug: 'dermafirm', name: 'Dermafirm' },
   { slug: 'braderm', name: 'Braderm' },
   { slug: 'institutum', name: 'Institutum' },
+  { slug: 'lipss', name: 'Lipss' },
+  { slug: 'mediceuticals', name: 'Mediceuticals' },
 ];
 
 // The home and the about page's first blocks, drafts for the owner to rewrite in the admin. `uk`

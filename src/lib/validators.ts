@@ -151,6 +151,16 @@ export const aiDraft = z.object({
   warnings: z.string(),
 });
 
+// `npm run brand-texts`'s files: a brand page's text, saved by the script or downloaded by the
+// developer's own browser, and the draft written from it.
+export const brandPage = z.object({
+  url: z.url(),
+  text: z.string().trim().min(1, 'порожня сторінка'),
+});
+export const brandDraft = z.object({ url: z.url(), draft: aiDraft });
+// The pages the developer's browser downloads at once, by product slug.
+export const brandPages = z.record(z.string(), brandPage);
+
 // A row of the owner's price list.
 export const priceRow = z.object({
   slug: z.string().trim().min(1, 'Немає адреси товару (slug)'),
