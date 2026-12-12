@@ -1,7 +1,7 @@
 # Architecture
 
-ROSYNASKIN is an online store for professional skincare from seven brands (Dr.Spiller, Glymed+,
-Innoaesthetics, Me line, Dermafirm, Braderm, Institutum) and beauty gadgets; the repository, its spec
+ROSYNASKIN is an online store for professional skincare from nine brands (Dr.Spiller, Glymed+,
+Innoaesthetics, Me line, Dermafirm, Braderm, Institutum, Mediceuticals, Lipss) and beauty gadgets; the repository, its spec
 and the services behind it keep the earlier name, `sikora-beauty` (GLOSSARY). It serves shoppers who do not know which
 professional product suits them: they find care by zone, skin type, skin condition and skin
 concern — alone, through the care finder or through the cosmetologist — in Ukrainian or English,
@@ -185,11 +185,12 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
     being saved, so a `beforeChange` hook refuses to publish from another locale a product with no
     Ukrainian name.
   - Texts written by AI or brought by the import wait for a person
-    (adr-20261030-ai-drafts-and-review): `products.review` is «Чернетка AI», «Імпорт» or
+    (adr-20261030-ai-drafts-and-review), but for the developer's brand-site scripts on a product
+    already on the storefront (adr-20261212-brand-site-content): `products.review` is «Чернетка AI», «Імпорт» or
     «Перевірено», and `requireReview` refuses to publish the first two; one status covers both
     languages. «Заповнити з AI» (`ai-draft.tsx`)
-    sends the brand's pasted material to `POST /api/products/ai-draft` (`ai-draft-endpoint.ts`),
-    where Claude Haiku drafts the Ukrainian texts against a schema with no INCI; the form fills
+    sends the brand's pasted material to `POST /api/products/ai-draft` (`ai-draft-endpoint.ts`, its
+    SDK call in `src/lib/ai-draft-call.ts`), where Claude Haiku drafts the Ukrainian texts against a schema with no INCI; the form fills
     what is empty and marks the product «Чернетка AI». Words of a medical claim are flagged as they
     are typed (`src/lib/claims.ts`, `claims-warning.tsx`), never blocked.
   - A slug is one per document, not localized, transliterated from the Ukrainian name (national
@@ -221,6 +222,12 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
   - `npm run seed:catalog` creates the missing zones, categories, vocabularies and brands by slug,
     and the care finder's draft, off, while it has neither questions nor steps; it never overwrites
     what the cosmetologist changed.
+  - The developer's scripts in `src/db/` (`payload run`, on the developer's machine, never on the
+    host) bring the brands' own sites into the catalog (adr-20261212-brand-site-content):
+    `brand-texts` the texts and Dr.Spiller's photos of products we have — published at once on a
+    product already on the storefront unless its latest draft holds someone's edit, a draft on the
+    rest — and `brand-products` new products as drafts; what they share (`brand-pages.ts`) includes the scripts the developer runs in
+    a tab of totispharma, and the sites themselves are in `src/lib/brand-sites.ts`.
   - The owner's «Імпорт» page (`/admin/import`, a Payload admin view) brings our brands' products
     from cosmetika.com.ua as drafts, five per request, and applies a CSV of prices whole or not at
     all; its endpoints sit on `products` (`import-endpoints.ts`) and refuse anyone but the owner
@@ -390,7 +397,8 @@ One Next.js application with Payload CMS inside it (adr-20261028-next-payload-si
 frontend and backend are separated by folders, not services. A domain is a set of files, not a
 folder of its own: its collection in `src/collections/`, its reads and mutations in
 `src/lib/actions/<x>.actions.ts`, its integrations in `src/lib/<x>.ts` — their pure parts; a call
-an endpoint makes may sit in the endpoint, as the import's and the AI draft's do — its schemas in
+an endpoint makes may sit in the endpoint, as the import's does, or in `src/lib` when a script makes
+it too, as the AI draft's (`ai-draft-call.ts`) — its schemas in
 `src/lib/validators.ts` (adr-20261030-code-layout-nextjs-store).
 
 - **Storefront** (`src/app/[locale]/`, `src/components/shared/`, `src/components/ui/`,

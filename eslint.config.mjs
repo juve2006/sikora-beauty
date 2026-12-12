@@ -5,7 +5,8 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
-  // Agent skills are vendored as they ship; their examples are not this project's code.
+  // Agent skills are vendored as they ship; their examples are not this project's code. Nor are the
+  // scripts the developer scripts write to .ai/runtime for a browser tab (tests parse them).
   globalIgnores([
     '.next/**',
     'next-env.d.ts',
@@ -13,5 +14,6 @@ export default defineConfig([
     'src/migrations/**',
     '.claude/skills/**',
     '.agents/skills/**',
+    '.ai/runtime/**',
   ]),
 ])

@@ -1,15 +1,25 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import {
+  photosReachBlob,
+  savePages,
+  savePhotos,
+  saveProducts,
+} from '@/db/brand-pages';
 import { brands } from '@/db/seed-data';
 import {
   bestMatch,
   brandSites,
+  categoryOf,
   inciFrom,
+  originalPhoto,
   sitemapLocs,
   otherEdits,
   staleEnglish,
   textChanges,
+  variantFor,
 } from '@/lib/brand-sites';
+import { brandProductRow } from '@/lib/validators';
 
 describe('brand sites', () => {
   it('names a site for every brand but Braderm, and only totispharma for a person', () => {
@@ -223,22 +233,170 @@ describe('what a page changes', () => {
     ).toEqual({});
   });
 
-  it("finds someone's unpublished edit, not the script's own draft", () => {
+  it("finds someone's unpublished edit in any field and language", () => {
     const live = {
       id: 7,
       price: 1200,
-      shortDescription: 'Старий опис.',
+      shortDescription: { uk: 'Опис.', en: 'A description.' },
       review: 'reviewed',
       _status: 'published',
+      updatedAt: '2026-12-11',
     };
-    const ours = {
+    const latest = {
       ...live,
-      shortDescription: 'Новий опис.',
-      actives: [{ name: 'Ніацинамід', role: 'Вирівнює тон.' }],
-      review: 'ai',
+      shortDescription: { en: 'A description.', uk: 'Опис.' },
       _status: 'draft',
+      updatedAt: '2026-12-12',
     };
-    expect(otherEdits(ours, live)).toEqual([]);
-    expect(otherEdits({ ...ours, price: 1350 }, live)).toEqual(['price']);
+    expect(otherEdits(latest, live)).toEqual([]);
+    expect(otherEdits({ ...latest, price: 1350 }, live)).toEqual(['price']);
+    expect(
+      otherEdits(
+        {
+          ...latest,
+          shortDescription: { uk: 'Опис.', en: 'A translation.' },
+          review: 'ai',
+        },
+        live,
+      ),
+    ).toEqual(['shortDescription', 'review']);
+  });
+});
+
+describe("a product's photo on totispharma", () => {
+  const proxied = (file: string) =>
+    `https://img.totispharma.com/sig/resize:fill-down:600:315/dpr:2/${Buffer.from(`local:///addition-uploads/store/productvariant/${file}`).toString('base64url')}`;
+
+  it('reads the original behind the image proxy, and nothing off the site', () => {
+    expect(
+      originalPhoto(proxied('2020/09/24/anti-couperose-cream_qqj6zXZ.jpg')),
+    ).toBe(
+      'https://totispharma.com/addition-uploads/store/productvariant/2020/09/24/anti-couperose-cream_qqj6zXZ.jpg',
+    );
+    expect(originalPhoto(proxied('../../x.jpg'))).toBeNull();
+    const elsewhere = Buffer.from('https://example.com/a.jpg').toString(
+      'base64url',
+    );
+    expect(
+      originalPhoto(`https://img.totispharma.com/sig/${elsewhere}`),
+    ).toBeNull();
+  });
+
+  it("takes the variant of the product's volume, or the page's only one", () => {
+    const page = 'https://totispharma.com/uk/product/herbal-cleansing-gel/';
+    const variants = [200, 500, 1000].map((volume) => ({
+      url: `${page}${volume}-ml/`,
+    }));
+    expect(variantFor(variants, 500, 'ml')).toBe(variants[1]);
+    expect(variantFor(variants, 50, 'ml')).toBeNull();
+    expect(variantFor(variants, 500, 'g')).toBeNull();
+    expect(variantFor([{ url: page }], 50, 'ml')).toEqual({ url: page });
+  });
+
+  it('takes the smallest volume for a product of none, only when every volume is known', () => {
+    const page = 'https://totispharma.com/uk/product/care-repair-cream/';
+    const variants = ['200-ml', '50-ml', '1000-ml'].map((size) => ({
+      url: `${page}${size}/`,
+    }));
+    expect(variantFor(variants, null, null)).toBe(variants[1]);
+    expect(variantFor([{ url: page }, ...variants], null, null)).toBeNull();
+    expect(
+      variantFor([variants[0], { url: `${page}50-g/` }], null, null),
+    ).toBeNull();
+    expect(
+      variantFor(
+        [{ url: `${page}7-x-2-ml/` }, { url: `${page}1-x-2-ml/` }],
+        null,
+        null,
+      ),
+    ).toBeNull();
+  });
+});
+
+describe("a new product's category", () => {
+  it('reads it off the name, hair and lips before face, and leaves out what is not cosmetics', () => {
+    expect(
+      categoryOf(
+        'Шампунь для жирної шкіри голови та волосся Mediceuticals Solv-X, 250 мл',
+      ),
+    ).toBe('hair-shampoos');
+    expect(
+      categoryOf(
+        'Стимулююча сироватка Cellagen для росту волосся та здоров’я шкіри голови у жінок',
+      ),
+    ).toBe('hair-scalp-serums');
+    expect(categoryOf('LIPSS COMFORT&PROTECT BALM')).toBe('face-lip-care');
+    expect(
+      categoryOf(
+        'Відновлюючий крем-репарант з екзосомами - Soothing Repair Cream R4 50 ml',
+      ),
+    ).toBe('face-creams');
+    expect(categoryOf('Age Reviving Lifting Eye Cream')).toBe('face-eye-care');
+    expect(categoryOf('Hydrating Masque with Enzymes')).toBe('face-masks');
+    expect(categoryOf('Паперовий фірмовий пакет DERMAFIRM')).toBeNull();
+    expect(categoryOf('02 MOUSSE + KYIV CAKE')).toBeUndefined();
+  });
+});
+
+describe('the scripts the developer runs in a tab', () => {
+  // They are template literals: a lost backslash breaks a regular expression only in the browser.
+  it('are JavaScript the browser can parse', () => {
+    const pages: [string, string][] = [
+      ['a-product', 'https://totispharma.com/uk/product/a-product/'],
+    ];
+    for (const script of [savePages(pages), savePhotos(pages), saveProducts()])
+      expect(() => new Function(script)).not.toThrow();
+  });
+});
+
+describe('a row of products.csv, corrected by hand', () => {
+  const row = {
+    slug: 'kyiv-cake-lipper',
+    brand: 'lipss',
+    name: 'Kyiv Cake Lipper',
+    volume: '50',
+    unit: 'ml',
+    price: '1 250,50',
+    category: 'face-lip-care',
+    set: '',
+    url: 'https://lipss.care/products/kyiv-cake-lipper',
+  };
+
+  it('turns the price into kopiyky and an empty cell into nothing', () => {
+    expect(brandProductRow.parse(row)).toMatchObject({
+      price: 125050,
+      volume: 50,
+    });
+    expect(
+      brandProductRow.parse({ ...row, price: '', volume: '' }),
+    ).toMatchObject({ price: undefined, volume: undefined });
+  });
+
+  it('stops a cell that is not what its column holds', () => {
+    for (const cell of [
+      { price: 'дорого' },
+      { volume: 'п’ятдесят' },
+      { unit: 'мл' },
+      { set: 'yes' },
+      { url: 'lipss.care' },
+      { slug: 'Kyiv Cake' },
+    ])
+      expect(brandProductRow.safeParse({ ...row, ...cell }).success).toBe(
+        false,
+      );
+  });
+});
+
+describe("a script's photos", () => {
+  it('go to another database only through Blob', () => {
+    vi.stubEnv('BLOB_READ_WRITE_TOKEN', '');
+    vi.stubEnv('DATABASE_URL', 'postgresql://user:secret@ep-x.neon.tech/db');
+    expect(photosReachBlob).toThrow(/BLOB_READ_WRITE_TOKEN/);
+    vi.stubEnv('DATABASE_URL', 'postgresql://user:secret@localhost:5432/db');
+    expect(photosReachBlob).not.toThrow();
+    vi.stubEnv('DATABASE_URL', 'postgresql://user:secret@ep-x.neon.tech/db');
+    vi.stubEnv('BLOB_READ_WRITE_TOKEN', 'vercel_blob_rw_test');
+    expect(photosReachBlob).not.toThrow();
+    vi.unstubAllEnvs();
   });
 });

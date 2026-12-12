@@ -1,6 +1,6 @@
-// npm run brand-texts -- match | read | apply [write] [only=slug,slug] — product texts from each
-// brand's own site (src/lib/brand-sites.ts; task brand-site-descriptions). Three steps, and a person
-// reads what each made before the next:
+// npm run brand-texts -- match | read | apply | photos [write] [only=slug,slug] — product texts and
+// photos from each brand's own site (src/lib/brand-sites.ts; task brand-site-descriptions). A person
+// reads what each step made before the next:
 //   match  pairs our products of those brands with their pages into matches.csv: check every pair,
 //          fix or empty its `url` (`guess` is a pair at 0.5 or below, too weak to take on its own). Writes nothing to
 //          the database, and never over a matches.csv that exists.
@@ -18,6 +18,11 @@
 //          prices go into it too (adr-20261029-catalog-import): write in batches (`only=`) reviewed
 //          at once. The storefront shows what was published after the next publish in the admin:
 //          outside a Next request nothing refreshes it (src/collections/revalidate.ts).
+//   photos totispharma's photo of the product's own volume, on white, in place of its photos: there
+//          it is the product and its box on nothing, the look the client asked for (2026-12-11).
+//          Its pages are read as `read`'s, by `save-photos.js` and brand-texts-photos.json. With
+//          `write` it goes on the storefront or into the draft as the texts did; the photos before
+//          stay in «Фото». Other sites' photos wait for task photo-background.
 // The files are in .ai/runtime/brand-texts/ (gitignored); the database is DATABASE_URL's, as with
 // seed:catalog. Payload's own parser takes `--flags` away from a script, so the words have none.
 import {
@@ -31,28 +36,44 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 
 import { chromium, type Browser } from '@playwright/test';
-import { getPayload } from 'payload';
-import type { z } from 'zod';
+import { getPayload, type Payload } from 'payload';
+import sharp from 'sharp';
 
 import { aiFailure, draftTexts } from '@/lib/ai-draft-call';
 import {
   bestMatch,
   brandSites,
   inciFrom,
+  originalPhoto,
   otherEdits,
-  sitemapLocs,
   staleEnglish,
   textChanges,
+  variantFor,
   type BrandSite,
 } from '@/lib/brand-sites';
+import { medicalClaims } from '@/lib/claims';
 import { parseCsv } from '@/lib/prices';
 import {
   aiDraftRequest,
   brandDraft,
   brandPage,
   brandPages,
+  brandMatchRow,
+  brandPhotoPages,
+  brandPhotos,
 } from '@/lib/validators';
 import config from '@/payload.config';
+
+import {
+  pageText,
+  photosReachBlob,
+  productUrls,
+  saved,
+  savePages,
+  savePhotos,
+  tidy,
+  withSitePhoto,
+} from './brand-pages';
 
 const [command, ...options] = process.argv.slice(2);
 const write = options.includes('write');
@@ -65,22 +86,9 @@ const dir = path.resolve('.ai/runtime/brand-texts');
 const matchesFile = path.join(dir, 'matches.csv');
 const pageFile = (slug: string) => path.join(dir, 'pages', `${slug}.json`);
 const draftFile = (slug: string) => path.join(dir, 'drafts', `${slug}.json`);
-for (const sub of ['pages', 'drafts'])
+const photoFile = (slug: string) => path.join(dir, 'photos', `${slug}.json`);
+for (const sub of ['pages', 'drafts', 'photos'])
   mkdirSync(path.join(dir, sub), { recursive: true });
-
-// A file saved for this very address, or nothing: a fixed pair in matches.csv reads its page again.
-// A file is read like any input from outside (RULES.md): a page may come from a download.
-function saved<T extends z.ZodType<{ url: string }>>(
-  schema: T,
-  file: string,
-  url: string,
-): z.infer<T> | null {
-  if (!existsSync(file)) return null;
-  const json = schema.safeParse(JSON.parse(readFileSync(file, 'utf8')));
-  if (!json.success)
-    throw new Error(`${file}: ${json.error.issues[0].message}`);
-  return json.data.url === url ? json.data : null;
-}
 
 type Row = { slug: string; brand: string; name: string; url: string };
 
@@ -90,29 +98,41 @@ function rows(): Row[] {
   const [header, ...lines] = parseCsv(readFileSync(matchesFile, 'utf8'));
   const at = (column: string) => header.indexOf(column);
   return lines
-    .map((line) => ({
-      slug: line[at('slug')],
-      brand: line[at('brand')],
-      name: line[at('name')],
-      url: line[at('url')]?.trim() ?? '',
-    }))
+    .filter((line) => line[at('slug')]?.trim())
+    .map((line) => {
+      const row = brandMatchRow.safeParse({
+        slug: line[at('slug')],
+        brand: line[at('brand')] ?? '',
+        name: line[at('name')] ?? '',
+        url: line[at('url')]?.trim() ?? '',
+      });
+      if (!row.success)
+        throw new Error(
+          `matches.csv, ${line[at('slug')]}: ${row.error.issues.map(({ message }) => message).join('; ')}`,
+        );
+      return row.data;
+    })
     .filter(({ slug, url }) => url && (!only || only.includes(slug)));
 }
 
-async function productUrls(site: BrandSite) {
-  const read = async (url: string) => {
-    const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
-    if (!response.ok) throw new Error(`${url}: відповів ${response.status}`);
-    return sitemapLocs(await response.text());
-  };
-  const top = await read(site.sitemap);
-  const children = top.index
-    ? top.locs.filter((loc) => /product|catalog/.test(loc))
-    : [];
-  const locs = top.index
-    ? (await Promise.all(children.map(read))).flatMap(({ locs }) => locs)
-    : top.locs;
-  return [...new Set(locs.filter((loc) => site.product.test(loc)))];
+// Someone's unpublished edits of a product on the storefront, in every language: publishing the
+// script's change from its latest version would publish them too (otherEdits).
+async function unpublishedEdits(payload: Payload, slug: string) {
+  const read = async (draft: boolean) =>
+    (
+      await payload.find({
+        collection: 'products',
+        where: draft
+          ? { slug: { equals: slug } }
+          : { slug: { equals: slug }, _status: { equals: 'published' } },
+        draft,
+        locale: 'all',
+        limit: 1,
+        depth: 0,
+      })
+    ).docs[0];
+  const [latest, live] = await Promise.all([read(true), read(false)]);
+  return latest && live ? otherEdits(latest, live) : [];
 }
 
 async function match() {
@@ -162,85 +182,6 @@ async function match() {
   console.log(
     `brand-texts: ${lines.length - 1} товарів, з парою ${paired}; перевірте ${matchesFile}`,
   );
-}
-
-// The page's text as a reader sees it, with the tabs a page hides opened: what is in them —
-// how to use, the composition — is what we came for. Runs in the browser, as it is: it may use
-// nothing from this module.
-const readPage = () => {
-  document
-    .querySelectorAll(
-      'script, style, noscript, svg, iframe, header, footer, nav',
-    )
-    .forEach((element) => element.remove());
-  document.querySelectorAll<HTMLElement>('body *').forEach((element) => {
-    if (getComputedStyle(element).display === 'none')
-      element.style.display = 'block';
-  });
-  return document.body.innerText;
-};
-
-// In the developer's own Chrome, on a page of the site: reads the pages a person's check lets it, as
-// readPage would, and offers them as one download behind a button: one file, on a click, is what
-// Chrome lets a site download without asking. When nothing downloads, Chrome has blocked the site's
-// downloads (a page's own downloads did it before): allow them in the site's settings.
-const savePages = (pages: [string, string][]) => `(async () => {
-  const read = (html) => {
-    const doc = new DOMParser().parseFromString(html, 'text/html');
-    doc.querySelectorAll('script, style, noscript, svg, iframe, header, footer, nav, link, meta, img').forEach((element) => element.remove());
-    const box = document.createElement('div');
-    box.style.cssText = 'position: absolute; left: -99999px; top: 0; width: 1200px';
-    box.innerHTML = doc.body.innerHTML;
-    document.body.append(box);
-    box.querySelectorAll('*').forEach((element) => {
-      if (getComputedStyle(element).display === 'none') element.style.display = 'block';
-    });
-    const text = box.innerText;
-    box.remove();
-    return text;
-  };
-  const pages = {};
-  for (const [slug, url] of ${JSON.stringify(pages)}) {
-    const response = await fetch(url);
-    if (response.ok) pages[slug] = { url, text: read(await response.text()) };
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-  }
-  const button = document.createElement('button');
-  button.textContent = 'Зберегти сторінок: ' + Object.keys(pages).length;
-  button.style.cssText = 'position: fixed; top: 16px; right: 16px; z-index: 2147483647; padding: 12px 16px';
-  button.onclick = () => {
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([JSON.stringify(pages)], { type: 'application/json' }));
-    link.download = 'brand-texts-pages.json';
-    link.click();
-    button.remove();
-  };
-  document.body.append(button);
-})();
-`;
-
-// The whole page, for its INCI wherever it stands; only what goes to AI is capped.
-const tidy = (text: string) =>
-  text
-    .split('\n')
-    .map((line) => line.trim())
-    .join('\n')
-    .replace(/\n{3,}/g, '\n\n');
-
-async function pageText(browser: Browser, url: string) {
-  const page = await browser.newPage();
-  try {
-    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30_000 });
-    // Horoshop's check reloads the page once its cookie is set: wait for the product, not the check.
-    await page.waitForFunction(
-      () => (document.body?.innerText.length ?? 0) > 1500,
-      undefined,
-      { timeout: 20_000 },
-    );
-    return tidy(await page.evaluate(readPage));
-  } finally {
-    await page.close();
-  }
 }
 
 async function read() {
@@ -368,7 +309,7 @@ async function apply() {
         depth: 0,
       })
     ).docs[0];
-    const others = live ? otherEdits(product, live) : [];
+    const others = live ? await unpublishedEdits(payload, row.slug) : [];
     if (others.length) {
       console.log(
         `${row.slug}: на сайті, і в чернетці є чужі зміни (${others.join(', ')}) — пропущено`,
@@ -386,6 +327,31 @@ async function apply() {
       console.log(`${row.slug}: без змін`);
       continue;
     }
+    // A rerun must not undo a person: once a version of the product held one of these texts, a
+    // different one now is someone's edit.
+    const mark = (
+      ['shortDescription', 'purpose', 'howToUse', 'warnings'] as const
+    ).find((field) => draft[field].trim());
+    const written =
+      mark &&
+      (
+        await payload.findVersions({
+          collection: 'products',
+          where: {
+            parent: { equals: product.id },
+            [`version.${mark}`]: { equals: draft[mark].trim() },
+          },
+          locale: 'uk',
+          limit: 1,
+          depth: 0,
+        })
+      ).totalDocs;
+    if (written) {
+      console.log(
+        `${row.slug}: уже записано раніше, і тексти відтоді змінили — пропущено`,
+      );
+      continue;
+    }
     const english = await payload.findByID({
       collection: 'products',
       id: product.id,
@@ -395,9 +361,12 @@ async function apply() {
       depth: 0,
     });
     const stale = staleEnglish(changes, english);
+    // The admin flags these as a person types; a text the script publishes is flagged here.
+    const claims = medicalClaims(JSON.stringify(changes));
     console.log(
       `${row.slug}: ${live ? 'на сайт' : 'у чернетку'} ${fields.join(', ')}` +
-        (stale.length ? ` — англійська застаріла: ${stale.join(', ')}` : ''),
+        (stale.length ? ` — англійська застаріла: ${stale.join(', ')}` : '') +
+        (claims.length ? ` — медичні слова: ${claims.join(', ')}` : ''),
     );
     if (live) published++;
     else changed++;
@@ -424,10 +393,148 @@ async function apply() {
   );
 }
 
-const commands: Record<string, () => Promise<void>> = { match, read, apply };
+async function photos() {
+  if (write) photosReachBlob();
+  const download = path.join(homedir(), 'Downloads', 'brand-texts-photos.json');
+  if (existsSync(download)) {
+    const pages = brandPhotoPages.parse(
+      JSON.parse(readFileSync(download, 'utf8')),
+    );
+    for (const [slug, page] of Object.entries(pages))
+      writeFileSync(photoFile(slug), JSON.stringify(page));
+    rmSync(download);
+  }
+  // The pages still to read go to the developer's Chrome first: they need no database.
+  const here = rows().filter(
+    ({ url }) => new URL(url).host === 'totispharma.com',
+  );
+  const missing = here.filter(
+    ({ slug, url }) => !saved(brandPhotos, photoFile(slug), url),
+  );
+  if (missing.length) {
+    const script = path.join(dir, 'save-photos.js');
+    writeFileSync(
+      script,
+      savePhotos(missing.map(({ slug, url }) => [slug, url])),
+    );
+    console.log(
+      `чекають на звичайний Chrome (${missing.length}): у вкладці totispharma виконайте ${script}, ` +
+        'натисніть його кнопку, потім photos ще раз',
+    );
+  }
+  const ready = here.filter((row) => !missing.includes(row));
+  if (!ready.length) return;
+  const payload = await getPayload({ config });
+  let published = 0;
+  let changed = 0;
+  for (const row of ready) {
+    const page = saved(brandPhotos, photoFile(row.slug), row.url)!;
+    const product = (
+      await payload.find({
+        collection: 'products',
+        where: { slug: { equals: row.slug } },
+        draft: true,
+        locale: 'uk',
+        limit: 1,
+        depth: 0,
+      })
+    ).docs[0];
+    if (!product) {
+      console.log(`${row.slug}: товару немає в базі`);
+      continue;
+    }
+    const variant = variantFor(
+      page.variants,
+      product.volume,
+      product.volumeUnit,
+    );
+    const src = variant && originalPhoto(variant.image);
+    if (!src) {
+      console.log(
+        `${row.slug}: немає фото для ${product.volume ?? '?'} ${product.volumeUnit ?? ''}: ` +
+          page.variants.map(({ url }) => url).join(', '),
+      );
+      continue;
+    }
+    // Once: a photo the script saved for this product, shown or not, means a person may have put
+    // the gallery back since, and a rerun must not undo that.
+    const before = await payload.find({
+      collection: 'media',
+      where: { filename: { contains: `${row.slug}-site-` } },
+      pagination: false,
+      depth: 0,
+    });
+    if (
+      before.docs.some(({ filename }) =>
+        filename?.startsWith(`${row.slug}-site-`),
+      )
+    ) {
+      console.log(`${row.slug}: фото вже записано раніше — пропущено`);
+      continue;
+    }
+    const live = (
+      await payload.find({
+        collection: 'products',
+        where: {
+          slug: { equals: row.slug },
+          _status: { equals: 'published' },
+        },
+        locale: 'uk',
+        limit: 1,
+        depth: 0,
+      })
+    ).docs[0];
+    // Publishing the photo publishes the whole latest version: only when it is the storefront's.
+    const others = live ? await unpublishedEdits(payload, row.slug) : [];
+    if (others.length) {
+      console.log(
+        `${row.slug}: на сайті, і в чернетці є інші зміни (${others.join(', ')}) — пропущено`,
+      );
+      continue;
+    }
+    console.log(`${row.slug}: ${live ? 'на сайт' : 'у чернетку'} ${src}`);
+    if (live) published++;
+    else changed++;
+    if (!write) continue;
+    const response = await fetch(src, { signal: AbortSignal.timeout(30_000) });
+    if (
+      !response.ok ||
+      !response.headers.get('content-type')?.startsWith('image/')
+    ) {
+      console.log(`${row.slug}: фото не завантажилось (${response.status})`);
+      continue;
+    }
+    const data = await sharp(Buffer.from(await response.arrayBuffer()))
+      .flatten({ background: '#ffffff' })
+      .jpeg({ quality: 90 })
+      .toBuffer();
+    await withSitePhoto(payload, row.slug, product.name, data, (id) =>
+      payload.update({
+        collection: 'products',
+        id: product.id,
+        locale: 'uk',
+        draft: !live,
+        data: live ? { images: [id], _status: 'published' } : { images: [id] },
+        context: { disableRevalidate: true },
+      }),
+    );
+  }
+  console.log(
+    write
+      ? `brand-texts: фото опубліковано ${published}, у чернетки ${changed}`
+      : `brand-texts: фото на сайт ${published}, у чернетку ${changed}; щоб зберегти — photos write`,
+  );
+}
+
+const commands: Record<string, () => Promise<void>> = {
+  match,
+  read,
+  apply,
+  photos,
+};
 if (!commands[command]) {
   console.error(
-    'npm run brand-texts -- match | read | apply [write] [only=slug,slug]',
+    'npm run brand-texts -- match | read | apply | photos [write] [only=slug,slug]',
   );
   process.exit(1);
 }

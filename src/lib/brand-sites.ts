@@ -165,25 +165,67 @@ export function textChanges(
   return changes;
 }
 
-// What a product's newer draft changes besides what the script writes: someone's unpublished edit,
-// which publishing the texts of a product on the storefront would publish too.
-const written = new Set<string>([
-  ...texts,
-  'actives',
-  'inci',
-  'inciSource',
-  'review',
-  '_status',
-  'updatedAt',
-  'createdAt',
-]);
+// What a product's newer draft holds that the storefront does not: someone's unpublished edit, in
+// any field and language (read both with locale 'all'), which publishing the script's change from
+// that draft would publish too. Key order is not a change: a version and the document may list
+// a field's languages differently.
+const unchanged = new Set(['_status', 'updatedAt', 'createdAt']);
+const stable = (value: unknown) =>
+  JSON.stringify(value, (_, field) =>
+    field && typeof field === 'object' && !Array.isArray(field)
+      ? Object.fromEntries(
+          Object.entries(field).sort(([a], [b]) => a.localeCompare(b)),
+        )
+      : field,
+  );
 export function otherEdits(latest: object, live: object) {
   const a: Record<string, unknown> = { ...latest };
   const b: Record<string, unknown> = { ...live };
   return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(
-    (key) =>
-      !written.has(key) && JSON.stringify(a[key]) !== JSON.stringify(b[key]),
+    (key) => !unchanged.has(key) && stable(a[key]) !== stable(b[key]),
   );
+}
+
+// totispharma shows a photo through its image proxy, which Cloudflare guards like its pages; the
+// address's last part is the original's path in base64url, and the original is a plain file there.
+export function originalPhoto(proxied: string) {
+  const code = proxied.split('/').pop() ?? '';
+  const file = Buffer.from(code, 'base64url')
+    .toString()
+    .match(/^local:\/\/\/(addition-uploads\/[\w./-]+\.(?:png|jpe?g|webp))$/i);
+  return file && !file[1].includes('..')
+    ? `https://totispharma.com/${file[1]}`
+    : null;
+}
+
+// The variant of a page whose photo is our product: each volume has its own address, «…/500-ml/»,
+// and its box on the photo says it. A page of one variant is the product whatever it says. A
+// product of no volume is the smallest: every Dr.Spiller product that has one sells the smallest,
+// the home size (checked 2026-12-12), so when one variant's volume is unknown there is no answer.
+export function variantFor<T extends { url: string }>(
+  variants: T[],
+  volume?: number | null,
+  unit?: string | null,
+) {
+  if (variants.length === 1) return variants[0];
+  if (!volume) {
+    const sizes = variants.map((variant) =>
+      variant.url
+        .split('/')
+        .filter(Boolean)
+        .pop()
+        ?.match(/^(\d+(?:[.,]\d+)?)-(ml|g)$/),
+    );
+    if (sizes.some((size) => !size || size[2] !== sizes[0]?.[2])) return null;
+    const amounts = sizes.map((size) => Number(size![1].replace(',', '.')));
+    return variants[amounts.indexOf(Math.min(...amounts))];
+  }
+  if (unit !== 'ml' && unit !== 'g') return null;
+  const mark = new RegExp(`(^|-)${volume}-${unit}(-|$)`);
+  const fits = variants.filter((variant) =>
+    mark.test(variant.url.split('/').filter(Boolean).pop() ?? ''),
+  );
+  return fits.length === 1 ? fits[0] : null;
 }
 
 // The changed fields whose English is now a translation of the Ukrainian they replaced: the person
@@ -199,4 +241,35 @@ export function staleEnglish(
         english.actives.some(({ name }) => name?.trim())
       : field in changes && english[field]?.trim(),
   );
+}
+
+// A new product's category by its name, the first rule that fits; a person reads every one in
+// products.csv before anything is created. `null`: not cosmetics (a bag, a brush, engraving).
+const categoryRules: [RegExp, string | null][] = [
+  [/пакет|пакуванн|гравіюванн|щітк|щіточк|рушник|косметичк|сертифікат/i, null],
+  [/шампун|shampoo/i, 'hair-shampoos'],
+  [/кондиціонер|conditioner/i, 'hair-conditioners'],
+  [/маска для волосся|hair mask|для волосся і шкіри голови/i, 'hair-masks'],
+  [/пілінг.*шкіри голови|scalp peel/i, 'hair-scalp-peels'],
+  [/шкіри голови|скальп|scalp|росту волосся/i, 'hair-scalp-serums'],
+  [/волосся|стайлінг|мус |лосьйон для об|hair/i, 'hair-leave-in'],
+  [/губ|lip/i, 'face-lip-care'],
+  [/тіла|рук|body|hand/i, 'body-moisturising'],
+  [/spf|сонцезахис|sun/i, 'face-spf'],
+  [/очей|повік|eye/i, 'face-eye-care'],
+  [/пілінг|peel|ексфол/i, 'face-peels'],
+  [/пінк|вмиван|очищ|cleans|міцеляр|foam|молочко/i, 'face-cleansing'],
+  [
+    /тонер|тонік|toner|tonic|лосьйон|lotion|есенц|essence|міст|mist/i,
+    'face-toning',
+  ],
+  [/маск|mask|masque|патч|pads/i, 'face-masks'],
+  [
+    /сироватк|serum|ампул|ampoule|концентрат|бустер|booster|еліксир/i,
+    'face-serums',
+  ],
+  [/крем|cream|емульс|бальзам|balm/i, 'face-creams'],
+];
+export function categoryOf(name: string): string | null | undefined {
+  return categoryRules.find(([rule]) => rule.test(name))?.[1];
 }
