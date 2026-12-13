@@ -79,7 +79,8 @@ admin under «Продажі → Замовлення», where the manager moves
 keeps a note. The store starts on prepayment alone; cash on delivery comes later. On a confirmed, paid
 order a button makes the Nova Poshta waybill from the box the manager measures, the store paying the
 delivery from 3500 грн and the recipient below it, or the number of one
-made in Nova Poshta's cabinet is typed in; once a day a cron asks how each parcel is doing, shows it on
+made in Nova Poshta's cabinet is typed in; the order's page prints the packing slip for the parcel
+and the sales invoice («видаткова накладна», two copies, without VAT); once a day a cron asks how each parcel is doing, shows it on
 the order and tells the Telegram group of one nobody collected. `/cart/thanks` finds the order by a secret its checkout was given and shows its
 number — for a transfer, the account to pay, each detail with a copy button; for a card, whether
 it paid, by mono's signed webhook or by asking mono on the way back and once a day, and another try

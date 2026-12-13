@@ -193,3 +193,38 @@ test('a number typed by hand is kept and tracked, and a wrong one is refused', a
     delivery_code: '103',
   });
 });
+
+test('the order’s page opens its packing slip and its sales invoice, for staff alone', async ({
+  page,
+}) => {
+  const id = await placeOrder(page);
+  const address = `/api/orders/${id}/document/packing-slip`;
+  // Signed out (the shopper had no account): no document.
+  expect((await page.request.get(address)).status()).toBe(403);
+  expect(
+    (await page.request.post('/api/users/login', { data: owner })).ok(),
+  ).toBe(true);
+
+  await openOrder(page, id);
+  const slip = page.getByRole('link', { name: 'Пакувальний лист' });
+  await expect(slip).toHaveAttribute('href', new RegExp(`${address}$`));
+  await expect(slip).toHaveAttribute('target', '_blank');
+  const slipPage = await page.request.get(address);
+  expect(slipPage.status()).toBe(200);
+  const slipText = await slipPage.text();
+  expect(slipText).toContain(`Замовлення № ${id} від`);
+  expect(slipText).toContain('Тестова Олена');
+  expect(slipText).not.toContain('ФОП');
+
+  const invoice = await page.request.get(
+    await page
+      .getByRole('link', { name: 'Видаткова накладна' })
+      .getAttribute('href')
+      .then((href) => href ?? ''),
+  );
+  expect(invoice.status()).toBe(200);
+  const invoiceText = await invoice.text();
+  expect(invoiceText).toContain(`Видаткова накладна № ${id} від`);
+  expect(invoiceText).toContain('ФОП Тестова Олена Петрівна');
+  expect(invoiceText).toContain('Без ПДВ');
+});

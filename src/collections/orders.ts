@@ -1,6 +1,7 @@
 import {
   type CollectionBeforeChangeHook,
   type CollectionConfig,
+  type Endpoint,
   ValidationError,
 } from 'payload';
 
@@ -12,7 +13,9 @@ import {
   PAYMENT_STATUSES,
   PAYMENTS,
 } from '@/lib/constants';
+import { day, notice, packingSlip, salesInvoice } from '@/lib/order-documents';
 import { canMovePayment, canMoveStatus } from '@/lib/orders';
+import { orderDocumentRequest } from '@/lib/validators';
 
 const statusLabels = {
   new: 'Нове',
@@ -128,6 +131,55 @@ export const keepWaybill: CollectionBeforeChangeHook = ({
       };
 };
 
+const htmlPage = (body: string, status = 200) =>
+  new Response(body, {
+    status,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+    },
+  });
+
+// «Пакувальний лист» and «Видаткова накладна» of one order, a page to print (task
+// order-delivery-note). They carry the shopper's name, phone and address, so an admin role alone opens
+// them, and nothing is read before that holds; the order is read with that role's access. A GET, so it
+// writes nothing: the sales invoice's date is the day it is opened, changed on the page if need be.
+export const orderDocument: Endpoint = {
+  path: '/:id/document/:kind',
+  method: 'get',
+  handler: async (req) => {
+    if (!hasRole({ req }))
+      return htmlPage(notice('Лише для адміністраторів'), 403);
+    const request = orderDocumentRequest.safeParse(req.routeParams);
+    const order =
+      request.data &&
+      (await req.payload.findByID({
+        collection: 'orders',
+        id: request.data.id,
+        depth: 0,
+        overrideAccess: false,
+        user: req.user,
+        disableErrors: true,
+      }));
+    if (!request.data || !order)
+      return htmlPage(notice('Замовлення не знайдено'), 404);
+    if (request.data.kind === 'packing-slip')
+      return htmlPage(packingSlip(order, paymentLabels[order.payment]));
+    const details = await req.payload.findGlobal({
+      slug: 'payment-details',
+      depth: 0,
+    });
+    if (!details.recipient || !details.code)
+      return htmlPage(
+        notice(
+          'Заповніть «Продажі → Реквізити для оплати»: отримувача й РНОКПП — без них видаткова накладна не складається',
+        ),
+        409,
+      );
+    return htmlPage(salesInvoice(order, details, day(new Date())));
+  },
+};
+
 // A shopper's order, waiting for the manager's confirmation (adr-20261028-two-step-launch). Their
 // name, phone and NP warehouse are personal data: only an admin role and the shopper who ordered
 // signed in read them, nobody creates an order through the API — `placeOrder` does, after Zod,
@@ -157,6 +209,7 @@ export const Orders: CollectionConfig = {
     delete: isOwner,
   },
   hooks: { beforeChange: [keepStatusForward, keepPaymentForward, keepWaybill] },
+  endpoints: [orderDocument],
   fields: [
     {
       name: 'lines',
@@ -343,6 +396,15 @@ export const Orders: CollectionConfig = {
       index: true,
       access: { read: hasRole, update: nobody },
       admin: { position: 'sidebar' },
+    },
+    // The store's own documents of the order, to print: links, no data.
+    {
+      type: 'ui',
+      name: 'documents',
+      admin: {
+        position: 'sidebar',
+        components: { Field: '/components/admin/order-documents' },
+      },
     },
     // Nova Poshta's waybill: the button makes it (src/lib/novaposhta.ts), or the manager types the
     // number of one made in its cabinet. What the cron and the button write nobody changes here, and a

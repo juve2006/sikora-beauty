@@ -349,10 +349,29 @@ Use in: source code, schema, API, documentation.
 
 ## Waybill
 
-A Nova Poshta shipment document created for an order.
+A Nova Poshta shipment document created for an order. Never the store's own Sales Invoice.
 
 Informal synonyms: ТТН, накладна, express waybill.
 Use in: source code, schema, API, documentation.
+
+## Packing Slip
+
+The store's own list of what a parcel holds, printed from the order's page in the admin and put in
+the parcel: the order's number and date, the shopper, the NP warehouse, the order lines, the total and
+the payment. Nothing of the store's accounts or the manager's note.
+
+Informal synonyms: пакувальний лист.
+Use in: source code (`packingSlip`, `packing-slip`), documentation.
+
+## Sales Invoice
+
+«Видаткова накладна»: the ФОП's document of goods handed over to the shopper, printed in two copies
+from the order's page in the admin. Numbered by the order, dated the day it is printed, without VAT,
+its supplier taken from the Payment Details. Never the mono Invoice, never the Waybill: a bare
+«накладна» means the Waybill.
+
+Informal synonyms: видаткова накладна.
+Use in: source code (`salesInvoice`, `sales-invoice`), documentation.
 
 ## Delivery Status
 
