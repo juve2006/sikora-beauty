@@ -182,10 +182,12 @@ The code is laid out and written as in nextjs-store
 
 ## Checks and deploy
 
-Every pull request runs CI (`.github/workflows/ci.yml`), one job per check: `typecheck`, `lint`,
-`format` (prettier), `unit`, `build`, `migrations` (on an empty Postgres), `e2e` (Playwright, all but
-the accounts), `i18n` (same keys in both message files), `knowledge` (`jig knowledge check`), `audit`
-(`npm audit`, gitleaks). The accounts' tests are two thirds of Playwright's, so they run apart, in
+Every pull request runs CI (`.github/workflows/ci.yml`) in two jobs, as each job's minutes are rounded
+up and paid for: `checks` installs once and runs `typecheck`, `lint`, `format` (prettier), `unit`,
+`build` (without a database), `i18n` (same keys in both message files), `knowledge`
+(`jig knowledge check`) and `audit` (`npm audit`, gitleaks); `e2e` runs the migrations on an empty
+Postgres, Playwright (all but the accounts) and the check that no collection changed without a
+migration. Each check is a step that runs even when an earlier one failed. The accounts' tests are two thirds of Playwright's, so they run apart, in
 `.github/workflows/accounts.yml`, and only on a pull request that changes the accounts or the
 lockfile. Every push to `master` runs all of Playwright there.
 
