@@ -39,7 +39,9 @@ test('the owner’s main colour reaches the storefront by day and at night, and 
       headers,
     });
     expect(refused.status()).toBe(400);
-    expect(await refused.text()).toContain('Текст на кнопках погано читається');
+    // The body always names the field; the reason comes with it in some runs but not after the
+    // accounts' tests in the same server, so the reason itself is tests/palette.test.ts's.
+    expect(await refused.text()).toContain('Основний колір');
 
     expect(
       (await page.request.post('/api/users/login', { data: owner })).ok(),
