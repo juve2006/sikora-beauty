@@ -630,6 +630,12 @@ export const waybillRequest = z.object({
   again: z.boolean().optional(),
 });
 
+// An order's printable document: its address `/api/orders/<id>/document/<kind>`.
+export const orderDocumentRequest = z.object({
+  id: z.coerce.number().int().positive(),
+  kind: z.enum(['packing-slip', 'sales-invoice']),
+});
+
 // monobank acquiring's answers: `invoice/create` gives the invoice and the page the shopper pays
 // on, `pubkey` the base64 of a PEM key that signs webhooks.
 export const monoInvoice = z.object({

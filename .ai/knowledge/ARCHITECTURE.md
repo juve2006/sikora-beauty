@@ -296,7 +296,11 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
   without a known token it names no order. The `orders` collection (admin group
   «Продажі»): no role creates one through the API, the snapshot and what the shopper sent are
   read-only, the status and the payment status move forward only (`canMoveStatus`,
-  `canMovePayment`), the return token is read by nobody, and the manager's note is free. Telegram is told in `after()`, from the saved order
+  `canMovePayment`), the return token is read by nobody, and the manager's note is free. The order's
+  page prints the store's own documents (`OrderDocuments`, `src/components/admin/order-documents.tsx`):
+  the packing slip and the sales invoice, HTML pages that `GET /api/orders/:id/document/:kind`, an
+  endpoint of the collection, builds with `src/lib/order-documents.ts` (pure) for an admin role
+  alone; the sales invoice's supplier is the payment details. Telegram is told in `after()`, from the saved order
   (adr-20261102-orders-and-answers-in-telegram). Playwright (`tests/e2e/`, the CI job `e2e`) orders
   through the real pages against a Nova Poshta stub.
 - **Care finder** — questions that lead to a routine (adr-20261101-care-finder-answers-to-terms).
@@ -424,9 +428,10 @@ it too, as the AI draft's (`ai-draft-call.ts`) — its schemas in
 - **Search** (`src/lib/search.ts`, `search.actions.ts`, `suggest.actions.ts`, `search-synonyms`,
   `search-misses`) — built (above). Depends on catalog.
 - **Orders** (`src/collections/orders.ts`, `src/lib/orders.ts`, `order.actions.ts`,
-  `src/globals/payment-details.ts`, `payment.actions.ts`) — cart repricing, checkout, the `orders`
-  collection, its statuses and payment status, and the store's payment details a transfer goes to
-  are built (above). Depends on catalog. The payment details are orders' own, as a transfer is no
+  `src/globals/payment-details.ts`, `payment.actions.ts`, `src/lib/order-documents.ts`,
+  `src/components/admin/order-documents.tsx`) — cart repricing, checkout, the `orders`
+  collection, its statuses and payment status, the store's payment details a transfer goes to and
+  the order's printed documents are built (above). Depends on catalog. The payment details are orders' own, as a transfer is no
   provider's: `placeOrder` reads them.
 - **Accounts** (`src/collections/customers.ts`, `src/collections/customer-endpoints.ts`,
   `account.actions.ts`, `customer.actions.ts`, `src/lib/auth-writes.ts`, `src/lib/email.ts`,

@@ -31,13 +31,15 @@ Nothing below is built yet; "checked by" names the check each rule gets once cod
 - An order is created only by `placeOrder`, after the form's Zod schema, Turnstile and repricing:
   no role creates one through REST or GraphQL, and no role changes what the shopper sent or the
   snapshot — only the status, the payment status, the manager's note and the waybill's number. An
-  admin role reads every order, and a shopper only their own, without the manager's note; nobody
+  admin role reads every order and prints its documents, and a shopper reads only their own, without
+  the manager's note and without its documents; nobody
   reads its return token, which only the thank-you page looks an order up by; nobody changes its
   monobank invoice, which only staff read; only the owner deletes one.
   (adr-20261101-cart-and-checkout, adr-20261103-customer-accounts,
   adr-20261106-transfer-to-the-store-account, adr-20261106-card-payment-on-monobanks-page,
-  adr-20261109-waybills-and-prepayment-only-start; checked by: Vitest in `tests/access.test.ts` and
-  `tests/orders.test.ts`)
+  adr-20261109-waybills-and-prepayment-only-start, adr-20261213-order-documents-printed-from-the-admin;
+  checked by: Vitest in `tests/access.test.ts`, `tests/orders.test.ts` and
+  `tests/order-documents.test.ts`)
 - The store's payment details are read by anyone and changed only by the owner: an account taken
   over must not redirect the money. (adr-20261106-transfer-to-the-store-account; checked by: Vitest
   in `tests/access.test.ts`)
