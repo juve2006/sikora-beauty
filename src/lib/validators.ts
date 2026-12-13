@@ -10,6 +10,7 @@ import {
   ROLES,
   SORTS,
 } from '@/lib/constants';
+import { HEX_COLOUR } from '@/lib/palette';
 import { routing } from '@/i18n/routing';
 import { parseHryvnias } from '@/lib/utils';
 import type { AccountField } from '@/types';
@@ -308,6 +309,9 @@ export const iban = z
 
 // Whose account it is: a sole proprietor's РНОКПП (10 digits) or a company's ЄДРПОУ (8).
 export const taxCode = z.string().regex(/^(\d{8}|\d{10})$/);
+
+// A colour of «Кольори сайту», as the colour picker gives it: `#` and six hex digits in lower case.
+export const hexColour = z.string().regex(HEX_COLOUR);
 
 // The store's Instagram in the footer's link: its own https address and nothing else.
 export const instagramUrl = z.url({

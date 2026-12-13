@@ -1,0 +1,85 @@
+---
+id: adr-20261213-site-colours-from-the-admin
+type: adr
+status: accepted
+date: 2026-12-13
+domains:
+  - storefront
+paths:
+  - src/lib/palette.ts
+  - src/globals/site-colours.ts
+  - src/lib/actions/site-colours.actions.ts
+  - src/components/admin/colour-field.tsx
+  - src/components/admin/colours-preview.tsx
+  - "src/app/*/(shop)/layout.tsx"
+  - "src/app/*/globals.css"
+summary: The owner picks the storefront's main and background colours in «Кольори сайту»; palette() mixes every other token and the dark theme from them, a save is refused below WCAG AA, and the favicon, photo mark, admin and error red keep the store's colours; refines the rosynaskin look
+reviewed_at: 2026-12-13
+---
+# The owner changes the storefront's two brand colours in the admin; every other colour is mixed from them
+
+Refines adr-20261112-storefront-look-rosynaskin: its palette stays the store's own and the default,
+and the owner can now replace its two codes without a deploy.
+
+## Context
+
+On 2026-12-11 the client asked to be able to change the site's colours herself. The developer had
+answered that only the brand colours change: the olive `#596653` (the top strip, buttons, links,
+secondary text) and the cream `#f5f1e8` (the page). The storefront's look is about fifteen tokens in
+three blocks of `src/app/[locale]/globals.css` — `:root`, `.dark`, `.top-bar` — hand-made from those
+two (adr-20261112-storefront-look-rosynaskin, adr-20261112-header-strip-and-banner). The design was
+approved at the gate on 2026-12-13 with every recommendation: two colours, a free choice refused when
+text becomes hard to read, a preview, a dark theme derived from the same two, the owner alone.
+Task `site-colours`.
+
+## Decision
+
+- **A global «Кольори сайту»** (`site-colours`, group «Сторінки»): «Основний колір» (`primary`) and
+  «Колір фону» (`background`), each `#rrggbb` in lower case, picked with the browser's colour picker
+  or typed. An empty field is the store's own colour (`STORE_COLOURS` in `src/lib/palette.ts`). Anyone
+  reads it, as the storefront must; only the owner changes it (`isOwner`), as the payment details.
+- **The rest is mixed, not chosen.** `palette()` in `src/lib/palette.ts` mixes every token of the
+  three blocks from the two colours, black and white in sRGB. Its shares were fitted so that the
+  store's own two give back the hand-made values of `globals.css` within 7 of 255 per channel;
+  `tests/palette.test.ts` holds that. The dark theme is mixed from the same two. The red of errors
+  (`--destructive`) is the store's, not hers: it keeps `globals.css`'s value in both themes.
+- **Unreadable text is refused on save.** Eight text pairs in each theme (text on the page, on cards,
+  on buttons, secondary text on the page and on the pale block, hover text, error text on the page and
+  on cards — the store's red against her colours, architecture review F1) and the strip's hover must
+  reach 4.5 : 1 (WCAG AA); the save fails with the pairs and their ratios, on «Основний колір», which
+  most pairs depend on. The admin's preview (`colours-preview.tsx`) mixes with the same `palette()`
+  and shows both themes and the same messages before the save.
+- **The storefront takes them from the shop layout.** `(shop)/layout.tsx` renders a `<style>` of
+  `html:root`, `html.dark` and `html .top-bar` — more specific than `globals.css`'s selectors, so order
+  does not matter — only while a colour is set. `globals.css` stays the default and the fallback: a
+  read that fails (`next build` without a database, a Preview on Production's database before the
+  migration) and a stored value that is not a colour both give the store's own colours, never a broken
+  page; the log says why (`Site colours:`). Every storefront page, `/canvas` included, is under that layout.
+- **A save reaches every page without a deploy**, by `revalidateStorefront`, as «Контакти» does.
+- **What keeps the olive**: the favicon (`icon.svg`, cannot read CSS), the photo mark
+  (`watermark.ts`, drawn into files), the admin's buttons (`custom.scss`). They are the store's brand,
+  not the storefront's theme.
+
+## Alternatives
+
+- **CSS `color-mix()` in `globals.css` from two variables** — the browser would mix, so the server
+  could not check contrast at the save, and the preview would need the same formulas twice.
+- **Every token editable** — the owner would keep thirty values readable against each other; she
+  asked for the colours, and the answer was the brand's two.
+- **A few ready palettes to pick from** — safer, but not «сама»; at the gate, a free choice with a
+  check.
+- **A warning instead of a refusal** — text nobody can read would reach shoppers.
+- **The `<style>` in the locale layout** — it does not read Payload; the shop layout already does, and
+  holds every storefront page.
+
+## Consequences
+
+- `globals.css` and `palette(STORE_COLOURS)` must agree: a change of the store's default face changes
+  both, or `tests/palette.test.ts` fails. A new colour token that should follow the owner's colours
+  needs its mix in `palette()`.
+- Raw colours gain a place: `src/lib/palette.ts` holds the store's two codes (convention
+  storefront-components).
+- The colours are per store, not per language: the global is not localised.
+- Undoing a choice: empty both fields and save — the store's colours return. Undoing the feature: the
+  migration `20261213_110726_site_colours`'s `down` drops the table; without a row the layout emits
+  nothing.
