@@ -39,8 +39,8 @@ developer's answers of 2026-12-13.
   accounts, the manager's note, the statuses or the mono invoice.
 - **The sales invoice** — numbered by the order (`№ <order id>`), dated the day it is opened, at
   Kyiv's time; the manager may change the date on the page before printing, and it is not stored.
-  Supplier: the payment details' recipient, «РНОКПП» and code, and the IBAN when there is one; no
-  address. «Покупець»: the shopper's surname, name and phone. Lines in «шт.», sums with kopiyky, «Разом», «Без
+  Supplier: the payment details' recipient, the code named by its length («РНОКПП» for 10 digits,
+  «ЄДРПОУ» for 8), and the IBAN when there is one; no address. «Покупець»: the shopper's surname, name and phone. Lines in «шт.», sums with kopiyky, «Разом», «Без
   ПДВ» (the ФОП pays no VAT), the total in Ukrainian words (`hryvniasInWords`), «Відпустив» and
   «Отримав». Two copies, a page each. Without the recipient or the code it is not made: 409 and a
   page that names «Продажі → Реквізити для оплати».
