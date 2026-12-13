@@ -13,6 +13,7 @@ paths:
   - src/lib/brand-sites.ts
   - src/lib/ai-draft-call.ts
 summary: Why brand texts, Dr.Spiller photos and new products of six brands come from the brands' sites through developer scripts, why live products are published at once (an exception to review-before-publish), why totispharma is read only in the developer's own Chrome, and why INCI is copied only from a labelled section
+reviewed_at: 2026-12-13
 ---
 # Brands' own sites reach the catalog through developer scripts: texts and photos of the products we have, new products as drafts; totispharma is read only in the developer's own Chrome, and INCI comes only from a labelled section
 
@@ -24,6 +25,11 @@ publishes by itself»: these scripts publish their texts and photos on a product
 storefront. Every new product and every product not on sale yet still waits for a person to mark
 «Перевірено». Task `brand-site-descriptions`, its discovery and the developer's decisions of
 2026-12-11 and 2026-12-12 (the second confirming the exception after architecture review F8).
+
+Refined by adr-20261212-photos-on-white (2026-12-12): the exception covers `photo-white`'s photos
+too, and the alternative this decision rejected — taking the plinth off cosmetika's Dr.Spiller photos
+with an image model — is taken: they come back as the 2nd and later photos of the 72 products this
+task left one, remade on white with totispharma's, which stays first.
 
 ## Context
 

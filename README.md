@@ -33,10 +33,15 @@ drafts with photos, texts and prices, and changes prices in bulk through a CSV. 
 Dr.Spiller's photos from the brand's own (totispharma) — published at once on a product already on
 the storefront, a draft on the rest; `npm run brand-products` brings the products of Me line, Glymed+,
 Innoaesthetics, Dermafirm, Lipss and Mediceuticals the store did not have, as drafts with the site's
-photo, texts and regular price (`src/db/brand-texts.ts` and `src/db/brand-products.ts` say how). A published
+photo, texts and regular price (`src/db/brand-texts.ts` and `src/db/brand-products.ts` say how);
+`npm run photo-white` remakes every product photo as the client asked — the product on white, no
+podium, in the same place of the card, under the mark — from a before/after sheet the developer looks
+through first, and puts a product's old gallery back by `restore` (`src/db/photo-white.ts` says how;
+its model, about 600 MB, is installed beside it in `.ai/runtime/photo-white/`, not with the project,
+and can go when the catalog is done, but for `restore.csv`). A published
 product has its page at `/product/<slug>` (`/en/product/<slug>`): photos with the store's mark,
 added when a photo is shown where cosmetika.com.ua's mark stood, which it covers, the photo's
-backdrop carried out to the card's frame (the upload stays as it was; a photo's admin page shows
+backdrop carried out to the card's frame (the file in Blob stays without the mark; a photo's admin page shows
 it with or without the mark by «Знак на фото», and its edit window crops it), price, availability,
 its texts, delivery and payment, related products and «Додати в кошик»; every product card — the
 brand, the name, the short description, the volume and the price — has «У кошик» too; delivery is free from

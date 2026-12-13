@@ -7,7 +7,7 @@ import { markedPhotoParams } from '@/lib/validators';
 import { wordmark } from '@/lib/wordmark';
 
 // The store's mark on a product photo, as the client's mockup has it, made when the photo is shown:
-// the original in Blob stays as it was uploaded, for the admin and for Merchant Center, which refuses
+// the original in Blob stays without the mark, for the admin and for Merchant Center, which refuses
 // a photo with a store's logo on it. The storefront shows a product's photos only through this
 // endpoint (`productPhotos`); a banner's or a text block's photo has no mark. Not `server-only`:
 // payload.config loads the endpoint.

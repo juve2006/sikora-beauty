@@ -12,7 +12,7 @@ paths:
   - src/lib/product-page.ts
   - "src/components/admin/mark-*.tsx"
 summary: Product photos get the store's wordmark when shown, through GET /api/photo/v1/:id/:filename with sharp, cached a year; the Blob original stays clean for the admin and Merchant Center
-reviewed_at: 2026-11-30
+reviewed_at: 2026-12-13
 ---
 # A product photo carries the store's mark, made when the photo is shown; the original stays clean
 
@@ -24,6 +24,9 @@ height, a patch over cosmetika's mark, the photo carried out to the card's frame
 
 Refined by adr-20261130-photo-crop-with-sharp (2026-11-30): `sharp` crops in the admin too, and the
 owner's crop rewrites the original under a new name; the mark still never does.
+
+Refined by adr-20261212-photos-on-white (2026-12-12): every product photo is replaced by a new file
+on white made to the card's frame; the old file stays in Media and the product's versions.
 
 ## Context
 

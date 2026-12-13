@@ -36,7 +36,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 
 import { chromium, type Browser } from '@playwright/test';
-import { getPayload, type Payload } from 'payload';
+import { getPayload } from 'payload';
 import sharp from 'sharp';
 
 import { aiFailure, draftTexts } from '@/lib/ai-draft-call';
@@ -45,7 +45,6 @@ import {
   brandSites,
   inciFrom,
   originalPhoto,
-  otherEdits,
   staleEnglish,
   textChanges,
   variantFor,
@@ -72,6 +71,7 @@ import {
   savePages,
   savePhotos,
   tidy,
+  unpublishedEdits,
   withSitePhoto,
 } from './brand-pages';
 
@@ -113,26 +113,6 @@ function rows(): Row[] {
       return row.data;
     })
     .filter(({ slug, url }) => url && (!only || only.includes(slug)));
-}
-
-// Someone's unpublished edits of a product on the storefront, in every language: publishing the
-// script's change from its latest version would publish them too (otherEdits).
-async function unpublishedEdits(payload: Payload, slug: string) {
-  const read = async (draft: boolean) =>
-    (
-      await payload.find({
-        collection: 'products',
-        where: draft
-          ? { slug: { equals: slug } }
-          : { slug: { equals: slug }, _status: { equals: 'published' } },
-        draft,
-        locale: 'all',
-        limit: 1,
-        depth: 0,
-      })
-    ).docs[0];
-  const [latest, live] = await Promise.all([read(true), read(false)]);
-  return latest && live ? otherEdits(latest, live) : [];
 }
 
 async function match() {

@@ -247,6 +247,33 @@ export const brandProductRow = z.object({
   url: z.url('Сторінка — не адреса'),
 });
 
+// A gallery in photo-white's files: media ids, space-separated.
+const mediaIds = z
+  .string()
+  .trim()
+  .transform((value) => (value ? value.split(' ').map(Number) : []))
+  .pipe(z.array(z.number().int().positive()));
+
+// A row of photo-white's photos.csv: one photo of a product as it is to be, which the developer may
+// mark to skip; `media` is the photo it is made from, `status` why the script will not write it,
+// `gallery` the product's gallery `list` saw, which `write` finds again or leaves the product alone.
+export const photoWhiteRow = z.object({
+  slug: z.string().trim().min(1, 'Немає slug'),
+  live: z.enum(['так', 'ні']),
+  position: z.coerce.number().int().min(1),
+  media: z.coerce.number().int().positive(),
+  status: z.string().trim(),
+  gallery: mediaIds,
+  skip: z.enum(['', 'так']),
+});
+
+// A row of photo-white's restore.csv: a product's gallery before a write, and the one it wrote.
+export const photoWhiteRestoreRow = z.object({
+  slug: z.string().trim().min(1),
+  images: mediaIds,
+  written: mediaIds,
+});
+
 export const priceRow = z.object({
   slug: z.string().trim().min(1, 'Немає адреси товару (slug)'),
   // An empty cell leaves the price as it is.

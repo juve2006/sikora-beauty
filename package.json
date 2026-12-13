@@ -21,6 +21,7 @@
     "seed:catalog": "NODE_ENV=production payload run src/db/seed.ts",
     "brand-texts": "NODE_ENV=production payload run src/db/brand-texts.ts",
     "brand-products": "NODE_ENV=production payload run src/db/brand-products.ts",
+    "photo-white": "NODE_ENV=production payload run src/db/photo-white.ts",
     "format": "prettier --write src tests",
     "format:check": "prettier --check src tests"
   },
