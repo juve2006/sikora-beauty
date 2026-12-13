@@ -15,7 +15,7 @@ paths:
   - "src/components/shared/**"
   - "src/components/ui/**"
 summary: "What a storefront component may, must and must not do: tokens only, both themes, strings from messages, on /canvas; how shadcn components and its agent skill are added"
-reviewed_at: 2026-11-14
+reviewed_at: 2026-12-13
 ---
 # Storefront components take their look from the theme tokens
 
@@ -84,14 +84,18 @@ MUST NOT: use a raw colour, font or radius value; import from @payloadcms/ui; re
   uses are deleted from it, not kept for later. A radius step it uses that the theme does not
   define (`rounded-4xl` in `Badge`) falls back to Tailwind's fixed default without an error, so the
   step is added to `@theme inline` in `globals.css` as shadcn's multiple of `--radius`.
-- Raw colours live in four places. `src/app/[locale]/icon.svg`: a favicon cannot read CSS
-  variables, so it repeats the light theme's `--primary` and `--primary-foreground`, and changes
-  with them. The Ukrainian flag in `PhoneField` and Google's mark in `OtherWays`: their colours are
+- Raw colours live in five places. `src/app/[locale]/icon.svg`: a favicon cannot read CSS
+  variables, so it repeats the light theme's `--primary` and `--primary-foreground` of `globals.css`,
+  and changes with them — not with the owner's «Кольори сайту», which leave it olive. The Ukrainian flag in `PhoneField` and Google's mark in `OtherWays`: their colours are
   theirs, not the theme's, and stay the same in both themes. The mark on product photos
   (`src/lib/watermark.ts`): it is drawn into an image file, so it repeats the client's olive
   `#596653`, and a change to it is a new `MARKED_PHOTOS` version. Outside the storefront,
   `src/app/(payload)/custom.scss` repeats `--primary` and `--primary-foreground` of both themes, as
-  the admin never gets the tokens, and changes with them too.
+  the admin never gets the tokens, and changes with them too. `src/lib/palette.ts` holds the store's
+  two colours (`STORE_COLOURS`) and the error red, from which it mixes every colour token when the
+  owner sets her own (adr-20261213-site-colours-from-the-admin); `tests/palette.test.ts` fails when
+  `globals.css` and those mixes part ways, so a change of the store's default face changes both. A
+  component still reads only the tokens: they carry the owner's colours as they carry the store's.
 - On `/canvas` the names of components, variants and sizes are code identifiers and are not
   translated; every other string comes from the `Canvas` messages. Its sample photos are drawn
   SVGs in `public/samples/`, not files from the catalog: `/canvas` needs no database content.

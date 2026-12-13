@@ -29,7 +29,13 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
     which only this layout imports, so the admin never gets the storefront's styles; the owner's olive
     and cream, Onest for text and Playfair Display for headings, a light and a dark theme set before
     the first paint by an inline script in the layout, and the strip over the header a token scope of
-    its own (adr-20261112-storefront-look-rosynaskin, adr-20261112-header-strip-and-banner). A link to the other language is a plain `<a>`, never
+    its own (adr-20261112-storefront-look-rosynaskin, adr-20261112-header-strip-and-banner). The owner
+    may replace the olive and the cream in the admin, «Сторінки → Кольори сайту» (the global
+    `site-colours`, hers alone): `(shop)/layout.tsx` reads it through `getSiteColoursCss`
+    (`site-colours.actions.ts`) and renders a `<style>` of every colour token of the three blocks,
+    mixed from her two by `palette()` (`src/lib/palette.ts`) but the error red, the store's in any case,
+    which `globals.css` stays the default of;
+    a read that fails keeps `globals.css` and logs why (adr-20261213-site-colours-from-the-admin). A link to the other language is a plain `<a>`, never
     next-intl's `Link` with `locale`: each language is its own root layout, and a client
     navigation into it renders `<html>` without the class the script set. Components take
     everything from the tokens (convention-storefront-components): shadcn's in
@@ -147,7 +153,7 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
   collections, one per file in `src/collections/` and listed in its `index.ts`: `users` (Payload
   auth), `customers` (Accounts, below), the catalog's, `consultation-requests`, `pages`, `posts`, `search-synonyms`, `search-misses` and
   `orders`. Payload globals, one per file in `src/globals/` and listed in `payload.config`'s
-  `globals`: `care-finder`, `contacts`, `payment-details`.
+  `globals`: `care-finder`, `contacts`, `payment-details`, `site-colours`.
   Every row of `users` is an owner or a cosmetologist; a shopper is a row of `customers`, and no
   rule takes them for staff. `src/lib/access.ts` holds who may do what, and every collection takes
   its access from there (adr-20261029-admin-roles, adr-20261103-customer-accounts).

@@ -12,6 +12,7 @@ import { Users } from '@/collections/users';
 import { CareFinder } from '@/globals/care-finder';
 import { Contacts } from '@/globals/contacts';
 import { PaymentDetails } from '@/globals/payment-details';
+import { SiteColours } from '@/globals/site-colours';
 import { closeOwnCollections } from '@/lib/access';
 import { keepPasswordChanges } from '@/lib/auth-writes';
 import { emailAdapter } from '@/lib/email';
@@ -50,7 +51,7 @@ export default buildConfig({
   // The payment provider's and the carrier's own ways in, under /api/mono and /api/np: payments and
   // delivery depend on orders, so they are registered here, not on the orders collection.
   endpoints: [monoWebhook, monoReconcile, npWaybill, npTrack, markedPhoto],
-  globals: [CareFinder, Contacts, PaymentDetails],
+  globals: [CareFinder, Contacts, PaymentDetails, SiteColours],
   hooks: {
     // Payload answers its own errors, so `onRequestError` never hears of them. A refusal, under 500,
     // is no failure; GraphQL keeps its status on the error it wraps.

@@ -43,6 +43,10 @@ Nothing below is built yet; "checked by" names the check each rule gets once cod
 - The store's payment details are read by anyone and changed only by the owner: an account taken
   over must not redirect the money. (adr-20261106-transfer-to-the-store-account; checked by: Vitest
   in `tests/access.test.ts`)
+- The site colours are read by anyone and changed only by the owner, and no saved choice leaves a
+  text pair of either theme below WCAG AA (4.5 : 1). Whatever the global holds, the storefront's
+  `<style>` carries only `#rrggbb` values. (adr-20261213-site-colours-from-the-admin; checked by:
+  Vitest in `tests/access.test.ts` and `tests/palette.test.ts`, the e2e `tests/e2e/site-colours.spec.ts`)
 - A monobank webhook has no effect before its signature is verified: nothing is read before it
   holds. (adr-20261028-monobank-and-cash-on-delivery, adr-20261106-card-payment-on-monobanks-page;
   checked by: Vitest in `tests/monobank.test.ts` with a valid and a forged signature, the e2e tests

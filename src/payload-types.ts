@@ -118,11 +118,13 @@ export interface Config {
     'care-finder': CareFinder;
     contacts: Contact;
     'payment-details': PaymentDetail;
+    'site-colours': SiteColour;
   };
   globalsSelect: {
     'care-finder': CareFinderSelect<false> | CareFinderSelect<true>;
     contacts: ContactsSelect<false> | ContactsSelect<true>;
     'payment-details': PaymentDetailsSelect<false> | PaymentDetailsSelect<true>;
+    'site-colours': SiteColoursSelect<false> | SiteColoursSelect<true>;
   };
   locale: 'uk' | 'en';
   widgets: {
@@ -1304,6 +1306,25 @@ export interface PaymentDetail {
   createdAt?: string | null;
 }
 /**
+ * Решту кольорів — текст, картки, рамки, темну тему — сайт підбирає сам. Порожнє поле — колір магазину.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-colours".
+ */
+export interface SiteColour {
+  id: number;
+  /**
+   * Верхня смуга, кнопки, посилання, другорядний текст.
+   */
+  primary?: string | null;
+  /**
+   * Тло сторінок; на ньому ж текст верхньої смуги й кнопок.
+   */
+  background?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "care-finder_select".
  */
@@ -1359,6 +1380,17 @@ export interface PaymentDetailsSelect<T extends boolean = true> {
   recipient?: T;
   iban?: T;
   code?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-colours_select".
+ */
+export interface SiteColoursSelect<T extends boolean = true> {
+  primary?: T;
+  background?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

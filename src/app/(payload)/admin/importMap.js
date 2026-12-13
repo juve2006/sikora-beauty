@@ -9,6 +9,8 @@ import { default as default_285abe9153d841c516744733ba77fe5e } from '../../../co
 import { default as default_72e16b80f7edb802a4f880955a4f99b9 } from '../../../components/admin/mark-preview'
 import { default as default_0f709eb84220c0245d282e5613e58837 } from '../../../components/admin/order-documents'
 import { default as default_9b469c298cea3fdb40111edac4f6bf3d } from '../../../components/admin/waybill-field'
+import { default as default_59d2d84ccf5df87c7f20192ca7eb055f } from '../../../components/admin/colour-field'
+import { default as default_695ca642d3985184672f3a903b456966 } from '../../../components/admin/colours-preview'
 import { default as default_b3c411850dc4c0fc55051de440706322 } from '../../../components/admin/site-link'
 import { default as default_f78e6709de9f35591696c9b8278fc333 } from '../../../components/admin/canvas-link'
 import { default as default_44d245ccfacc609a1c76324491246dd3 } from '../../../components/admin/import-nav-link'
@@ -30,6 +32,8 @@ export const importMap = {
   "/components/admin/mark-preview#default": default_72e16b80f7edb802a4f880955a4f99b9,
   "/components/admin/order-documents#default": default_0f709eb84220c0245d282e5613e58837,
   "/components/admin/waybill-field#default": default_9b469c298cea3fdb40111edac4f6bf3d,
+  "/components/admin/colour-field#default": default_59d2d84ccf5df87c7f20192ca7eb055f,
+  "/components/admin/colours-preview#default": default_695ca642d3985184672f3a903b456966,
   "/components/admin/site-link#default": default_b3c411850dc4c0fc55051de440706322,
   "/components/admin/canvas-link#default": default_f78e6709de9f35591696c9b8278fc333,
   "/components/admin/import-nav-link#default": default_44d245ccfacc609a1c76324491246dd3,

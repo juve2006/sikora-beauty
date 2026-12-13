@@ -1,0 +1,27 @@
+import 'server-only';
+
+import config from '@payload-config';
+import { getPayload } from 'payload';
+
+import { palette, paletteCss, withStoreColours } from '@/lib/palette';
+import { whatFailed } from '@/lib/utils';
+
+// The CSS that puts the owner's colours over globals.css, or nothing while she has set none. Colours
+// are never worth a broken page: with no database (`next build` in CI), a Preview on Production's
+// database before the migration, or a stored value that is not a colour, the store keeps its own,
+// and the log says why.
+export const getSiteColoursCss = async () => {
+  try {
+    const payload = await getPayload({ config });
+    const saved = await payload.findGlobal({
+      slug: 'site-colours',
+      depth: 0,
+      overrideAccess: false,
+    });
+    if (!saved.primary && !saved.background) return null;
+    return paletteCss(palette(withStoreColours(saved)));
+  } catch (error) {
+    console.error('Site colours:', whatFailed(error));
+    return null;
+  }
+};

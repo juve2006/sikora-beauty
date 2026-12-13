@@ -29,6 +29,7 @@ import { resetLetterThroughStore, Users } from '@/collections/users';
 import { CareFinder } from '@/globals/care-finder';
 import { Contacts } from '@/globals/contacts';
 import { PaymentDetails } from '@/globals/payment-details';
+import { SiteColours } from '@/globals/site-colours';
 import { closeOwnCollections, hasRole, isOwner, isStaff } from '@/lib/access';
 
 const owner = { id: 1, collection: 'users', role: 'owner' };
@@ -427,10 +428,14 @@ describe.each([
   });
 });
 
-// Where shoppers send money: a cosmetologist's account taken over must not redirect it.
-describe('the payment details', () => {
-  it('only the owner changes them, which the thank-you page reads for anyone', () => {
-    const { read, update } = PaymentDetails.access!;
+// Where shoppers send money: a cosmetologist's account taken over must not redirect it; and the
+// store's colours, the owner's own request (task site-colours).
+describe.each([
+  ['the payment details', PaymentDetails],
+  ['the site colours', SiteColours],
+])('%s', (_, global) => {
+  it('only the owner changes them, which the storefront reads for anyone', () => {
+    const { read, update } = global.access!;
     expect([owner, cosmetologist, null].map((user) => run(read, user))).toEqual(
       [true, true, true],
     );
@@ -562,6 +567,7 @@ describe('a shopper', () => {
     expect(run(Users.access!.unlock, shopper)).toBe(false);
     expect(run(CareFinder.access!.update, shopper)).toBe(false);
     expect(run(Contacts.access!.update, shopper)).toBe(false);
+    expect(run(SiteColours.access!.update, shopper)).toBe(false);
     const role = fieldAccess(Users.fields, 'role');
     expect(run(role.create, shopper)).toBe(false);
     expect(run(role.update, shopper, 2)).toBe(false);
