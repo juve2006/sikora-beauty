@@ -221,8 +221,8 @@ Nothing below is built yet; "checked by" names the check each rule gets once cod
   the build has none to render. A miss only logs `cannot connect to Postgres` and the build still
   passes, so read the build's log, not its exit code. (tasks `design-direction`, `product-page`,
   `catalog-listing`, `header-home-and-about`, `search`, `favorites`, `cart-and-checkout`,
-  `care-finder`, `blog`, adr-20261030-header-menu-and-pages-from-payload; checked by: the CI `build` job's
-  log, review)
+  `care-finder`, `blog`, adr-20261030-header-menu-and-pages-from-payload; checked by: the log of the
+  `build` step in CI's `checks` job, review)
 - A page's slug never names a section of the store: `RESERVED_SLUGS` (`src/lib/constants`) lists
   every folder under `(shop)/` and the paths the proxy skips, and the page's slug field refuses
   them. A new section joins the list in the same change, or a page saved earlier under its name
@@ -257,8 +257,11 @@ Nothing below is built yet; "checked by" names the check each rule gets once cod
   2026-10-28; checked by: review)
 - A pull request's description is updated whenever a push changes what the pull request does.
   (developer, 2026-10-28; checked by: review)
-- A new check joins `ci.yml` as a job of its own, in the pull request that brings the code it
-  checks. (spec `sikora-beauty`; checked by: review) The exception is `tests/e2e/account.spec.ts`,
+- A new check joins `ci.yml` as a step of its own, in the pull request that brings the code it
+  checks: in the `checks` job, or in `e2e` when it needs the database. Each check step runs even when
+  an earlier one failed (`if: !cancelled()`), so a red run names every check that failed; no third
+  job, as each job's minutes are rounded up and paid for on a private repository. (spec
+  `sikora-beauty`, developer 2026-12-13; checked by: review) The exception is `tests/e2e/account.spec.ts`,
   two thirds of e2e's tests: it runs in `accounts.yml`, on a pull request only when `paths` names
   what changed, the accounts' own code and the lockfile, and a new file of the accounts joins them.
   The header, the schema, the orders, `payload.config`, `constants` and `validators` stay out by the

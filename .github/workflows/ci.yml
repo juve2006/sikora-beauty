@@ -1,6 +1,8 @@
 name: CI
 
-# One job per check, so a red run names the check that failed.
+# Two jobs, as each job's minutes are rounded up and paid for on a private repository: `checks`
+# installs once and runs every check that needs no database, `e2e` the rest. Each check is a step
+# of its own that runs even when an earlier one failed, so a red run names every check that failed.
 # Vercel deploys every push itself; this runs on pull requests, before the merge.
 on:
   pull_request:
@@ -9,119 +11,60 @@ permissions:
   contents: read
 
 jobs:
-  typecheck:
+  checks:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # gitleaks lists a pull request's commits through the API
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-
-  lint:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
-
-  format:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm run format:check
-
-  unit:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm test
-
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      # The build needs no database; the URL only has to be well-formed.
-      - run: npm run build
+      - id: install
+        run: npm ci
+      - name: typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run typecheck
+      - name: lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run lint
+      - name: format
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run format:check
+      - name: unit
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm test
+      # The build has no database here, so a page that reads one at build time logs
+      # `cannot connect to Postgres` (RULES.md); e2e builds again against its own.
+      - name: build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run build
         env:
           DATABASE_URL: postgres://ci:ci@127.0.0.1:5432/none
           PAYLOAD_SECRET: ci-build-only-not-a-real-secret-0000
+      - name: i18n
+        if: ${{ !cancelled() }}
+        run: node scripts/check-messages.mjs
+      - name: knowledge
+        if: ${{ !cancelled() }}
+        run: .ai/scripts/jig knowledge check
+      - name: audit
+        if: ${{ !cancelled() }}
+        run: npm audit --audit-level=high
+      - name: gitleaks
+        if: ${{ !cancelled() }}
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  migrations:
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_USER: ci
-          POSTGRES_PASSWORD: ci
-          POSTGRES_DB: sikora
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U ci"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm run payload -- migrate
-        env:
-          NODE_ENV: production
-          DATABASE_URL: postgres://ci:ci@127.0.0.1:5432/sikora
-          PAYLOAD_SECRET: ci-migrations-only-not-a-real-secret
-      # A collection changed without `migrate:create` would deploy green and break production.
-      - name: No schema change without a migration
-        run: |
-          npm run payload -- migrate:create drift-check --skip-empty
-          if [ -n "$(git status --porcelain src/migrations)" ]; then
-            echo "The collections differ from src/migrations: run 'npm run payload -- migrate:create <name>'."
-            exit 1
-          fi
-        env:
-          DATABASE_URL: postgres://ci:ci@127.0.0.1:5432/sikora
-          PAYLOAD_SECRET: ci-migrations-only-not-a-real-secret
-
-  # The checkout end to end: a production build against a throwaway database and a Nova Poshta
-  # stub (playwright.config.ts).
+  # The migrations on an empty Postgres, then the checkout end to end: a production build against
+  # that throwaway database and a Nova Poshta stub (playwright.config.ts).
   e2e:
     runs-on: ubuntu-latest
     services:
@@ -151,7 +94,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run payload -- migrate
+      - id: migrate
+        name: migrations
+        run: npm run payload -- migrate
         env:
           NODE_ENV: production
       - run: npm run seed:catalog
@@ -161,41 +106,13 @@ jobs:
       - run: npm run build
       # The accounts have their own workflow, accounts.yml.
       - run: npm run test:e2e -- --grep-invert account.spec
-
-  i18n:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-      - run: node scripts/check-messages.mjs
-
-  knowledge:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: .ai/scripts/jig knowledge check
-
-  audit:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      # gitleaks lists a pull request's commits through the API
-      pull-requests: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-      - run: npm audit --audit-level=high
-      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # A collection changed without `migrate:create` would deploy green and break production. Last,
+      # after the tests, so it cannot touch the database before they use it.
+      - name: No schema change without a migration
+        if: ${{ !cancelled() && steps.migrate.outcome == 'success' }}
+        run: |
+          npm run payload -- migrate:create drift-check --skip-empty
+          if [ -n "$(git status --porcelain src/migrations)" ]; then
+            echo "The collections differ from src/migrations: run 'npm run payload -- migrate:create <name>'."
+            exit 1
+          fi
