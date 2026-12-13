@@ -6,7 +6,7 @@ import type { Browser } from '@playwright/test';
 import type { Payload } from 'payload';
 import type { z } from 'zod';
 
-import { sitemapLocs, type BrandSite } from '@/lib/brand-sites';
+import { otherEdits, sitemapLocs, type BrandSite } from '@/lib/brand-sites';
 
 // Payload puts a photo in Blob only with its token (payload.config); without it a run against
 // Production's database would keep the file on this machine and give the store a photo it cannot
@@ -291,3 +291,23 @@ export const saveProducts = () => `(async () => {
   ${downloadButton('products', 'brand-products-pages.json')}
 })();
 `;
+
+// Someone's unpublished edits of a product on the storefront, in every language: publishing the
+// script's change from its latest version would publish them too (otherEdits).
+export async function unpublishedEdits(payload: Payload, slug: string) {
+  const read = async (draft: boolean) =>
+    (
+      await payload.find({
+        collection: 'products',
+        where: draft
+          ? { slug: { equals: slug } }
+          : { slug: { equals: slug }, _status: { equals: 'published' } },
+        draft,
+        locale: 'all',
+        limit: 1,
+        depth: 0,
+      })
+    ).docs[0];
+  const [latest, live] = await Promise.all([read(true), read(false)]);
+  return latest && live ? otherEdits(latest, live) : [];
+}

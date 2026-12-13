@@ -227,7 +227,12 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
     `brand-texts` the texts and Dr.Spiller's photos of products we have — published at once on a
     product already on the storefront unless its latest draft holds someone's edit, a draft on the
     rest — and `brand-products` new products as drafts; what they share (`brand-pages.ts`) includes the scripts the developer runs in
-    a tab of totispharma, and the sites themselves are in `src/lib/brand-sites.ts`.
+    a tab of totispharma, and the sites themselves are in `src/lib/brand-sites.ts`. `photo-white`
+    remakes every product photo on white without the podium (adr-20261212-photos-on-white): the
+    cut-out and the frame in `src/lib/photo-white.ts`, the model loaded from `.ai/runtime/photo-white/`,
+    never from the project's dependencies; published at once on a product on the storefront after the
+    developer has looked through its before/after sheet, or joined to the draft that holds someone's
+    edit, where `brand-texts` passes the product over.
   - The owner's «Імпорт» page (`/admin/import`, a Payload admin view) brings our brands' products
     from cosmetika.com.ua as drafts, five per request, and applies a CSV of prices whole or not at
     all; its endpoints sit on `products` (`import-endpoints.ts`) and refuse anyone but the owner

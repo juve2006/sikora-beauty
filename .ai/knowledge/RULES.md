@@ -68,10 +68,11 @@ Nothing below is built yet; "checked by" names the check each rule gets once cod
   checked by: a required source field, review)
 - A product is visible on the storefront only after a person with an admin role publishes it; an
   import or an AI draft never publishes by itself, nor before a person marks its texts
-  «Перевірено». One exception: the developer's brand-site scripts publish their texts and photos on
-  a product already on the storefront; a new product or one not on sale yet still waits.
-  (adr-20261028-reviewed-ai-content-drafts, refined by adr-20261029-admin-roles,
-  adr-20261030-ai-drafts-and-review and adr-20261212-brand-site-content; checked by: Vitest on
+  «Перевірено». One exception: the developer's brand-site scripts and `photo-white` publish their
+  texts and photos on a product already on the storefront; a new product or one not on sale yet still
+  waits. (adr-20261028-reviewed-ai-content-drafts, refined by adr-20261029-admin-roles,
+  adr-20261030-ai-drafts-and-review, adr-20261212-brand-site-content and
+  adr-20261212-photos-on-white; checked by: Vitest on
   `otherEdits` in `tests/brand-sites.test.ts`, and Payload drafts and `access.read` on `products`,
   `requireReview`, Vitest in `tests/content.test.ts`)
 - The store always has an owner: nobody changes their own role or deletes themselves.
