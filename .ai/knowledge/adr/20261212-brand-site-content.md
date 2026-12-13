@@ -66,7 +66,8 @@ shop with a public `products.json`.
     - `create` makes each product.
   - Nothing is written without the word `write`.
 - **How each site is read.** `brandSites` (`src/lib/brand-sites.ts`) names each site's way:
-  - Playwright's Chrome, one page every 2 s per host (`brand-texts` reads Instytutum and Lipss so);
+  - every site but totispharma in Playwright's Chrome, one page every 2 s per host: `brand-texts`
+    finds the product pages in each site's sitemap, Lipss's included, and reads them there;
   - for new products, Lipss's `products.json` (`brand-products`), plus each product's page for its
     text;
   - totispharma only in the developer's own Chrome, where the developer passes the check. A script

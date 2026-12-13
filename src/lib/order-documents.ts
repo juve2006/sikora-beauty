@@ -1,4 +1,4 @@
-import { formatDateTime, formatHryvnias } from './utils';
+import { formatDateTime, formatHryvnias, offerPrice } from './utils';
 import { wordmark } from './wordmark';
 import type { Order, PaymentDetail } from '@/payload-types';
 
@@ -133,8 +133,11 @@ export function hryvniasInWords(kopiyky: number) {
 }
 
 // A sales invoice's sums, always with kopiyky: 149000 → «1490,00».
-const amount = (kopiyky: number) =>
-  `${Math.trunc(kopiyky / 100)},${String(kopiyky % 100).padStart(2, '0')}`;
+const amount = (kopiyky: number) => offerPrice(kopiyky).replace('.', ',');
+
+// The supplier's code is named by its length: a ФОП's РНОКПП has 10 digits, a company's ЄДРПОУ 8.
+const codeName = (code?: string | null) =>
+  code?.length === 8 ? 'ЄДРПОУ' : 'РНОКПП';
 
 // The day at Kyiv's time, «13.12.2026».
 export const day = (date: string | Date) =>
@@ -222,7 +225,7 @@ export function salesInvoice(
   const title = `Видаткова накладна № ${order.id}`;
   const copy = markup`<section class="copy">
 <h1>Видаткова накладна № ${order.id} від <span class="date">${today}</span></h1>
-<p>Постачальник: ${details.recipient}, РНОКПП ${details.code}${details.iban ? markup`, IBAN ${details.iban}` : ''}</p>
+<p>Постачальник: ${details.recipient}, ${codeName(details.code)} ${details.code}${details.iban ? markup`, IBAN ${details.iban}` : ''}</p>
 <p>Покупець: ${shopperName(order)}, тел. ${order.phone}</p>
 <p>Підстава: замовлення № ${order.id} від ${day(order.createdAt)}</p>
 <table>

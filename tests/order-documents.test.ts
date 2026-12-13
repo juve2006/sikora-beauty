@@ -131,6 +131,12 @@ describe('salesInvoice', () => {
       salesInvoice(order, { ...details, iban: null }, '13.12.2026'),
     ).toContain('РНОКПП 1234567890</p>');
   });
+
+  it('names a company’s 8-digit code ЄДРПОУ', () => {
+    expect(
+      salesInvoice(order, { ...details, code: '12345678' }, '13.12.2026'),
+    ).toContain('Постачальник: ФОП Сікора Євген, ЄДРПОУ 12345678,');
+  });
 });
 
 describe('day', () => {
@@ -207,12 +213,18 @@ describe('GET /api/orders/:id/document/:kind', () => {
     expect(await response.text()).toContain('ФОП Сікора Євген');
   });
 
-  it('no sales invoice without the recipient and the code: 409 saying what to fill in', async () => {
-    payload.findGlobal.mockResolvedValue({ ...details, code: null });
+  it.each([
+    ['the recipient', { recipient: null }],
+    ['the code', { code: null }],
+  ])(
+    'no sales invoice without %s: 409 saying what to fill in',
+    async (_, missing) => {
+      payload.findGlobal.mockResolvedValue({ ...details, ...missing });
 
-    const response = await open({ id: '123', kind: 'sales-invoice' });
+      const response = await open({ id: '123', kind: 'sales-invoice' });
 
-    expect(response.status).toBe(409);
-    expect(await response.text()).toContain('Реквізити для оплати');
-  });
+      expect(response.status).toBe(409);
+      expect(await response.text()).toContain('Реквізити для оплати');
+    },
+  );
 });

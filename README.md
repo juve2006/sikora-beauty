@@ -170,9 +170,9 @@ UI strings live in `messages/uk.json` and `messages/en.json`; both keep the same
 storefront's colours, fonts (Onest, and Playfair Display for headings) and radii are tokens in
 `src/app/[locale]/globals.css`, the header a scope of its own there. The owner can replace the two
 brand colours, the olive and the cream, at «Сторінки → Кольори сайту»: `src/lib/palette.ts` mixes
-every other colour and the dark theme from them, refuses a choice whose text would be hard to read,
-and the store's pages take it without a deploy; the favicon, the photo mark and the admin keep the
-olive. The storefront's components
+the other colours and the dark theme from them, refuses a choice whose text would be hard to read,
+and the store's pages take it without a deploy; the favicon, the photo mark, the admin and the
+error red keep the store's colours. The storefront's components
 are shadcn/ui in `src/components/ui/` (`npx shadcn add <component>`), composed in
 `src/components/shared/`, each shown on `/canvas`.
 
