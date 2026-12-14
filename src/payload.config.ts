@@ -78,6 +78,15 @@ export default buildConfig({
   },
   // Payload's usual output, with no value of a failed query in it.
   logger: { options: payloadLoggerOptions, destination: defaultLoggerOptions },
+  // Neon closes a connection that sits idle, and `pg` reports it on the pool, which throws it when
+  // nobody listens: an uncaught exception that can take the process down with the requests in it.
+  // Payload listens on no pool. The pool drops that client itself and opens another for the next
+  // query, so the close is only logged.
+  onInit: (payload) => {
+    payload.db.pool.on('error', (err) =>
+      payload.logger.warn({ err, msg: 'Postgres closed an idle connection' }),
+    );
+  },
   plugins: [
     vercelBlobStorage({
       enabled: Boolean(env.BLOB_READ_WRITE_TOKEN),
