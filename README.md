@@ -11,7 +11,7 @@ earlier name, `sikora-beauty`.
 A home page at `/` (Ukrainian) and `/en` (English) in the store's own look — the ROSYNA SKIN logo, a
 language switch and a light and a dark theme that follows the device until the shopper picks
 one — and the Payload admin at `/admin`. The home page, `/about` and any other page are built in
-the admin under «Сторінки» from blocks — a banner across the page with a photo behind its title,
+the admin under «Сторінки» from blocks — a banner across the page with a photo behind its title (above it on a phone or a tablet),
 subtitle, text, button and the store's three promises (several in a row become a slider with arrows
 and «01 — 03»), a collection's products, tiles into the
 catalog, a strip of the brands' logos, the blog's three newest posts, a consultation invitation, a
