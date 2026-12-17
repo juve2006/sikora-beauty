@@ -173,8 +173,8 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
   in `src/lib/listing.ts`: within a facet values are OR, across facets AND, and a value's count
   ignores its own facet's choice. Where each piece goes is adr-20261030-code-layout-nextjs-store.
   - Brands, each with a logo or none (an upload to `media`, not localized; set null when the photo
-    is deleted). A tile shows it grey and, in the dark theme, inverted, so one dark mark on
-    transparency serves both themes; zones and categories as one tree in `categories`: a zone has no parent, a category's
+    is deleted). A tile shows it in the brand's own colours and, in the dark theme, white, so one
+    mark on transparency serves both themes; zones and categories as one tree in `categories`: a zone has no parent, a category's
     parent is a zone (`validate`). A zone with categories cannot be deleted (`beforeDelete`): the
     database would set their parent to null and turn them into zones. Nor can a brand that a product
     names, in `products` or in its latest version (a draft saved over a published product lives only

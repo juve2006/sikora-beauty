@@ -10,8 +10,9 @@ type Props = {
 };
 
 // A brand as a rectangle on the page's own background with a thin line round it; a pointer darkens
-// the line and the fill a tone (the client's reference and the developer's word, 2026-12): its logo, grey and inverted in the dark theme so
-// a dark mark reads in both, or its name while it has none. A link names the brand by its logo; a
+// the line and the fill a tone (the client's reference and the developer's word, 2026-12): its logo
+// in the brand's own colours (the client uploads them so), white in the dark theme, where a dark or
+// coloured mark would not read, or its name while it has none. A link names the brand by its logo; a
 // tile that is no link stands beside the brand's heading, so its logo says nothing more. The ring is
 // inset: a strip's carousel would clip one drawn outside.
 const BrandTile = ({ title, logo, href, className }: Props) => {
@@ -22,7 +23,7 @@ const BrandTile = ({ title, logo, href, className }: Props) => {
         alt={href ? title : ''}
         fill
         sizes="(min-width: 640px) 16rem, 50vw"
-        className="object-contain grayscale dark:invert"
+        className="object-contain dark:brightness-0 dark:invert"
       />
     </span>
   ) : (
