@@ -188,6 +188,10 @@ export interface Product {
   brand: number | Brand;
   categories: (number | Category)[];
   price: number;
+  /**
+   * Заповніть — на сайті ця ціна, а звичайна поруч закреслена; очистіть — знижки немає.
+   */
+  salePrice?: number | null;
   volume?: number | null;
   volumeUnit?: ('ml' | 'g' | 'pcs') | null;
   availability: 'in_stock' | 'made_to_order' | 'out_of_stock';
@@ -819,6 +823,7 @@ export interface ProductsSelect<T extends boolean = true> {
   brand?: T;
   categories?: T;
   price?: T;
+  salePrice?: T;
   volume?: T;
   volumeUnit?: T;
   availability?: T;

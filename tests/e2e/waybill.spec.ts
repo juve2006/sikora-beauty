@@ -78,7 +78,7 @@ test('a paid order gets its waybill from the button, and the cron its fate', asy
   // Opened before the waybill exists: its form holds an empty number.
   const stale = await page.context().newPage();
   await openOrder(stale, id);
-  // The serum's 1245,50 грн is below the free delivery's 3500: the recipient pays it.
+  // The serum's 999 грн is below the free delivery's 3500: the recipient pays it.
   await expect(
     stale.getByText('Доставку оплачує одержувач при отриманні'),
   ).toBeVisible();

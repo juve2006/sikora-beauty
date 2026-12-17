@@ -23,7 +23,11 @@ import {
   SkinConditions,
   SkinTypes,
 } from '@/collections/skin-vocabularies';
-import { keepOnRestore, Products } from '@/collections/products';
+import {
+  keepOnRestore,
+  Products,
+  saleBelowPrice,
+} from '@/collections/products';
 import { collections } from '@/collections';
 import { resetLetterThroughStore, Users } from '@/collections/users';
 import { CareFinder } from '@/globals/care-finder';
@@ -146,7 +150,7 @@ describe('catalog', () => {
     },
   );
 
-  it.each(['price', 'availability', 'madeToOrderDays'])(
+  it.each(['price', 'salePrice', 'availability', 'madeToOrderDays'])(
     'the owner alone sets %s',
     (name) => {
       const access = fieldAccess(Products.fields, name);
@@ -165,6 +169,7 @@ describe('catalog', () => {
     const [first] = Products.hooks!.beforeChange!;
     const originalDoc = {
       price: 89000,
+      salePrice: 79000,
       availability: 'made_to_order',
       madeToOrderDays: 7,
     };
@@ -179,15 +184,50 @@ describe('catalog', () => {
     expect(
       restore({
         price: 50000,
+        salePrice: null,
         availability: 'in_stock',
         madeToOrderDays: null,
       }),
     ).toEqual({
       price: 50000,
+      salePrice: null,
       availability: 'in_stock',
       madeToOrderDays: null,
     });
     expect(restore({ name: 'Крем' }, false)).toEqual({ name: 'Крем' });
+  });
+
+  // A discount at or above the price would cross out a price no higher than the one paid; the
+  // values compared are those the save leaves, the price list sending only the price.
+  it('refuses a discount that is not below the price, a draft’s too', () => {
+    expect(Products.hooks!.beforeChange).toContain(saleBelowPrice);
+    const save = (data: object, originalDoc?: object) => () =>
+      saleBelowPrice({ data, originalDoc, req: {} } as never);
+    expect(save({ price: 135000, salePrice: 114800 })()).toEqual({
+      price: 135000,
+      salePrice: 114800,
+    });
+    expect(save({ salePrice: null }, { price: 135000 })()).toEqual({
+      salePrice: null,
+    });
+    expect(save({ price: 135000, salePrice: 135000 })).toThrow();
+    expect(save({ salePrice: 140000 }, { price: 135000 })).toThrow();
+    expect(
+      save({ price: 114800 }, { price: 135000, salePrice: 114800 }),
+    ).toThrow();
+    expect(save({ _status: 'draft', salePrice: 9 }, { price: 5 })).toThrow();
+    // 0 would give it away.
+    expect(save({ salePrice: 0 }, { price: 135000 })).toThrow(
+      expect.objectContaining({
+        data: {
+          errors: [
+            expect.objectContaining({
+              message: expect.stringContaining('більше 0'),
+            }),
+          ],
+        },
+      }),
+    );
   });
 
   it('anonymous visitors read published products only', () => {

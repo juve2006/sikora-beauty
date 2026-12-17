@@ -24,6 +24,7 @@ const PriceField: NumberFieldClientComponent = ({ field, path, readOnly }) => {
       <TextInput
         path={path}
         label={field.label}
+        description={field.admin?.description}
         required={field.required}
         placeholder="1245,50"
         readOnly={readOnly || disabled}

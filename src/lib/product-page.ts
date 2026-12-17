@@ -52,6 +52,22 @@ const availability = {
   out_of_stock: 'OutOfStock',
 } as const;
 
+type Sale = Pick<Product, 'price' | 'salePrice'>;
+
+// What a shopper pays for one: the owner's discounted price while it is set, above 0 and below the
+// price, else the price. Every place that shows, sorts or charges a price takes it from here
+// (adr-20261217-a-discount-is-a-second-price).
+export const paidPrice = ({ price, salePrice }: Sale) =>
+  salePrice != null && salePrice > 0 && salePrice < price ? salePrice : price;
+
+// A card's prices: the one paid, and while a discount runs the price crossed out beside it.
+export const cardPrices = (product: Sale) => {
+  const price = paidPrice(product);
+  return price < product.price
+    ? { price, regularPrice: product.price }
+    : { price };
+};
+
 // schema.org Product for search results: the price a shopper sees and whether they can get it.
 // `url` is the page's absolute address; a photo's is a path, resolved against it.
 export function productJsonLd(product: Product, url: URL) {
@@ -68,7 +84,7 @@ export function productJsonLd(product: Product, url: URL) {
     brand: brand ? { '@type': 'Brand', name: brand } : undefined,
     offers: {
       '@type': 'Offer',
-      price: offerPrice(product.price),
+      price: offerPrice(paidPrice(product)),
       priceCurrency: 'UAH',
       availability: `https://schema.org/${availability[product.availability]}`,
     },

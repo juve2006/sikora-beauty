@@ -66,6 +66,7 @@
   },
   "Product": {
     "price": "UAH {amount}",
+    "regularPrice": "Regular price:",
     "volume": "{volume, number} {unit, select, ml {ml} g {g} pcs {pcs} other {}}",
     "availability": {
       "in_stock": "In stock",

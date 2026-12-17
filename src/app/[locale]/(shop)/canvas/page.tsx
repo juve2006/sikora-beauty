@@ -718,6 +718,18 @@ const CanvasPage = async ({ params }: Props) => {
             />
             <ProductPrice price={124550} className="font-semibold" />
           </Specimen>
+          <Specimen label="discount: 114800 / 135000">
+            <ProductPrice
+              price={114800}
+              regularPrice={135000}
+              className="text-3xl font-semibold tracking-tight"
+            />
+            <ProductPrice
+              price={114800}
+              regularPrice={135000}
+              className="text-xl font-medium"
+            />
+          </Specimen>
         </Section>
 
         <Section title="ProductGallery">
@@ -892,13 +904,13 @@ const CanvasPage = async ({ params }: Props) => {
                 <SearchSuggestions status="idle" query="" products={[]} />
               </div>
             </Specimen>
-            <Specimen label="done">
+            <Specimen label="done: on discount, plain, no photo">
               <div className="w-full max-w-md">
                 <SearchSuggestions
                   status="done"
                   query={t('sampleQuery')}
                   products={[
-                    card({}),
+                    card({ price: 114800, regularPrice: 135000 }),
                     card({ slug: 'sample-2', photo: photos[1] }),
                     card({ slug: 'sample-3', photo: undefined }),
                   ]}
@@ -983,12 +995,15 @@ const CanvasPage = async ({ params }: Props) => {
                 <CartView status="done" items={[]} removed={1} />
               </div>
             </Specimen>
-            <Specimen label="done: in stock ×2, made to order, out of stock, no photo">
+            <Specimen label="done: on discount ×2, made to order, out of stock, no photo">
               <div className="w-full max-w-2xl">
                 <CartView
                   status="done"
                   items={[
-                    { line: { id: 1, qty: 2 }, card: card({}) },
+                    {
+                      line: { id: 1, qty: 2 },
+                      card: card({ price: 114800, regularPrice: 135000 }),
+                    },
                     {
                       line: { id: 2, qty: 1 },
                       card: card({
@@ -1596,6 +1611,11 @@ const CanvasPage = async ({ params }: Props) => {
           <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
             <li>
               <ProductCard product={card({})} />
+            </li>
+            <li>
+              <ProductCard
+                product={card({ price: 114800, regularPrice: 135000 })}
+              />
             </li>
             <li>
               <ProductCard

@@ -44,7 +44,8 @@ added when a photo is shown where cosmetika.com.ua's mark stood, which it covers
 backdrop carried out to the card's frame (the file in Blob stays without the mark; a photo's admin page shows
 it with or without the mark by «Знак на фото», and its edit window crops it), price, availability,
 its texts, delivery and payment, related products and «Додати в кошик»; every product card — the
-brand, the name, the short description, the volume and the price — has «У кошик» too; delivery is free from
+brand, the name, the short description, the volume and the price — has «У кошик» too; a product the owner gave
+a discount («Ціна зі знижкою») sells at it, its regular price crossed out beside it; delivery is free from
 3500 грн, which the strip over the header, the product page and the checkout say. The strip, olive
 with the client's colours, also links «Акції» (a page from the admin) and holds the language and the
 theme; the header under it, in the page's colours, reads the zones with their categories from the catalog, a zone

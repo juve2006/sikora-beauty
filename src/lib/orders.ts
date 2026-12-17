@@ -8,6 +8,7 @@ import {
 } from '@/lib/constants';
 import type { Order, Product } from '@/payload-types';
 import type { CartLine, OrderStatus, PaymentStatus } from '@/types';
+import { paidPrice } from '@/lib/product-page';
 
 // An order's arithmetic and its way through, apart from Payload so a test reads them alone.
 
@@ -16,6 +17,7 @@ type Priced = Pick<
   | 'id'
   | 'name'
   | 'price'
+  | 'salePrice'
   | 'volume'
   | 'volumeUnit'
   | 'availability'
@@ -42,7 +44,7 @@ export function priceOrder(
       volume: product.volume
         ? `${product.volume} ${product.volumeUnit ? VOLUME_UNIT_LABELS[product.volumeUnit] : ''}`.trim()
         : undefined,
-      price: product.price,
+      price: paidPrice(product),
       quantity: qty,
       availability: product.availability,
       madeToOrderDays:

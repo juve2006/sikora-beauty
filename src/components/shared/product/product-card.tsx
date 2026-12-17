@@ -74,6 +74,7 @@ const ProductCard = ({
             )}
             <ProductPrice
               price={product.price}
+              regularPrice={product.regularPrice}
               className="text-xl font-medium"
             />
           </div>

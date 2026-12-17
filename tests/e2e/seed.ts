@@ -13,6 +13,8 @@ const products = [
     slug: 'e2e-serum',
     name: 'Сироватка E2E',
     price: 124550,
+    // On discount: the checkout's orders charge 999 грн, the 1245,50 crossed out beside it.
+    salePrice: 99900,
     availability: 'in_stock',
   },
   {
@@ -60,7 +62,17 @@ for (const product of products) {
     where: { slug: { equals: product.slug } },
     context,
   });
-  if (totalDocs > 0) continue;
+  if (totalDocs > 0) {
+    // A database seeded before the discount (task `product-discount`) gets the serum's too.
+    if ('salePrice' in product)
+      await payload.update({
+        collection: 'products',
+        where: { slug: { equals: product.slug } },
+        data: { salePrice: product.salePrice },
+        context,
+      });
+    continue;
+  }
   await payload.create({
     collection: 'products',
     locale: 'uk',

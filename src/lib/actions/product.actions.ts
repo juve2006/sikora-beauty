@@ -7,7 +7,12 @@ import { cache } from 'react';
 import type { Config, Product } from '@/payload-types';
 
 import type { ListingProduct } from '@/types';
-import { brandName, productPhotos } from '@/lib/product-page';
+import {
+  brandName,
+  cardPrices,
+  paidPrice,
+  productPhotos,
+} from '@/lib/product-page';
 
 // The storefront's reads of the catalog: published products only — the Local API skips access
 // control unless told not to (RULES.md) — in the page's language, with the Ukrainian fallback.
@@ -49,6 +54,7 @@ export async function getRelated(product: Product, locale: Locale) {
       slug: true,
       brand: true,
       price: true,
+      salePrice: true,
       volume: true,
       volumeUnit: true,
       availability: true,
@@ -83,6 +89,7 @@ export async function getListingProducts(where: Where, locale: Locale) {
       slug: true,
       brand: true,
       price: true,
+      salePrice: true,
       volume: true,
       volumeUnit: true,
       availability: true,
@@ -105,7 +112,7 @@ export async function getListingProducts(where: Where, locale: Locale) {
   });
   return docs.map((product) => ({
     id: product.id,
-    price: product.price,
+    price: paidPrice(product),
     availability: product.availability,
     createdAt: product.createdAt,
     categories: (product.categories ?? []).map((category) =>
@@ -122,7 +129,7 @@ export async function getListingProducts(where: Where, locale: Locale) {
       name: product.name,
       slug: product.slug ?? String(product.id),
       brand: brandName(product.brand) ?? '',
-      price: product.price,
+      ...cardPrices(product),
       volume: product.volume,
       volumeUnit: product.volumeUnit,
       availability: product.availability,

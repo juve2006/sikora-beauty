@@ -55,6 +55,7 @@ export async function placeOrder(
         name: true,
         brand: true,
         price: true,
+        salePrice: true,
         volume: true,
         volumeUnit: true,
         availability: true,

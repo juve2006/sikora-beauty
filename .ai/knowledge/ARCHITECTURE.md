@@ -185,8 +185,10 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
     needs days, INCI needs its source — are in `src/lib/validators.ts`, and the fields validate
     with them.
     Payload skips validation on a draft, so these rules hold from publishing on; an import or AI
-    draft may store an incomplete product. The price alone is checked on a draft too (a field
-    hook): money is integer kopiyky everywhere.
+    draft may store an incomplete product. The prices alone are checked on a draft too (a field
+    hook): money is integer kopiyky everywhere. A discount is a second price, `salePrice`, below the
+    price on every save, a draft's too (`saleBelowPrice`); what a product costs is `paidPrice`
+    (adr-20261217-a-discount-is-a-second-price).
   - English texts are Payload's `en` locale. There «Перекласти з української» (`translate-button.tsx`)
     fills the product's empty texts from its Ukrainian version through Chrome's built-in Translator
     API — desktop Chrome and Edge, free, the text never leaves the machine — and saves nothing; it
@@ -287,7 +289,8 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
   кошику» → `/cart`); `CartLink` in `SiteHeader` counts the units. A card shows its photo in the
   frame `aspect-photo`, the brand in capitals, the name, the short description (two lines at most),
   the volume, its availability only when it is not in stock, and the price at the foot of the text,
-  so the prices of a row keep one line. `/cart` (`(shop)/cart/`, `noindex`, `force-dynamic`): `CartList` gets the cards from
+  so the prices of a row keep one line; during a discount the price paid, the regular one crossed
+  out after it (`ProductPrice`). `/cart` (`(shop)/cart/`, `noindex`, `force-dynamic`): `CartList` gets the cards from
   `productCards` and shows them through `CartView` — the lines (`CartLine`), the total and
   `CheckoutForm` under it. The form and the server action `placeOrder` (`order.actions.ts`) check
   the same `orderRequest`; then Turnstile, then `priceOrder` (`src/lib/orders.ts`, pure) reprices
