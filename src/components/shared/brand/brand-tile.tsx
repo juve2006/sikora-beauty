@@ -9,8 +9,8 @@ type Props = {
   className?: string;
 };
 
-// A brand as a rectangle on the page's own background with a thin line round it, which a pointer
-// darkens a little (the client's reference, 2026-12): its logo, grey and inverted in the dark theme so
+// A brand as a rectangle on the page's own background with a thin line round it; a pointer darkens
+// the line and the fill a tone (the client's reference and the developer's word, 2026-12): its logo, grey and inverted in the dark theme so
 // a dark mark reads in both, or its name while it has none. A link names the brand by its logo; a
 // tile that is no link stands beside the brand's heading, so its logo says nothing more. The ring is
 // inset: a strip's carousel would clip one drawn outside.
@@ -37,7 +37,7 @@ const BrandTile = ({ title, logo, href, className }: Props) => {
       href={href}
       className={cn(
         tile,
-        'outline-none transition-colors hover:border-primary/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset',
+        'outline-none transition-colors hover:border-primary/40 hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset',
       )}
     >
       {face}

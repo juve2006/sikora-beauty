@@ -141,9 +141,12 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
     `src/lib/constants`), not a document, so an unknown one is 404 without a query. `/brands`
     shows the brands that have a published product (`getBrands`), by name, each as a tile with its
     logo (`BrandTile`, on the page's background inside a thin line, the client's reference of
-    2026-12), the name while it has none; the block `brands` shows the same as one row, which arrows
-    on its edges move once it outgrows the column (`BrandStrip` on shadcn's Carousel, looping; the
-    client asked for arrows instead of a scrollbar), and a brand's landing, when it has a logo, its tile beside its title. It
+    2026-12; a pointer darkens its line and fill a tone, as on the zones' tiles), the name while it has
+    none; the block `brands` shows the same as one row of exactly two, three or four tiles (phone, sm,
+    lg), which arrows in its heading row move a screenful at a time once the brands outgrow it, an
+    arrow that can move nothing disabled (`BrandStrip` on shadcn's Carousel, without a loop: seven
+    brands past a row of four would loop by three or not at all; the client asked for arrows instead of
+    a scrollbar), and a brand's landing, when it has a logo, its tile beside its title. It
     is `force-dynamic`, as it reads no `searchParams`. Filters, sort and page live in the URL's
     query and are applied on the server: a list reads `searchParams`, so it renders on every
     request — never at build, never cached — and a published product or a new price shows at once. A page fetches every
