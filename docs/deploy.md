@@ -170,8 +170,8 @@ Production moves to Hetzner + Coolify behind Cloudflare before launch (roadmap i
     hand, in Ukrainian and in English: in «Сторінки» a page «Акції» («Promotions»), slug `promotions`,
     with a block «Текст» — the strip's «Акції» links it, and is 404 until it exists; in «Сторінки →
     Головна» the «Головний банер» takes its title, subtitle, text and button from `src/db/seed-data.ts`
-    and a photo across its width, the text standing on the photo's left; another «Головний банер» right
-    after it makes the two a slider. «Сторінки → Оплата та доставка» says delivery is free from 3500 грн
+    and a photo across its width, the text standing on the photo's left; another «Головний банер»,
+    anywhere on the page, makes the two a slider. «Сторінки → Оплата та доставка» says delivery is free from 3500 грн
     (the seed's text), and the seller makes such an order's waybill with the sender paying — the
     admin's button does that itself since task `waybill-free-delivery` (step 18).
 

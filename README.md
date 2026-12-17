@@ -12,8 +12,8 @@ A home page at `/` (Ukrainian) and `/en` (English) in the store's own look — t
 language switch and a light and a dark theme that follows the device until the shopper picks
 one — and the Payload admin at `/admin`. The home page, `/about` and any other page are built in
 the admin under «Сторінки» from blocks — a banner across the page with a photo behind its title,
-subtitle, text, button and the store's three promises (several in a row become a slider with arrows
-and «01 — 03»), a collection's products, tiles into the
+subtitle, text, button and the store's three promises (a page's banners, wherever they stand, become one
+slider with arrows and «01 — 03»), a collection's products, tiles into the
 catalog, a strip of the brands' logos, the blog's three newest posts, a consultation invitation, a
 text — and change without a deploy. The blog at `/blog` lists the posts written under «Сторінки →
 Блог» from the same blocks, the newest first, twelve to a page, each at `/blog/<slug>` with its day and
