@@ -219,7 +219,9 @@
       "sets": "Усі набори",
       "minis": "Усі мініатюри"
     },
-    "allBrands": "Усі бренди"
+    "allBrands": "Усі бренди",
+    "previousBrands": "Попередні бренди",
+    "nextBrands": "Наступні бренди"
   },
   "Search": {
     "open": "Пошук",
