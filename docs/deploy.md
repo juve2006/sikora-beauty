@@ -174,7 +174,12 @@ Production moves to Hetzner + Coolify behind Cloudflare before launch (roadmap i
     anywhere on the page, makes the two a slider. «Сторінки → Оплата та доставка» says delivery is free from 3500 грн
     (the seed's text), and the seller makes such an order's waybill with the sender paying — the
     admin's button does that itself since task `waybill-free-delivery` (step 18).
-24. **A discount.** The deploy's migration adds the products' «Ціна зі знижкою, грн». The owner types
+24. **A banner's phone photo.** The deploy's migration adds the banner's «Фото для телефона» and lets
+    its «Заголовок» be empty. A banner that is a finished picture, its text drawn in, is saved without a
+    title: it then shows whole, with nothing over it, and «Куди веде кнопка» links all of it. Its
+    square or upright version for phones goes into «Фото для телефона»; any banner shows that one
+    below 640 px. Until a banner has one, a phone shows the banner's own photo.
+25. **A discount.** The deploy's migration adds the products' «Ціна зі знижкою, грн». The owner types
     the new price there, below «Ціна»: the store charges it and shows the price crossed out beside
     it; clearing the field ends the discount. The price list refuses a row that would put a price at
     or below a running discount: its discount is changed in the product first.

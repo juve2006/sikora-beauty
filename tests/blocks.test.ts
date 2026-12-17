@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupBanners } from '@/lib/blocks';
+import { groupBanners, shownBlocks } from '@/lib/blocks';
 import type { PageBlock } from '@/types';
 
 const hero = (id: string): PageBlock => ({ id, blockType: 'hero', title: id });
@@ -42,5 +42,18 @@ describe('groupBanners', () => {
       text('u'),
     ]);
     expect(groupBanners([])).toEqual([]);
+  });
+});
+
+describe('shownBlocks', () => {
+  it('drops a banner left with neither a title nor a photo, and keeps an untitled one with its photo', () => {
+    const empty: PageBlock = { id: 'e', blockType: 'hero', image: null };
+    const picture: PageBlock = {
+      id: 'p',
+      blockType: 'hero',
+      image: { id: 1, alt: 'p', url: '/p.png', updatedAt: '', createdAt: '' },
+    };
+    const kept = shownBlocks([empty, hero('a'), picture, text('t')]);
+    expect(kept.map(({ id }) => id)).toEqual(['a', 'p', 't']);
   });
 });

@@ -31,7 +31,20 @@ export const pageBlocks: Block[] = [
     slug: 'hero',
     labels: { singular: 'Головний банер', plural: 'Головні банери' },
     fields: [
-      title,
+      {
+        ...title,
+        required: false,
+        admin: {
+          description:
+            'Без заголовка банер — лише фото, ціле й без тексту поверх: для готової картинки, де текст уже є; «Куди веде кнопка» тоді веде весь банер.',
+        },
+        // A banner shows its title or its photo; with neither it would be empty.
+        validate: (
+          value: string | null | undefined,
+          { siblingData }: { siblingData: { image?: unknown } },
+        ) =>
+          Boolean(value || siblingData.image) || 'Потрібен заголовок або фото',
+      },
       {
         name: 'subtitle',
         type: 'text',
@@ -43,7 +56,16 @@ export const pageBlocks: Block[] = [
         ...image,
         admin: {
           description:
-            'Фоном на всю ширину банера; текст стоїть на його лівій частині. Усі банери сторінки — один слайдер на місці першого, слайди в порядку блоків.',
+            'З заголовком — фоном на всю ширину банера, текст на його лівій частині (на телефоні фото над текстом); без заголовка — ціле, без тексту поверх. Усі банери сторінки — один слайдер на місці першого, слайди в порядку блоків.',
+        },
+      },
+      {
+        ...image,
+        name: 'mobileImage',
+        label: 'Фото для телефона',
+        admin: {
+          description:
+            'Необов’язково. На телефоні (вужче 640 px) замість фото вище — ціле, у своїх пропорціях, наприклад квадрат 1080×1080.',
         },
       },
       {

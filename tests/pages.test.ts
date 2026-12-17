@@ -67,6 +67,19 @@ describe('a page', () => {
       check(validate((row as { fields: Field[] }).fields, 'buttonLink'), path),
     ).toBeTypeOf('string');
   });
+
+  // Untitled, a banner is the client's finished picture; with neither it would be empty.
+  it('takes a banner with a title, a photo or both, never with neither', () => {
+    const hero = pageBlocks.find(({ slug }) => slug === 'hero')!;
+    const rule = validate(hero.fields, 'title');
+    const run = (title: string | undefined, image?: number) =>
+      rule(title, { siblingData: { image } } as never);
+    expect(run('YOUR BEAUTY EDIT.')).toBe(true);
+    expect(run(undefined, 314)).toBe(true);
+    expect(run('YOUR BEAUTY EDIT.', 314)).toBe(true);
+    expect(run('')).toBeTypeOf('string');
+    expect(run(undefined)).toBeTypeOf('string');
+  });
 });
 
 describe('the admin link', () => {

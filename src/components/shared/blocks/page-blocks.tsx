@@ -7,7 +7,7 @@ import PostsBlock from './posts-block';
 import ProductsBlock from './products-block';
 import TextBlock from './text-block';
 import Tiles from './tiles';
-import { groupBanners } from '@/lib/blocks';
+import { groupBanners, shownBlocks } from '@/lib/blocks';
 import type { Config } from '@/payload-types';
 import type { PageBlock } from '@/types';
 
@@ -25,10 +25,11 @@ type Props = {
 const PageBlocks = ({
   title,
   description,
-  blocks,
+  blocks: saved,
   locale,
   children,
 }: Props) => {
+  const blocks = shownBlocks(saved);
   const heading = children !== undefined || blocks[0]?.blockType !== 'hero';
   return (
     <main className="mx-auto w-full max-w-page flex-1 px-4 pb-16 sm:px-6 lg:px-16">

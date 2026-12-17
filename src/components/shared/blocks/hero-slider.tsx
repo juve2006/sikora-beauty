@@ -14,9 +14,9 @@ import { Button } from '@/components/ui/button';
 const pad = (n: number) => String(n).padStart(2, '0');
 
 // A page's banners in a row, one at a time, as the client's mockup has them: the count «01 — 03» and
-// the arrows at the bottom right, over the banner from md and under it below, where they would cover
-// the promises; the keyboard's arrows and a swipe too, round in a loop. The banners are
-// rendered on the server and passed in.
+// the arrows at the bottom right, over the banner from lg and under it below, where the banner's photo
+// stands above its text and they would cover the promises; the keyboard's arrows and a swipe too,
+// round in a loop. The banners are rendered on the server and passed in.
 const HeroSlider = ({ slides }: { slides: ReactNode[] }) => {
   const t = useTranslations('Hero');
   const [api, setApi] = useState<CarouselApi>();
@@ -46,7 +46,7 @@ const HeroSlider = ({ slides }: { slides: ReactNode[] }) => {
           </CarouselItem>
         ))}
       </CarouselContent>
-      <div className="flex items-center justify-end gap-3 px-4 py-4 md:absolute md:right-10 md:bottom-12 md:p-0 lg:right-14 lg:bottom-4">
+      <div className="flex items-center justify-end gap-3 px-4 py-4 sm:px-10 lg:absolute lg:right-14 lg:bottom-4 lg:p-0">
         <p
           aria-hidden
           className="mr-2 flex items-center gap-3 text-sm text-muted-foreground tabular-nums"

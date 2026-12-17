@@ -64,5 +64,5 @@ because no product had a discount then; it still is one.
 - Any new place that charges, sorts or shows a product's price reads it through `paidPrice` or
   `cardPrices`, never `price` alone; one that forgets is caught at checkout as a changed cart.
 - A discount ends only by hand: the owner clears the field.
-- The column is a migration (`20261217_161305_product_sale_price`); a Preview shares Production's
+- The column is a migration (`20261217_164025_product_sale_price`); a Preview shares Production's
   database without migrating, so a Preview built before the merge fails where it reads products.

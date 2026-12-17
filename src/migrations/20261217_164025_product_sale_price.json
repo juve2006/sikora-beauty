@@ -2981,6 +2981,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "mobile_image_id": {
+          "name": "mobile_image_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "button_link": {
           "name": "button_link",
           "type": "varchar",
@@ -3054,6 +3060,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "pages_blocks_hero_mobile_image_idx": {
+          "name": "pages_blocks_hero_mobile_image_idx",
+          "columns": [
+            {
+              "expression": "mobile_image_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -3063,6 +3084,19 @@
           "tableTo": "media",
           "columnsFrom": [
             "image_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "pages_blocks_hero_mobile_image_id_media_id_fk": {
+          "name": "pages_blocks_hero_mobile_image_id_media_id_fk",
+          "tableFrom": "pages_blocks_hero",
+          "tableTo": "media",
+          "columnsFrom": [
+            "mobile_image_id"
           ],
           "columnsTo": [
             "id"
@@ -3098,7 +3132,7 @@
           "name": "title",
           "type": "varchar",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "subtitle": {
           "name": "subtitle",
@@ -4624,6 +4658,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "mobile_image_id": {
+          "name": "mobile_image_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "button_link": {
           "name": "button_link",
           "type": "varchar",
@@ -4697,6 +4737,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "posts_blocks_hero_mobile_image_idx": {
+          "name": "posts_blocks_hero_mobile_image_idx",
+          "columns": [
+            {
+              "expression": "mobile_image_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -4706,6 +4761,19 @@
           "tableTo": "media",
           "columnsFrom": [
             "image_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "posts_blocks_hero_mobile_image_id_media_id_fk": {
+          "name": "posts_blocks_hero_mobile_image_id_media_id_fk",
+          "tableFrom": "posts_blocks_hero",
+          "tableTo": "media",
+          "columnsFrom": [
+            "mobile_image_id"
           ],
           "columnsTo": [
             "id"
@@ -6352,6 +6420,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "mobile_image_id": {
+          "name": "mobile_image_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "button_link": {
           "name": "button_link",
           "type": "varchar",
@@ -6431,6 +6505,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "_posts_v_blocks_hero_mobile_image_idx": {
+          "name": "_posts_v_blocks_hero_mobile_image_idx",
+          "columns": [
+            {
+              "expression": "mobile_image_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -6440,6 +6529,19 @@
           "tableTo": "media",
           "columnsFrom": [
             "image_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "_posts_v_blocks_hero_mobile_image_id_media_id_fk": {
+          "name": "_posts_v_blocks_hero_mobile_image_id_media_id_fk",
+          "tableFrom": "_posts_v_blocks_hero",
+          "tableTo": "media",
+          "columnsFrom": [
+            "mobile_image_id"
           ],
           "columnsTo": [
             "id"
@@ -11829,6 +11931,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "f5faa783-822e-41a2-a55d-46acd430db45",
+  "id": "6c380cc0-05c4-4053-8061-25c90cf9191d",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }
