@@ -179,6 +179,10 @@ Production moves to Hetzner + Coolify behind Cloudflare before launch (roadmap i
     title: it then shows whole, with nothing over it, and «Куди веде кнопка» links all of it. Its
     square or upright version for phones goes into «Фото для телефона»; any banner shows that one
     below 640 px. Until a banner has one, a phone shows the banner's own photo.
+25. **A discount.** The deploy's migration adds the products' «Ціна зі знижкою, грн». The owner types
+    the new price there, below «Ціна»: the store charges it and shows the price crossed out beside
+    it; clearing the field ends the discount. The price list refuses a row that would put a price at
+    or below a running discount: its discount is changed in the product first.
 
 ## Check it
 

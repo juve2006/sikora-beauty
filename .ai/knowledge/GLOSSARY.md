@@ -80,10 +80,19 @@ Use in: source code, schema, API, documentation.
 
 ## Product
 
-One sellable item with one volume and one price, carrying the rich fields.
+One sellable item with one volume and one price — and a discount while one runs — carrying the rich fields.
 
 Informal synonyms: товар, SKU, позиція.
 Use in: source code, schema, API, documentation.
+
+## Discount
+
+A product's second price, `salePrice` («Ціна зі знижкою»), that the owner types above 0 and below the
+price: while it is set the shopper pays it and sees the price crossed out beside it; cleared, the
+discount ends. What one costs is `paidPrice` (adr-20261217-a-discount-is-a-second-price).
+
+Informal synonyms: знижка, акційна ціна.
+Use in: source code (`salePrice`, `paidPrice`), schema, documentation.
 
 ## Photo Mark
 

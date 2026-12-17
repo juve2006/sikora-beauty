@@ -8,6 +8,7 @@ import {
 } from '@/collections/orders';
 import { placeOrder } from '@/lib/actions/order.actions';
 import { ORDER_STATUSES, TELEGRAM_TEXT_LIMIT } from '@/lib/constants';
+import { cardPrices, paidPrice } from '@/lib/product-page';
 import {
   basketOrder,
   canMovePayment,
@@ -115,6 +116,38 @@ describe('priceOrder', () => {
         124550,
       ),
     ).toBeNull();
+  });
+});
+
+// The owner's discount is a second price, below the first (task `product-discount`).
+describe('a discount', () => {
+  it('is what the shopper pays while it is set and below the price', () => {
+    expect(paidPrice({ price: 135000, salePrice: 114800 })).toBe(114800);
+    expect(paidPrice({ price: 135000, salePrice: null })).toBe(135000);
+    expect(paidPrice({ price: 135000 })).toBe(135000);
+    // One the collection would refuse never raises a price.
+    expect(paidPrice({ price: 135000, salePrice: 135000 })).toBe(135000);
+    expect(paidPrice({ price: 135000, salePrice: 150000 })).toBe(135000);
+    expect(paidPrice({ price: 135000, salePrice: 0 })).toBe(135000);
+  });
+
+  it('shows the price crossed out beside it on a card, and nothing else without it', () => {
+    expect(cardPrices({ price: 135000, salePrice: 114800 })).toEqual({
+      price: 114800,
+      regularPrice: 135000,
+    });
+    expect(cardPrices({ price: 135000, salePrice: null })).toEqual({
+      price: 135000,
+    });
+  });
+
+  it('is what an order charges and keeps', () => {
+    const sale = { ...cream, salePrice: 99900 };
+    const priced = priceOrder([{ id: 1, qty: 2 }], [sale], 199_800);
+    expect(priced?.total).toBe(199_800);
+    expect(priced?.lines[0].price).toBe(99900);
+    // A cart shown at the regular price is a cart that changed.
+    expect(priceOrder([{ id: 1, qty: 2 }], [sale], 249_100)).toBeNull();
   });
 });
 

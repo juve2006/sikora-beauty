@@ -66,6 +66,7 @@ const SearchSuggestions = ({ status, query, products, onPick }: Props) => {
                   </span>
                   <ProductPrice
                     price={product.price}
+                    regularPrice={product.regularPrice}
                     className="ml-auto shrink-0 pl-2 font-medium"
                   />
                 </Link>

@@ -61,6 +61,12 @@ const CartLine = ({ product, qty, onQuantity, onRemove }: Props) => {
           {t('each', {
             price: p('price', { amount: formatHryvnias(product.price) }),
           })}
+          {product.regularPrice != null && (
+            <s className="ml-1.5 whitespace-nowrap">
+              <span className="sr-only">{p('regularPrice')} </span>
+              {p('price', { amount: formatHryvnias(product.regularPrice) })}
+            </s>
+          )}
         </span>
         {product.availability !== 'in_stock' && (
           <Availability

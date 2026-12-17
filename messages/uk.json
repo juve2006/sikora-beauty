@@ -66,6 +66,7 @@
   },
   "Product": {
     "price": "{amount} грн",
+    "regularPrice": "Ціна без знижки:",
     "volume": "{volume, number} {unit, select, ml {мл} g {г} pcs {шт} other {}}",
     "availability": {
       "in_stock": "В наявності",

@@ -364,6 +364,25 @@ describe('prices in CSV', () => {
     ]);
   });
 
+  // The price list's file has no discount column: a price at or below one would leave it above
+  // the price, so the whole file is refused (task `product-discount`).
+  it('refuses a price at or below a running discount', () => {
+    const onSale = products.map((product) =>
+      product.slug === 'krem' ? { ...product, salePrice: 150000 } : product,
+    );
+    expect(planPrices('slug;price\nkrem;1500\n', onSale).errors).toEqual([
+      {
+        line: 2,
+        message:
+          'У «krem» знижка 1500 грн, а ціна не вища: спершу змініть знижку в товарі',
+      },
+    ]);
+    expect(planPrices('slug;price\nkrem;1600\n', onSale)).toMatchObject({
+      changes: [{ slug: 'krem', from: 165000, to: 160000 }],
+      errors: [],
+    });
+  });
+
   it('refuses a file without its columns', () => {
     expect(planPrices('name;ціна\nКрем;1700\n', products).errors).toEqual([
       { line: 1, message: 'У першому рядку немає стовпців slug і price' },

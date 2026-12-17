@@ -186,6 +186,7 @@ async function pricedProducts(req: PayloadRequest): Promise<PricedProduct[]> {
       volume: true,
       volumeUnit: true,
       price: true,
+      salePrice: true,
       _status: true,
     },
     req,
@@ -200,6 +201,7 @@ async function pricedProducts(req: PayloadRequest): Promise<PricedProduct[]> {
       ? `${doc.volume} ${doc.volumeUnit ? VOLUME_UNIT_LABELS[doc.volumeUnit] : ''}`.trim()
       : '',
     price: doc.price ?? null,
+    salePrice: doc.salePrice ?? null,
     draft: doc._status !== 'published',
   }));
 }

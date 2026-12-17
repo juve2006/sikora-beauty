@@ -1,6 +1,7 @@
 import {
   type CollectionBeforeChangeHook,
   type CollectionConfig,
+  type FieldHook,
   ValidationError,
 } from 'payload';
 
@@ -33,6 +34,12 @@ const reviewLabels = {
 // Drafts skip field validation; these run when a product is published.
 const rule = (ok: boolean, message: string) => ok || message;
 const priceMessage = 'Вкажіть ціну: 1245 або 1245,50';
+const saleMessage = 'Ціна зі знижкою має бути нижчою за ціну';
+// 0 would give the product away: a discount ends by clearing the field.
+const freeMessage =
+  'Ціна зі знижкою — більше 0; щоб закінчити знижку, очистіть поле';
+const saleError = (sale: number, price: number | null | undefined) =>
+  sale <= 0 ? freeMessage : price != null && sale >= price ? saleMessage : null;
 
 // Prices and availability are the owner's (GLOSSARY): the cosmetologist sees them, and a value she
 // sends is dropped. Both are required on publishing, so her new product waits for the owner.
@@ -48,12 +55,47 @@ export const keepOnRestore: CollectionBeforeChangeHook = ({
 }) => {
   if (!req.context.isRestoringVersion) return data;
   const dropped = (
-    ['price', 'availability', 'madeToOrderDays'] as const
+    ['price', 'salePrice', 'availability', 'madeToOrderDays'] as const
   ).filter((name) => data[name] === undefined);
   return {
     ...data,
     ...Object.fromEntries(dropped.map((name) => [name, originalDoc?.[name]])),
   };
+};
+
+// Money is integer kopiyky in a draft too (RULES.md), where validation is skipped; a draft may only
+// leave it empty.
+const inKopiyky =
+  (label: string, path: string): FieldHook =>
+  ({ value, req }) => {
+    if (value != null && !kopiyky.safeParse(value).success) {
+      throw new ValidationError(
+        { errors: [{ label, message: priceMessage, path }] },
+        req.t,
+      );
+    }
+    return value;
+  };
+
+// A discount is a price below the price (adr-20261217-a-discount-is-a-second-price): one at or above it would show a crossed-out
+// price no lower than the one paid. Checked on every save, a draft's too, against the values this
+// save leaves — the price list sends only the price.
+export const saleBelowPrice: CollectionBeforeChangeHook = ({
+  data,
+  originalDoc,
+  req,
+}) => {
+  const price = data.price === undefined ? originalDoc?.price : data.price;
+  const sale =
+    data.salePrice === undefined ? originalDoc?.salePrice : data.salePrice;
+  const message = sale == null ? null : saleError(sale, price);
+  if (message) {
+    throw new ValidationError(
+      { errors: [{ label: 'Ціна зі знижкою', message, path: 'salePrice' }] },
+      req.t,
+    );
+  }
+  return data;
 };
 
 // Payload checks `required` only in the locale being saved: a product written in English alone
@@ -122,6 +164,7 @@ export const Products: CollectionConfig = {
       'brand',
       'categories',
       'price',
+      'salePrice',
       'availability',
       'review',
       '_status',
@@ -148,7 +191,12 @@ export const Products: CollectionConfig = {
     ...editors,
   },
   hooks: {
-    beforeChange: [keepOnRestore, requireUkrainianName, requireReview],
+    beforeChange: [
+      keepOnRestore,
+      saleBelowPrice,
+      requireUkrainianName,
+      requireReview,
+    ],
     afterChange: [revalidateStorefront],
     afterDelete: [revalidateStorefront],
   },
@@ -209,27 +257,32 @@ export const Products: CollectionConfig = {
           },
           validate: (value: unknown) =>
             rule(kopiyky.safeParse(value).success, priceMessage),
-          // Money is integer kopiyky in a draft too (RULES.md); a draft may only leave it empty.
+          hooks: { beforeChange: [inKopiyky('Ціна', 'price')] },
+        },
+        {
+          name: 'salePrice',
+          type: 'number',
+          label: 'Ціна зі знижкою, грн',
+          access: ownerOnly,
+          admin: {
+            description:
+              'Заповніть — на сайті ця ціна, а звичайна поруч закреслена; очистіть — знижки немає.',
+            components: {
+              Field: '/components/admin/price-field',
+              Cell: '/components/admin/price-cell',
+            },
+          },
+          // At publishing, beside the field; saleBelowPrice holds a draft and the price list to it.
+          validate: (
+            value: unknown,
+            { siblingData }: { siblingData: { price?: number | null } },
+          ) =>
+            value == null ||
+            (kopiyky.safeParse(value).success
+              ? (saleError(value as number, siblingData.price) ?? true)
+              : priceMessage),
           hooks: {
-            beforeChange: [
-              ({ value, req }) => {
-                if (value != null && !kopiyky.safeParse(value).success) {
-                  throw new ValidationError(
-                    {
-                      errors: [
-                        {
-                          label: 'Ціна, грн',
-                          message: priceMessage,
-                          path: 'price',
-                        },
-                      ],
-                    },
-                    req.t,
-                  );
-                }
-                return value;
-              },
-            ],
+            beforeChange: [inKopiyky('Ціна зі знижкою', 'salePrice')],
           },
         },
         {

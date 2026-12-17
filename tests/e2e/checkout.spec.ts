@@ -94,6 +94,11 @@ for (const [locale, m, prefix] of [
     page,
   }) => {
     await addSerum(page, prefix, m);
+    // The serum is on discount (seed.ts): the cart crosses out its regular price.
+    // `<s>` has no role of its own: Playwright gives `deletion` to `<del>` alone.
+    await expect(
+      page.locator('s', { hasText: m.Product.regularPrice }),
+    ).toBeVisible();
     await page
       .getByRole('button', { name: m.Cart.more.replace('{name}', product) })
       .click();
@@ -109,10 +114,11 @@ for (const [locale, m, prefix] of [
 
     // The ordered lines left the cart.
     await expect.poll(() => cartInBrowser(page)).toBe('[]');
+    // The order charges the discount, and its line keeps it.
     const { rows } = await database.query(
-      "select id, price from products where slug = 'e2e-serum'",
+      "select id, sale_price from products where slug = 'e2e-serum'",
     );
-    const price = Number(rows[0].price);
+    const price = Number(rows[0].sale_price);
     expect(await order(id)).toMatchObject({
       total: String(2 * price),
       settlement: 'м. Бровари, Броварський р-н, Київська обл.',

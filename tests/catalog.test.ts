@@ -85,6 +85,12 @@ describe('product JSON-LD', () => {
     });
   });
 
+  it('offers a product on discount at its discount', () => {
+    expect(
+      productJsonLd({ ...product, salePrice: 99900 }, url).offers.price,
+    ).toBe('999.00');
+  });
+
   it('survives a deleted brand', () => {
     expect(brandName(null)).toBeNull();
     expect(brandName(1)).toBeNull();

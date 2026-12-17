@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import {
   brandName,
+  cardPrices,
   jsonLdScript,
   productPhotos,
   populated,
@@ -137,7 +138,7 @@ const ProductPage = async ({ params }: Props) => {
             </div>
             <div className="flex flex-col items-start gap-3">
               <ProductPrice
-                price={product.price}
+                {...cardPrices(product)}
                 className="text-3xl font-semibold tracking-tight"
               />
               <Availability
@@ -252,6 +253,7 @@ const ProductPage = async ({ params }: Props) => {
                   <ProductCard
                     product={{
                       ...item,
+                      ...cardPrices(item),
                       slug: item.slug ?? String(item.id),
                       brand: brandName(item.brand) ?? '',
                       photo: productPhotos(item.images)[0],

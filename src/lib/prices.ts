@@ -98,6 +98,15 @@ export function planPrices(text: string, products: PricedProduct[]): PricePlan {
         message: `Товар «${slug}» уже є в рядку ${seen.get(slug)}`,
       });
     seen.set(slug, line);
+    if (
+      price !== null &&
+      product.salePrice != null &&
+      price <= product.salePrice
+    )
+      return plan.errors.push({
+        line,
+        message: `У «${slug}» знижка ${formatHryvnias(product.salePrice)} грн, а ціна не вища: спершу змініть знижку в товарі`,
+      });
     if (price !== null && price !== product.price) {
       plan.changes.push({
         id: product.id,

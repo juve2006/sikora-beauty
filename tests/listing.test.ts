@@ -1,8 +1,17 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import { getListingProducts } from '@/lib/actions/product.actions';
 import { listing, listingSearch, toggled } from '@/lib/listing';
 import type { Facet, ListingProduct } from '@/types';
 import { listingParams } from '@/lib/validators';
+
+vi.mock('server-only', () => ({}));
+vi.mock('@payload-config', () => ({ default: {} }));
+const payload = { find: vi.fn() };
+vi.mock('payload', async (original) => ({
+  ...(await original<typeof import('payload')>()),
+  getPayload: async () => payload,
+}));
 
 const product = (
   id: number,
@@ -190,5 +199,36 @@ describe('listing', () => {
     expect(second).toMatchObject({ total: 30, page: 2, pageCount: 2 });
     expect(second.products).toHaveLength(6);
     expect(listing([], facets, params({})).pageCount).toBe(1);
+  });
+});
+
+// A discount is what a list sorts by and a card charges, the price crossed out beside it
+// (adr-20261217-a-discount-is-a-second-price).
+describe('getListingProducts', () => {
+  it('lists a product on discount at its discount', async () => {
+    const doc = (id: number, price: number, salePrice: number | null) => ({
+      id,
+      name: `Товар ${id}`,
+      slug: `tovar-${id}`,
+      brand: null,
+      price,
+      salePrice,
+      availability: 'in_stock',
+      createdAt: `2026-10-0${id}T00:00:00.000Z`,
+      images: [],
+    });
+    payload.find.mockResolvedValueOnce({
+      docs: [doc(1, 135000, 90000), doc(2, 100000, null)],
+    });
+    const found = await getListingProducts({}, 'uk');
+    expect(
+      found.map(({ price, card }) => [price, card.price, card.regularPrice]),
+    ).toEqual([
+      [90000, 90000, 135000],
+      [100000, 100000, undefined],
+    ]);
+    expect(ids(listing(found, facets, params({ sort: 'price-asc' })))).toEqual([
+      1, 2,
+    ]);
   });
 });

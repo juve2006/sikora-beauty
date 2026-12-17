@@ -22,6 +22,7 @@ import * as migration_20261114_093007_blog from './20261114_093007_blog';
 import * as migration_20261130_112144_media_no_focal_point from './20261130_112144_media_no_focal_point';
 import * as migration_20261213_110726_site_colours from './20261213_110726_site_colours';
 import * as migration_20261217_151132_banner_phone_photo from './20261217_151132_banner_phone_photo';
+import * as migration_20261217_164025_product_sale_price from './20261217_164025_product_sale_price';
 
 export const migrations = [
   {
@@ -142,6 +143,11 @@ export const migrations = [
   {
     up: migration_20261217_151132_banner_phone_photo.up,
     down: migration_20261217_151132_banner_phone_photo.down,
-    name: '20261217_151132_banner_phone_photo'
+    name: '20261217_151132_banner_phone_photo',
+  },
+  {
+    up: migration_20261217_164025_product_sale_price.up,
+    down: migration_20261217_164025_product_sale_price.down,
+    name: '20261217_164025_product_sale_price'
   },
 ];

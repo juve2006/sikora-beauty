@@ -168,6 +168,8 @@ export type CardProduct = Pick<
   slug: string;
   brand: string;
   photo?: Photo;
+  // `price` is what is paid; while a discount runs, this is the price crossed out beside it.
+  regularPrice?: number;
 };
 export type Photo = { url: string; alt: string };
 
@@ -179,6 +181,8 @@ export type PricedProduct = {
   brand: string;
   volume: string;
   price: number | null;
+  // A running discount: a new price at or below it is refused, so the file is too.
+  salePrice?: number | null;
   // The latest version is a draft: a new price reaches the storefront once it is published.
   draft: boolean;
 };
