@@ -108,7 +108,9 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
     (`src/lib/actions/page.actions.ts`) reads one; `PageBlocks` renders the blocks in the admin's
     order, under the page's own heading unless a banner opens them and no `children` (a post's day and cover) are given; a banner spans the column's full
     width, and the page's banners, wherever they stand, are one `HeroSlider` at the first one's place (`groupBanners`,
-    `src/lib/blocks.ts`; adr-20261217-a-pages-banners-are-one-slider). The home page with no page
+    `src/lib/blocks.ts`; adr-20261217-a-pages-banners-are-one-slider). A banner without a title is the owner's
+    finished picture, shown whole and linked; its optional phone photo replaces the photo below `sm`
+    (adr-20261217-banner-photo-above-text-below-lg). The home page with no page
     shows the store's title and description. A block that reads the store's data (`Tiles`,
     `ProductsBlock`, `BrandsBlock`, `PostsBlock`) hands it to a component that only shows it (`TileGrid`,
     `ProductGrid`, `BrandStrip`, `PostGrid`),
@@ -222,7 +224,7 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
     of Payload (`src/lib/watermark.ts`), past the site password and admitted by
     `images.localPatterns`, fetches the original from its `url` and answers it with the store's mark
     where cosmetika's stood, covering it on a plain backdrop, and the backdrop carried out to the
-    card's frame of 316 × 340, cached for a year (adr-20261114-mark-in-cosmetikas-place). A banner's and a text block's photo keep `photos()` and no mark; the admin and
+    card's frame of 316 × 340, cached for a year (adr-20261114-mark-in-cosmetikas-place). A banner's photo (its upload, through `getImageProps`) and a text block's (`photos()`) carry no mark; the admin and
     the Merchant Center feed read the clean `url` (adr-20261113-product-photos-marked-when-shown).
     REST and GraphQL read `media` for staff only; the Local API and a file's own address read it for
     anyone, so the storefront still populates a product's photos (adr-20261114-media-api-staff-only).

@@ -180,6 +180,14 @@ const CanvasPage = async ({ params }: Props) => {
     updatedAt: '',
     createdAt: '',
   };
+  // The owner's finished pictures: a wide one and its square for phones.
+  const picture: Media = { ...image, width: 1440, height: 576 };
+  const square: Media = {
+    ...image,
+    url: samples[0],
+    width: 1080,
+    height: 1080,
+  };
   const banner: BlockOf<'hero'> = {
     blockType: 'hero',
     title: t('heading'),
@@ -541,6 +549,35 @@ const CanvasPage = async ({ params }: Props) => {
                 <Hero first block={banner} />
               </div>
             </Specimen>
+            <Specimen label="with a phone photo: below 640 px the square, whole, above the text">
+              <div className="w-full">
+                <Hero
+                  first={false}
+                  block={{ ...banner, mobileImage: square }}
+                />
+              </div>
+            </Specimen>
+            <Specimen label="untitled, first: the owner's picture whole, linked, a hidden h1; its square below 640 px">
+              <div className="w-full">
+                <Hero
+                  first
+                  block={{
+                    blockType: 'hero',
+                    image: picture,
+                    mobileImage: square,
+                    buttonLink: '/brands',
+                  }}
+                />
+              </div>
+            </Specimen>
+            <Specimen label="untitled, not linked">
+              <div className="w-full">
+                <Hero
+                  first={false}
+                  block={{ blockType: 'hero', image: picture }}
+                />
+              </div>
+            </Specimen>
             <Specimen label="not first (h2), a title only, no photo">
               <div className="w-full">
                 <Hero
@@ -555,11 +592,14 @@ const CanvasPage = async ({ params }: Props) => {
         <Section title="HeroSlider">
           <div className="w-full">
             <HeroSlider
-              slides={[banner, { ...banner, image: null }, banner].map(
-                (block, index) => (
-                  <Hero key={index} first={false} block={block} />
-                ),
-              )}
+              slides={[
+                banner,
+                { ...banner, image: null },
+                { ...banner, title: null, image: picture },
+                banner,
+              ].map((block, index) => (
+                <Hero key={index} first={false} block={block} />
+              ))}
             />
           </div>
         </Section>
