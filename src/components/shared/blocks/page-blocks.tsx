@@ -21,7 +21,7 @@ type Props = {
 };
 
 // A page's blocks in the admin's order, under the page's own heading unless a banner opens it and
-// is the page's h1; banners in a row are one slider.
+// is the page's h1; the page's banners are one slider, at the first one's place.
 const PageBlocks = ({
   title,
   description,

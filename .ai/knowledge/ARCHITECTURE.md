@@ -107,7 +107,8 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
     that names a section of the store is refused (`RESERVED_SLUGS`). `getPage`
     (`src/lib/actions/page.actions.ts`) reads one; `PageBlocks` renders the blocks in the admin's
     order, under the page's own heading unless a banner opens them and no `children` (a post's day and cover) are given; a banner spans the column's full
-    width, and banners in a row (`groupBanners`, `src/lib/blocks.ts`) are one `HeroSlider`. The home page with no page
+    width, and the page's banners, wherever they stand, are one `HeroSlider` at the first one's place (`groupBanners`,
+    `src/lib/blocks.ts`; adr-20261217-a-pages-banners-are-one-slider). The home page with no page
     shows the store's title and description. A block that reads the store's data (`Tiles`,
     `ProductsBlock`, `BrandsBlock`, `PostsBlock`) hands it to a component that only shows it (`TileGrid`,
     `ProductGrid`, `BrandStrip`, `PostGrid`),
