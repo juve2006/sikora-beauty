@@ -195,7 +195,7 @@ Use in: source code, schema, API, documentation.
 
 One part of a page or a post, of one kind: `hero` («Головний банер»), `products` («Товари»), `tiles`
 («Плитки»), `brands` («Бренди»), `posts` («Блог», the newest posts), `consultation` («Консультація»),
-`text` («Текст»). A page shows its blocks in the admin's order; banners in a row show as one slider.
+`text` («Текст»). A page shows its blocks in the admin's order; its banners show as one slider, at the first banner's place.
 
 Informal synonyms: блок, секція.
 Use in: source code, schema, documentation.

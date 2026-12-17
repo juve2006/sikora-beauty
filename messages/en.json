@@ -219,7 +219,9 @@
       "sets": "All sets",
       "minis": "All minis"
     },
-    "allBrands": "All brands"
+    "allBrands": "All brands",
+    "previousBrands": "Previous brands",
+    "nextBrands": "Next brands"
   },
   "Search": {
     "open": "Search",
