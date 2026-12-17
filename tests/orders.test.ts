@@ -119,7 +119,6 @@ describe('priceOrder', () => {
   });
 });
 
-// RULES.md: an order's status only moves forward.
 // The owner's discount is a second price, below the first (task `product-discount`).
 describe('a discount', () => {
   it('is what the shopper pays while it is set and below the price', () => {
@@ -152,6 +151,7 @@ describe('a discount', () => {
   });
 });
 
+// RULES.md: an order's status only moves forward.
 describe('canMoveStatus', () => {
   it('moves forward, step by step or past one', () => {
     expect(canMoveStatus('new', 'confirmed')).toBe(true);
