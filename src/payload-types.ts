@@ -1342,6 +1342,14 @@ export interface SiteColour {
    * Тло сторінок; на ньому ж текст верхньої смуги й кнопок.
    */
   background?: string | null;
+  /**
+   * Тло під товарами на полицях, світліші відтінки сайт підбирає сам. Запрацює з новою головною.
+   */
+  shelf?: string | null;
+  /**
+   * Помітні кнопки й вибрана відповідь. Запрацює з новою головною.
+   */
+  highlight?: string | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1412,6 +1420,8 @@ export interface PaymentDetailsSelect<T extends boolean = true> {
 export interface SiteColoursSelect<T extends boolean = true> {
   primary?: T;
   background?: T;
+  shelf?: T;
+  highlight?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

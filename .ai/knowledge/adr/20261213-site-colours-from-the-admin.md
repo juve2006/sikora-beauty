@@ -13,13 +13,25 @@ paths:
   - src/components/admin/colours-preview.tsx
   - "src/app/*/(shop)/layout.tsx"
   - "src/app/*/globals.css"
-summary: The owner picks the storefront's main and background colours in «Кольори сайту»; palette() mixes every other token and the dark theme from them, a save is refused below WCAG AA, and the favicon, photo mark, admin and error red keep the store's colours; refines the rosynaskin look
-reviewed_at: 2026-12-13
+summary: The owner picks the storefront's main, background, shelf and highlight colours in «Кольори сайту»; palette() mixes every other token and the dark theme from them, a save is refused below WCAG AA, and the favicon, photo mark, admin and error red keep the store's colours; refines the rosynaskin look
+reviewed_at: 2026-12-21
 ---
 # The owner changes the storefront's two brand colours in the admin; every other colour is mixed from them
 
 Refines adr-20261112-storefront-look-rosynaskin: its palette stays the store's own and the default,
 and the owner can now replace its two codes without a deploy.
+
+Since task `shelf-colours` (2026-12-21, the developer's word on the new home page) the owner picks
+four: «Колір полиць» (`shelf`, `#b9a0de` by default), what products stand on, and «Акцент»
+(`highlight`, `#f7a8bd`), the button to notice. Two colours could not give them: the lavender mixed
+from the plum and its page is a greyish pink. The text on both is the theme's text, as the main colour
+on the shelf is not readable in every palette. A lighter shade of the shelf is a share of it over the
+page (`bg-shelf/45`), not a third field, and the save checks the text on each share a block may take
+(`SHADES` in `palette.ts`): a shade of two vivid colours can be darker than both (architecture review,
+F1). At night the shelf is 40% of the colour over black, so white packs do not
+stand on a glaring surface, and the highlight stays as it is. In code it is `highlight`: shadcn's
+`accent` is the hover tint. Below, «the two colours» are the main one and the background, from which
+the rest is still mixed.
 
 ## Context
 
@@ -43,7 +55,8 @@ Task `site-colours`.
   store's own two give back the hand-made values of `globals.css` within 7 of 255 per channel;
   `tests/palette.test.ts` holds that. The dark theme is mixed from the same two. The red of errors
   (`--destructive`) is the store's, not hers: it keeps `globals.css`'s value in both themes.
-- **Unreadable text is refused on save.** Eight text pairs in each theme (text on the page, on cards,
+- **Unreadable text is refused on save.** Since `shelf-colours` the shelf's shades and the highlight too;
+  eight text pairs in each theme (text on the page, on cards,
   on buttons, secondary text on the page and on the pale block, hover text, error text on the page and
   on cards — the store's red against her colours, architecture review F1) and the strip's hover must
   reach 4.5 : 1 (WCAG AA); the save fails with the pairs and their ratios, on «Основний колір», which
@@ -80,6 +93,7 @@ Task `site-colours`.
 - Raw colours gain a place: `src/lib/palette.ts` holds the store's two codes (convention
   storefront-components).
 - The colours are per store, not per language: the global is not localised.
-- Undoing a choice: empty both fields and save — the store's colours return. Undoing the feature: the
+- Undoing a choice: empty every field and save — the store's colours return. Undoing the feature: the
   migration `20261213_110726_site_colours`'s `down` drops the table; without a row the layout emits
-  nothing.
+  nothing. Undoing the shelf and the highlight alone: `20261221_191508_shelf_colours`'s `down` drops
+  their two columns.

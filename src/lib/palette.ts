@@ -1,13 +1,16 @@
-// The storefront's colours from the two the owner picks in «Кольори сайту» (task site-colours): the
-// main colour and the background. Every other token — text, cards, borders, the hover tint, the
-// whole dark theme and the strip over the header — is mixed from them in the proportions that give
-// back the hand-made palette of src/app/[locale]/globals.css from the client's olive and cream
+// The storefront's colours from the four the owner picks in «Кольори сайту» (tasks site-colours,
+// shelf-colours): the main colour, the background, the shelf and the highlight. Every other token —
+// text, cards, borders, the hover tint, the whole dark theme and the strip over the header — is mixed
+// from the first two in the proportions that give back the hand-made palette of
+// src/app/[locale]/globals.css from the client's olive and cream
 // (adr-20261112-storefront-look-rosynaskin), within 7 of 255 per channel. Pure: the admin's preview
 // runs it in the browser, the global's check and the storefront on the server.
 
 export const STORE_COLOURS = {
   primary: '#596653',
   background: '#f5f1e8',
+  shelf: '#b9a0de',
+  highlight: '#f7a8bd',
 } as const;
 
 export const HEX_COLOUR = /^#[0-9a-f]{6}$/;
@@ -36,13 +39,14 @@ const mix = (from: Rgb, to: Rgb, share: number) =>
     ) as Rgb,
   );
 
-export type Colours = { primary: string; background: string };
+export type Colours = Record<keyof typeof STORE_COLOURS, string>;
 export type Tokens = Record<string, string>;
 export type Palette = { light: Tokens; dark: Tokens; topBar: Tokens };
 
-export function palette({ primary, background }: Colours): Palette {
-  const main = rgb(primary);
-  const page = rgb(background);
+export function palette(colours: Colours): Palette {
+  const main = rgb(colours.primary);
+  const page = rgb(colours.background);
+  const shelf = rgb(colours.shelf);
   const text = mix(BLACK, main, 0.5);
   const card = mix(page, WHITE, 0.54);
   const pale = mix(page, main, 0.09);
@@ -65,6 +69,12 @@ export function palette({ primary, background }: Colours): Palette {
     input: mix(page, main, 0.27),
     ring: hex(main),
     destructive: ERROR.light,
+    // What products stand on; a block takes a lighter shade as a share over the page (bg-shelf/45).
+    shelf: hex(shelf),
+    'shelf-foreground': text,
+    // The same at night, so the dark theme has no value of its own.
+    highlight: hex(rgb(colours.highlight)),
+    'highlight-foreground': text,
   };
   const nightText = mix(page, main, 0.07);
   const nightCard = mix(BLACK, main, 0.34);
@@ -89,6 +99,8 @@ export function palette({ primary, background }: Colours): Palette {
     input: mix(BLACK, main, 0.65),
     ring: nightMain,
     destructive: ERROR.dark,
+    shelf: mix(BLACK, shelf, 0.4),
+    'shelf-foreground': nightText,
   };
   // The strip over the header: the main colour with the background's text, in both themes.
   const strip = mix(BLACK, main, 0.86);
@@ -136,8 +148,22 @@ const PAIRS = [
   ['Текст помилок на картках', 'destructive', 'card'],
 ] as const;
 
-// What the owner would find hard to read, in her words: empty when every pair is AA in both themes
-// and on the strip.
+// The shares of the shelf over the page a block may take (bg-shelf/45): a block with another one adds
+// it here. Each is checked, as a shade of two colours can be darker than both.
+const SHADES = [1, 0.8, 0.6, 0.45, 0.4, 0.2];
+
+// The shade of the shelf its text reads worst on.
+const hardestShade = (tokens: Tokens) =>
+  SHADES.map((share) => mix(rgb(tokens.background), rgb(tokens.shelf), share))
+    .sort(
+      (a, b) =>
+        contrast(tokens['shelf-foreground'], a) -
+        contrast(tokens['shelf-foreground'], b),
+    )
+    .at(0)!;
+
+// What the owner would find hard to read, in her words: empty when every pair is AA in both themes,
+// on the highlight and on the strip.
 export function illegible({ light, dark, topBar }: Palette) {
   const ratio = (value: number) =>
     String(Math.floor(value * 10) / 10).replace('.', ',');
@@ -155,6 +181,21 @@ export function illegible({ light, dark, topBar }: Palette) {
     ),
     ...PAIRS.flatMap(([label, text, under]) =>
       check(`${label} у темній темі`, dark[text], dark[under]),
+    ),
+    ...check(
+      'Текст на полицях',
+      light['shelf-foreground'],
+      hardestShade(light),
+    ),
+    ...check(
+      'Текст на полицях у темній темі',
+      dark['shelf-foreground'],
+      hardestShade(dark),
+    ),
+    ...check(
+      'Текст на акценті',
+      light['highlight-foreground'],
+      light.highlight,
     ),
     ...check(
       'Текст верхньої смуги при наведенні',
@@ -179,11 +220,12 @@ export function paletteCss({ light, dark, topBar }: Palette) {
   ].join('');
 }
 
-// The owner's saved colours, either of them possibly empty, over the store's own.
+// The owner's saved colours, any of them possibly empty, over the store's own.
 export const withStoreColours = (saved: {
-  primary?: string | null;
-  background?: string | null;
+  [name in keyof Colours]?: string | null;
 }): Colours => ({
   primary: saved.primary || STORE_COLOURS.primary,
   background: saved.background || STORE_COLOURS.background,
+  shelf: saved.shelf || STORE_COLOURS.shelf,
+  highlight: saved.highlight || STORE_COLOURS.highlight,
 });

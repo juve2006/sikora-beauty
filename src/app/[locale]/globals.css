@@ -26,6 +26,11 @@
   --border: #ddd6c7;
   --input: #d2cab9;
   --ring: #596653;
+  /* What products stand on, and the button to notice; at night the highlight stays as it is. */
+  --shelf: #b9a0de;
+  --shelf-foreground: #2d3329;
+  --highlight: #f7a8bd;
+  --highlight-foreground: #2d3329;
   --radius: 0.5rem;
 }
 
@@ -49,6 +54,8 @@
   --border: #30372c;
   --input: #3a4235;
   --ring: #b3bfa6;
+  --shelf: #4a4059;
+  --shelf-foreground: #ece7dc;
 }
 
 /* The header's top strip is the client's olive and cream in both themes, a scope of its own like
@@ -92,6 +99,10 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-shelf: var(--shelf);
+  --color-shelf-foreground: var(--shelf-foreground);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);

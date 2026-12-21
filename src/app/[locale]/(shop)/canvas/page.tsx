@@ -112,6 +112,10 @@ const colors = [
   ['border', 'bg-border'],
   ['input', 'bg-input'],
   ['ring', 'bg-ring'],
+  ['shelf', 'bg-shelf'],
+  ['shelf-foreground', 'bg-shelf-foreground'],
+  ['highlight', 'bg-highlight'],
+  ['highlight-foreground', 'bg-highlight-foreground'],
 ] as const;
 
 const textSizes = [

@@ -451,9 +451,11 @@ Use in: source code, documentation.
 
 ## Site Colours
 
-The storefront's two brand colours the owner picks in the admin — the main colour (`primary`, the
-olive) and the background (`background`, the cream) — from which every other colour token and the
-dark theme are mixed, all but the error red, which stays the store's. Global `site-colours`, «Сторінки → Кольори сайту»; an empty field is the
+The storefront's four brand colours the owner picks in the admin — the main colour (`primary`, the
+olive), the background (`background`, the cream), the shelf (`shelf`, «Колір полиць», what products
+stand on) and the highlight (`highlight`, «Акцент», the button to notice; never `accent`, which is the
+hover tint). Every other colour token and the dark theme are mixed from the first two, all but the
+error red, which stays the store's. Global `site-colours`, «Сторінки → Кольори сайту»; an empty field is the
 store's own colour.
 
 Informal synonyms: кольори сайту, кольори магазину, brand colours.
