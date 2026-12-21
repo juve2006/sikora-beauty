@@ -248,7 +248,11 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
     cut-out and the frame in `src/lib/photo-white.ts`, the model loaded from `.ai/runtime/photo-white/`,
     never from the project's dependencies; published at once on a product on the storefront after the
     developer has looked through its before/after sheet, or joined to the draft that holds someone's
-    edit, where `brand-texts` passes the product over.
+    edit, where `brand-texts` passes the product over. `photo-cutouts` puts a cut-out beside
+    each photo, in the photo's `cutout`, after the developer has looked through its sheets
+    (adr-20261221-product-cutouts-beside-photos): the cutting in `src/lib/photo-cutout.ts`, no model;
+    products and galleries are not written, a cropped or replaced photo loses its cut-out, and the list
+    of «Фото» leaves the cut-outs out. What the two photo scripts share is `photo-files.ts`.
   - The owner's «Імпорт» page (`/admin/import`, a Payload admin view) brings our brands' products
     from cosmetika.com.ua as drafts, five per request, and applies a CSV of prices whole or not at
     all; its endpoints sit on `products` (`import-endpoints.ts`) and refuse anyone but the owner

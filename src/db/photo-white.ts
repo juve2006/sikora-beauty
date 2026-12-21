@@ -7,7 +7,6 @@
 // `restore` gives every product the gallery it had before the first `write`.
 import {
   appendFileSync,
-  copyFileSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -16,7 +15,6 @@ import {
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
-import { sql, type PostgresAdapter } from '@payloadcms/db-postgres';
 import { getPayload, type Payload } from 'payload';
 import sharp, { type OverlayOptions } from 'sharp';
 
@@ -36,13 +34,20 @@ import {
   whitePhoto,
   type Backdrop,
 } from '@/lib/photo-white';
-import { parseCsv } from '@/lib/prices';
 import { watermark } from '@/lib/watermark';
 import { photoWhiteRestoreRow, photoWhiteRow } from '@/lib/validators';
 import config from '@/payload.config';
 import type { Media } from '@/payload-types';
 
 import { photosReachBlob, unpublishedEdits } from './brand-pages';
+import {
+  csvRows,
+  idOf,
+  original,
+  stem,
+  storedPhotos,
+  textImage,
+} from './photo-files';
 
 const [command, ...options] = process.argv.slice(2);
 const only = options
@@ -58,10 +63,6 @@ const out = path.join(dir, 'out');
 const masks = path.join(dir, 'masks');
 const listFile = path.join(dir, 'photos.csv');
 const restoreFile = path.join(dir, 'restore.csv');
-// Files kept between runs by the photo's id and its file name: the admin's crop keeps the id and
-// gives the file a new name (adr-20261130-photo-crop-with-sharp).
-const stem = (media: Media) =>
-  `${media.id}-${path.parse(media.filename ?? '').name}`;
 const outFile = (media: Media) => path.join(out, `${stem(media)}.jpg`);
 for (const sub of [originals, out, masks]) mkdirSync(sub, { recursive: true });
 const columns = [
@@ -74,8 +75,6 @@ const columns = [
   'skip',
 ];
 
-const idOf = (image: number | Media) =>
-  typeof image === 'number' ? image : image.id;
 // A file one of the scripts made for this product: brand-texts' photo from the brand's site, or this
 // script's on white. Imported photos are named after the product's slug too, hence the whole prefix.
 const madeFor = (
@@ -163,24 +162,6 @@ async function segmenter() {
   };
 }
 
-// A photo's file, kept for the next run: from Blob, or from the disk for a local database.
-async function original(media: Media) {
-  const file = path.join(
-    originals,
-    `${stem(media)}${path.extname(media.filename ?? '') || '.img'}`,
-  );
-  if (existsSync(file)) return file;
-  if (!media.url) throw new Error('у фото немає адреси');
-  if (/^https?:\/\//.test(media.url)) {
-    const response = await fetch(media.url, {
-      signal: AbortSignal.timeout(60_000),
-    });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    writeFileSync(file, Buffer.from(await response.arrayBuffer()));
-  } else copyFileSync(path.resolve('media', media.filename ?? ''), file);
-  return file;
-}
-
 const rgbOf = (file: string) =>
   sharp(file)
     .autoOrient()
@@ -221,7 +202,7 @@ async function backdrops(media: Media[]) {
       item.width === PODIUM_PHOTO.width && item.height === PODIUM_PHOTO.height,
   )) {
     try {
-      const { data, info } = await rgbOf(await original(item));
+      const { data, info } = await rgbOf(await original(item, originals));
       const podium = podiumOf(data, info.width, info.height);
       if (!podium || found.has(podium.name)) continue;
       const rows = photos.get(podium.name) ?? [];
@@ -297,25 +278,7 @@ type Line = {
 
 async function list() {
   const payload = await getPayload({ config });
-  const media = (
-    await payload.find({
-      collection: 'media',
-      pagination: false,
-      depth: 0,
-      locale: 'uk',
-    })
-  ).docs;
-  // Without the Blob token the adapter is off and Payload reads a photo's url as its own
-  // `/api/media/file/…`, which has no file here; the column keeps the public address the photo was
-  // saved with, and `list`, which writes nothing, needs no token.
-  const { rows } = await (
-    payload.db as unknown as PostgresAdapter
-  ).drizzle.execute<{
-    id: number;
-    url: string | null;
-  }>(sql`select id, url from media`);
-  const saved = new Map(rows.map(({ id, url }) => [Number(id), url]));
-  for (const item of media) item.url = saved.get(item.id) || item.url;
+  const media = await storedPhotos(payload);
   const byId = new Map(media.map((item) => [item.id, item]));
   let segment: Awaited<ReturnType<typeof segmenter>> | undefined;
   const maskOf = async (
@@ -409,7 +372,7 @@ async function list() {
       else if (madeFor(item, product.slug, 'white')) status = 'вже на білому';
       else if (!existsSync(outFile(item)))
         try {
-          const { data, info } = await rgbOf(await original(item));
+          const { data, info } = await rgbOf(await original(item, originals));
           const { width, height } = info;
           const cut = await cutOut(data, width, height, known, () =>
             maskOf(item, data, width, height),
@@ -485,24 +448,9 @@ async function sheets(
   };
   const label = 330;
   const rowHeight = thumb.height + 16;
-  const escape = (text: string) =>
-    text.replace(/[<>&"]/g, (char) => `&#${char.charCodeAt(0)};`);
-  const text = (lines: string[], w: number, h: number, colour = '#e9e4da') =>
-    sharp(
-      Buffer.from(
-        `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${lines
-          .map(
-            (line, k) =>
-              `<text x="6" y="${22 + k * 20}" font-family="Helvetica" font-size="15" fill="${colour}">${escape(line)}</text>`,
-          )
-          .join('')}</svg>`,
-      ),
-    )
-      .png()
-      .toBuffer();
   const picture = async (id: number, file?: string) => {
     const item = byId.get(id);
-    const source = file ?? (item ? await original(item) : null);
+    const source = file ?? (item ? await original(item, originals) : null);
     // With the store's mark, as the card shows it.
     return source
       ? sharp(await watermark(readFileSync(source)))
@@ -527,7 +475,7 @@ async function sheets(
       const top = 10 + k * rowHeight;
       const name = product.slug.match(/.{1,38}/g) ?? [product.slug];
       layers.push({
-        input: await text(
+        input: await textImage(
           [...name.slice(0, 4), product.live ? 'на вітрині' : 'чернетка'],
           label,
           thumb.height,
@@ -550,7 +498,7 @@ async function sheets(
         if (input) layers.push({ input, left, top });
         if (!ready)
           layers.push({
-            input: await text([line.status], thumb.width, 40, '#e0505a'),
+            input: await textImage([line.status], thumb.width, 40, '#e0505a'),
             left,
             top: top + thumb.height - 40,
           });
@@ -570,23 +518,6 @@ async function sheets(
       .toFile(path.join(dir, `sheet-${String(page).padStart(2, '0')}.jpg`));
   }
   return page;
-}
-
-function csvRows<T>(
-  file: string,
-  names: string[],
-  parse: (cells: Record<string, string>) => T,
-) {
-  const [header, ...lines] = parseCsv(readFileSync(file, 'utf8'));
-  return lines
-    .filter((line) => line.some((cell) => cell.trim()))
-    .map((line) =>
-      parse(
-        Object.fromEntries(
-          names.map((name) => [name, line[header.indexOf(name)] ?? '']),
-        ),
-      ),
-    );
 }
 
 async function latestOf(payload: Payload, slug: string) {

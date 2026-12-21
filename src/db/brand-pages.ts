@@ -8,15 +8,16 @@ import type { z } from 'zod';
 
 import { otherEdits, sitemapLocs, type BrandSite } from '@/lib/brand-sites';
 
+export const isLocalDatabase = () =>
+  ['localhost', '127.0.0.1', '[::1]'].includes(
+    URL.parse(process.env.DATABASE_URL ?? '')?.hostname ?? '',
+  );
+
 // Payload puts a photo in Blob only with its token (payload.config); without it a run against
 // Production's database would keep the file on this machine and give the store a photo it cannot
 // serve (adr-20261028-media-on-vercel-blob). A local database may keep its files on disk.
 export function photosReachBlob() {
-  const host = URL.parse(process.env.DATABASE_URL ?? '')?.hostname ?? '';
-  if (
-    !process.env.BLOB_READ_WRITE_TOKEN &&
-    !['localhost', '127.0.0.1', '[::1]'].includes(host)
-  )
+  if (!process.env.BLOB_READ_WRITE_TOKEN && !isLocalDatabase())
     throw new Error(
       'Немає BLOB_READ_WRITE_TOKEN: фото для цієї бази лягли б на диск цього компʼютера',
     );

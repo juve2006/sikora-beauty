@@ -39,7 +39,10 @@ photo, texts and regular price (`src/db/brand-texts.ts` and `src/db/brand-produc
 podium, in the same place of the card, under the mark — from a before/after sheet the developer looks
 through first, and puts a product's old gallery back by `restore` (`src/db/photo-white.ts` says how;
 its model, about 600 MB, is installed beside it in `.ai/runtime/photo-white/`, not with the project,
-and can go when the catalog is done, but for `restore.csv`). A published
+and can go when the catalog is done, but for `restore.csv`);
+`npm run photo-cutouts` puts beside each product photo the same product with no background, for the
+coloured shelves of the coming home page, from sheets the developer looks through first
+(`src/db/photo-cutouts.ts` says how); the storefront does not show them yet. A published
 product has its page at `/product/<slug>` (`/en/product/<slug>`): photos with the store's mark,
 added when a photo is shown where cosmetika.com.ua's mark stood, which it covers, the photo's
 backdrop carried out to the card's frame (the file in Blob stays without the mark; a photo's admin page shows

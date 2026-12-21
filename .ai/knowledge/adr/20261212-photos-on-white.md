@@ -8,6 +8,7 @@ domains:
 paths:
   - src/db/photo-white.ts
   - src/lib/photo-white.ts
+  - src/db/photo-files.ts
 summary: Why every product photo is remade on white without the podium by a developer script (model plus the podium's backdrop), published on live products after a before/after sheet, and why its runtime is not a project dependency
 reviewed_at: 2026-12-13
 ---

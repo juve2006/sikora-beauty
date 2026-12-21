@@ -260,6 +260,10 @@ export interface Brand {
 export interface Media {
   id: number;
   alt: string;
+  /**
+   * Товар без фону для кольорових полиць. Без нього товар стоїть на білій плитці. Коли фото обрізають або замінюють, поле очищується.
+   */
+  cutout?: (number | null) | Media;
   prefix?: string | null;
   _objectKey?: string | null;
   updatedAt: string;
@@ -933,6 +937,7 @@ export interface SkinConcernsSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
+  cutout?: T;
   prefix?: T;
   _objectKey?: T;
   updatedAt?: T;

@@ -102,6 +102,14 @@ without it, and no other photo gets it.
 Informal synonyms: знак на фото, водяний знак, ватермарка, watermark.
 Use in: UI strings («Знак на фото»), documentation.
 
+## Cut-out
+
+A product's photo without its background, kept beside that photo for a coloured shelf. A photo has one or
+none; it is not a photo of the product's gallery.
+
+Informal synonyms: вирізане фото, фото без фону.
+Use in: source code (`cutout`), schema, UI strings («Фото без фону»), documentation.
+
 ## Rich Fields
 
 The product's expert content beyond name and price: purpose and expected cosmetic effect,
