@@ -15,7 +15,7 @@ paths:
   - "src/components/shared/**"
   - "src/components/ui/**"
 summary: "What a storefront component may, must and must not do: tokens only, both themes, strings from messages, on /canvas; how shadcn components and its agent skill are added"
-reviewed_at: 2026-12-13
+reviewed_at: 2026-12-21
 ---
 # Storefront components take their look from the theme tokens
 
@@ -49,6 +49,11 @@ MUST NOT: use a raw colour, font or radius value; import from @payloadcms/ui; re
   olive in both themes — is a scope in `globals.css` instead (`.top-bar`, beside `:root` and `.dark`),
   which renames the generic tokens (adr-20261112-header-strip-and-banner); what renders inline inside
   such a scope but must look like the page stands in the selector lists of `:root` and `.dark`.
+- On `bg-shelf` and its shades (`bg-shelf/45`) text is `shelf-foreground` only, the one the save checks
+  there: `muted-foreground`, `primary` and `destructive` fall below 4.5 : 1 on it in some palettes. A
+  block that puts a component on a shelf renames `--foreground` and `--muted-foreground` inside itself,
+  as `FooterContent` does, and a shade not in `SHADES` (`src/lib/palette.ts`) is added there first
+  (adr-20261213-site-colours-from-the-admin).
 - `rounded-full` is a shape, not a radius value: a circle or a pill (the heart over a card's photo,
   the count on it) takes it; anything with corners takes the theme's steps.
 - A toggle button — one that says whether something is on, like the favorites heart — keeps one
@@ -92,7 +97,7 @@ MUST NOT: use a raw colour, font or radius value; import from @payloadcms/ui; re
   `#596653`, and a change to it is a new `MARKED_PHOTOS` version. Outside the storefront,
   `src/app/(payload)/custom.scss` repeats `--primary` and `--primary-foreground` of both themes, as
   the admin never gets the tokens, and changes with them too. `src/lib/palette.ts` holds the store's
-  two colours (`STORE_COLOURS`) and the error red, from which it mixes every colour token when the
+  four colours (`STORE_COLOURS`) and the error red, from which it mixes every colour token when the
   owner sets her own (adr-20261213-site-colours-from-the-admin); `tests/palette.test.ts` fails when
   `globals.css` and those mixes part ways, so a change of the store's default face changes both. A
   component still reads only the tokens: they carry the owner's colours as they carry the store's.

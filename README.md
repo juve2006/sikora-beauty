@@ -170,8 +170,9 @@ production build — `npm run build` first — against a throwaway database: its
 
 UI strings live in `messages/uk.json` and `messages/en.json`; both keep the same keys. The
 storefront's colours, fonts (Onest, and Playfair Display for headings) and radii are tokens in
-`src/app/[locale]/globals.css`, the header a scope of its own there. The owner can replace the two
-brand colours, the olive and the cream, at «Сторінки → Кольори сайту»: `src/lib/palette.ts` mixes
+`src/app/[locale]/globals.css`, the header a scope of its own there. The owner can replace the four
+brand colours — the olive, the cream, the shelf's lavender and the highlight's pink, the last two
+waiting for the new home page — at «Сторінки → Кольори сайту»: `src/lib/palette.ts` mixes
 the other colours and the dark theme from them, refuses a choice whose text would be hard to read,
 and the store's pages take it without a deploy; the favicon, the photo mark, the admin and the
 error red keep the store's colours. The storefront's components

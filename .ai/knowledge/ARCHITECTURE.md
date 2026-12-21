@@ -30,10 +30,10 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
     and cream, Onest for text and Playfair Display for headings, a light and a dark theme set before
     the first paint by an inline script in the layout, and the strip over the header a token scope of
     its own (adr-20261112-storefront-look-rosynaskin, adr-20261112-header-strip-and-banner). The owner
-    may replace the olive and the cream in the admin, «Сторінки → Кольори сайту» (the global
-    `site-colours`, hers alone): `(shop)/layout.tsx` reads it through `getSiteColoursCss`
+    may replace the olive, the cream, the shelf's colour and the highlight in the admin,
+    «Сторінки → Кольори сайту» (the global `site-colours`, hers alone): `(shop)/layout.tsx` reads it through `getSiteColoursCss`
     (`site-colours.actions.ts`) and renders a `<style>` of every colour token of the three blocks,
-    mixed from her two by `palette()` (`src/lib/palette.ts`) but the error red, the store's in any case,
+    made from her four by `palette()` (`src/lib/palette.ts`) but the error red, the store's in any case,
     which `globals.css` stays the default of;
     a read that fails keeps `globals.css` and logs why (adr-20261213-site-colours-from-the-admin). A link to the other language is a plain `<a>`, never
     next-intl's `Link` with `locale`: each language is its own root layout, and a client

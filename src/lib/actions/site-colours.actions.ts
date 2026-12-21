@@ -3,8 +3,16 @@ import 'server-only';
 import config from '@payload-config';
 import { getPayload } from 'payload';
 
-import { palette, paletteCss, withStoreColours } from '@/lib/palette';
+import {
+  type Colours,
+  palette,
+  paletteCss,
+  STORE_COLOURS,
+  withStoreColours,
+} from '@/lib/palette';
 import { whatFailed } from '@/lib/utils';
+
+const COLOURS = Object.keys(STORE_COLOURS) as (keyof Colours)[];
 
 // The CSS that puts the owner's colours over globals.css, or nothing while she has set none. Colours
 // are never worth a broken page: with no database (`next build` in CI), a Preview on Production's
@@ -18,7 +26,7 @@ export const getSiteColoursCss = async () => {
       depth: 0,
       overrideAccess: false,
     });
-    if (!saved.primary && !saved.background) return null;
+    if (!COLOURS.some((name) => saved[name])) return null;
     return paletteCss(palette(withStoreColours(saved)));
   } catch (error) {
     console.error('Site colours:', whatFailed(error));
