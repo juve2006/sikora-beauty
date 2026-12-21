@@ -39,7 +39,7 @@ import { photoWhiteRestoreRow, photoWhiteRow } from '@/lib/validators';
 import config from '@/payload.config';
 import type { Media } from '@/payload-types';
 
-import { photosReachBlob, unpublishedEdits } from './brand-pages';
+import { onlySlugs, photosReachBlob, unpublishedEdits } from './brand-pages';
 import {
   csvRows,
   idOf,
@@ -47,13 +47,11 @@ import {
   stem,
   storedPhotos,
   textImage,
+  writeCsv,
 } from './photo-files';
 
 const [command, ...options] = process.argv.slice(2);
-const only = options
-  .find((option) => option.startsWith('only='))
-  ?.slice(5)
-  .split(',');
+const only = onlySlugs(options);
 
 const dir = path.resolve('.ai/runtime/photo-white');
 const originals = path.join(dir, 'originals');
@@ -409,25 +407,18 @@ async function list() {
     });
     galleries.set(product.slug, images);
   }
-  writeFileSync(
-    listFile,
-    '﻿' +
-      [
-        columns,
-        ...lines.map((line) => [
-          line.slug,
-          line.live ? 'так' : 'ні',
-          line.position,
-          line.media,
-          line.status,
-          galleries.get(line.slug)!.join(' '),
-          '',
-        ]),
-      ]
-        .map((row) => row.join(';'))
-        .join('\r\n') +
-      '\r\n',
-  );
+  writeCsv(listFile, [
+    columns,
+    ...lines.map((line) => [
+      line.slug,
+      line.live ? 'так' : 'ні',
+      line.position,
+      line.media,
+      line.status,
+      galleries.get(line.slug)!.join(' '),
+      '',
+    ]),
+  ]);
   const pages = await sheets(sheet, byId);
   const ready = lines.filter((line) => !line.status).length;
   console.log(
@@ -569,14 +560,7 @@ async function writePhotos() {
   if (!existsSync(listFile))
     throw new Error('Немає photos.csv: спершу npm run photo-white -- list');
   photosReachBlob();
-  const rows = csvRows(listFile, columns, (cells) => {
-    const row = photoWhiteRow.safeParse(cells);
-    if (!row.success)
-      throw new Error(
-        `photos.csv, ${cells.slug}: ${row.error.issues.map(({ path, message }) => `${path.join('.')} — ${message}`).join('; ')}`,
-      );
-    return row.data;
-  });
+  const rows = csvRows(listFile, columns, photoWhiteRow);
   const payload = await getPayload({ config });
   const slugs = [...new Set(rows.map(({ slug }) => slug))].filter(
     (slug) => !only || only.includes(slug),
@@ -690,7 +674,7 @@ async function restore() {
   for (const row of csvRows(
     restoreFile,
     ['slug', 'images', 'written'],
-    (cells) => photoWhiteRestoreRow.parse(cells),
+    photoWhiteRestoreRow,
   )) {
     const before = writes.get(row.slug);
     writes.set(row.slug, {

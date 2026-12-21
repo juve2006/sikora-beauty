@@ -1,8 +1,21 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
-import { dropStaleCutout, Media } from '@/collections/media';
+import { dropStaleCutout, Media as MediaCollection } from '@/collections/media';
+import {
+  csvRows,
+  cutoutSlug,
+  galleryPhotos,
+  stem,
+  writeCsv,
+} from '@/db/photo-files';
 import { cutout, silhouette } from '@/lib/photo-cutout';
+import type { Media } from '@/payload-types';
 
 const W = 200;
 const H = 240;
@@ -160,9 +173,112 @@ describe('a photo and its cut-out', () => {
   });
 
   // Payload adds the wildcards to `like` alone: a bare name in `not_like` hides nothing.
-  it('leave the list of «Фото» without the cut-out', () => {
-    expect(Media.admin!.baseFilter!({} as never)).toEqual({
-      filename: { not_like: '%-cutout-%' },
-    });
+  it("leave the list of «Фото» without the script's cut-outs and the owner's own", async () => {
+    const list = (docs: object[]) =>
+      MediaCollection.admin!.baseFilter!({
+        req: { payload: { find: async () => ({ docs }) } },
+      } as never);
+    const scripts = { filename: { not_like: '%-cutout-%' } };
+    expect(await list([])).toEqual({ and: [scripts] });
+    expect(
+      await list([
+        { id: 1, cutout: 9 },
+        { id: 2, cutout: { id: 10 } },
+      ]),
+    ).toEqual({ and: [scripts, { id: { not_in: [9, 10] } }] });
+  });
+});
+
+describe('the photos a script goes through', () => {
+  it("are the storefront's first, then a draft's and an unpublished edit's", () => {
+    const photos = galleryPhotos(
+      [{ slug: 'serum', images: [1, 2] }],
+      [
+        { slug: 'serum', images: [3, 2] },
+        { slug: 'draft', images: [{ id: 4 } as Media, 1] },
+        { slug: 'bare', images: null },
+      ],
+      () => true,
+    );
+    expect([...photos]).toEqual([
+      [1, { slug: 'serum', live: true, position: 1 }],
+      [2, { slug: 'serum', live: true, position: 2 }],
+      [3, { slug: 'serum', live: false, position: 1 }],
+      [4, { slug: 'draft', live: false, position: 1 }],
+    ]);
+  });
+
+  it('are those of the products asked for, a shared one too', () => {
+    const both = [
+      { slug: 'cream', images: [1, 2] },
+      { slug: 'serum', images: [3, 2] },
+    ];
+    const photos = galleryPhotos(both, both, (slug) => slug === 'serum');
+    expect([...photos.keys()]).toEqual([3, 2]);
+    expect(photos.get(2)).toEqual({ slug: 'serum', live: true, position: 2 });
+  });
+
+  it('are cut again after a crop that kept the name', () => {
+    const item = { id: 5, filename: 'serum.jpg', filesize: 100 } as Media;
+    expect(stem({ ...item, filesize: 90 })).not.toBe(stem(item));
+  });
+});
+
+describe('cutoutSlug', () => {
+  const blob = 'nr130H7XLFoDR7Np4NtUp3CMP91vOH';
+
+  it("knows the script's file, on the disk and in Blob", () => {
+    for (const filename of [
+      'serum-50-ml-cutout-c75ec3ba.webp',
+      `serum-50-ml-cutout-c75ec3ba-${blob}.webp`,
+    ])
+      expect(cutoutSlug({ filename, _objectKey: null })).toBe('serum-50-ml');
+  });
+
+  it("leaves the owner's: uploaded again, cropped, or their own", () => {
+    expect(
+      cutoutSlug({
+        filename: `serum-cutout-c75ec3ba-${blob}.webp`,
+        _objectKey: '6f0c1a52-6a0e-4b7e-9d53-0d2f5b1f7c11',
+      }),
+    ).toBeUndefined();
+    for (const filename of [
+      `serum-cutout-c75ec3ba-${blob}-${blob}.webp`,
+      'serum-cutout-c75ec3ba-retouchedfinal.webp',
+      'serum-cutout-c75ec3ba-1.webp',
+      'serum-cutout-c75ec3ba.png',
+      'my-serum.png',
+    ])
+      expect(cutoutSlug({ filename })).toBeUndefined();
+  });
+});
+
+describe("a script's table", () => {
+  const file = path.join(mkdtempSync(path.join(tmpdir(), 'csv-')), 'rows.csv');
+  const schema = z.object({ slug: z.string(), skip: z.enum(['', 'так']) });
+
+  it('comes back as written, separators and quotes in a cell included', () => {
+    const status = 'не вирізано: "a;b"\nдалі';
+    writeCsv(file, [
+      ['slug', 'status', 'skip'],
+      ['serum', status, 'так'],
+    ]);
+    expect(
+      csvRows(
+        file,
+        ['slug', 'status', 'skip'],
+        schema.extend({ status: z.string() }),
+      ),
+    ).toEqual([{ slug: 'serum', status, skip: 'так' }]);
+  });
+
+  it('names the row and the column of a wrong mark', () => {
+    writeCsv(file, [
+      ['slug', 'skip'],
+      ['serum', 'yes'],
+    ]);
+    expect(() => csvRows(file, ['slug', 'skip'], schema)).toThrow(
+      /^rows\.csv, serum: skip — /,
+    );
   });
 });

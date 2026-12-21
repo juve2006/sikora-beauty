@@ -8,6 +8,13 @@ import type { z } from 'zod';
 
 import { otherEdits, sitemapLocs, type BrandSite } from '@/lib/brand-sites';
 
+// The products a script's `only=slug,slug` asks for, or undefined for all of them.
+export const onlySlugs = (options: string[]) =>
+  options
+    .find((option) => option.startsWith('only='))
+    ?.slice(5)
+    .split(',');
+
 export const isLocalDatabase = () =>
   ['localhost', '127.0.0.1', '[::1]'].includes(
     URL.parse(process.env.DATABASE_URL ?? '')?.hostname ?? '',

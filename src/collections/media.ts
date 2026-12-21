@@ -1,6 +1,11 @@
-import type { CollectionBeforeChangeHook, CollectionConfig } from 'payload';
+import type {
+  BaseFilter,
+  CollectionBeforeChangeHook,
+  CollectionConfig,
+  Where,
+} from 'payload';
 import { editors, servedOrStaff } from '@/lib/access';
-import { CUTOUT } from '@/lib/constants';
+import { CUTOUT_INFIX } from '@/lib/constants';
 import { storefrontHooks } from './revalidate';
 
 type Relation = number | { id: number } | null | undefined;
@@ -21,16 +26,35 @@ export const dropStaleCutout: CollectionBeforeChangeHook = ({
   return data;
 };
 
+// Cut-outs are seen in their photo's card only: in the list and the picker one could go into a product's
+// gallery. The script's (src/db/photo-cutouts.ts) are known by their name, also once parted from the
+// photo; the owner's own, a few, by the photo that has them.
+export const withoutCutouts: BaseFilter = async ({ req }) => {
+  // Unlike `like`, Payload's `not_like` takes the pattern as it is.
+  const notScripts = { not_like: `%${CUTOUT_INFIX}%` };
+  const { docs } = await req.payload.find({
+    collection: 'media',
+    where: {
+      and: [{ cutout: { exists: true } }, { 'cutout.filename': notScripts }],
+    },
+    select: { cutout: true },
+    pagination: false,
+    depth: 0,
+    req,
+  });
+  const own = docs.flatMap(({ cutout }) => idOf(cutout) ?? []);
+  const where: Where[] = [{ filename: notScripts }];
+  if (own.length) where.push({ id: { not_in: own } });
+  return { and: where };
+};
+
 // Stored in Vercel Blob on Vercel (payload.config.ts), on the local disk without its token.
 export const Media: CollectionConfig = {
   slug: 'media',
   labels: { singular: 'Фото', plural: 'Фото' },
   admin: {
     group: 'Каталог',
-    // The script's cut-outs (src/db/photo-cutouts.ts) are seen in their photo's card only: in the list
-    // and the picker one could go into a product's gallery.
-    // Unlike `like`, Payload's `not_like` takes the pattern as it is.
-    baseFilter: () => ({ filename: { not_like: `%${CUTOUT}%` } }),
+    baseFilter: withoutCutouts,
   },
   access: { read: servedOrStaff, ...editors },
   hooks: { ...storefrontHooks, beforeChange: [dropStaleCutout] },

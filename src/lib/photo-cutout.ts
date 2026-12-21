@@ -1,6 +1,13 @@
 import sharp from 'sharp';
 
-import { productBox, withoutStrays } from '@/lib/photo-white';
+import {
+  columnsOf,
+  grown,
+  productBox,
+  shrunk,
+  spread,
+  withoutStrays,
+} from '@/lib/photo-white';
 
 // A product cut out of its photo on white, for a shelf of another colour (task photo-cutouts). The
 // photos are on pure white already (photo-white), so no model is needed: the background is what the
@@ -12,55 +19,6 @@ type Rgb = Uint8Array;
 // How light a pixel must be for the background to pass through it, the strictest first. A white pack
 // on white is held by an outline a few tones darker than the paper: a lower threshold leaks into it.
 const THRESHOLDS = [254, 252, 249, 245, 239, 231];
-
-// Walks from the pixels of `stack` to each neighbour `enter` lets it into; `enter` marks what it has seen.
-function spread(
-  stack: number[],
-  width: number,
-  height: number,
-  enter: (p: number) => boolean,
-) {
-  const last = width * (height - 1);
-  while (stack.length) {
-    const p = stack.pop()!;
-    const x = p % width;
-    if (x > 0 && enter(p - 1)) stack.push(p - 1);
-    if (x < width - 1 && enter(p + 1)) stack.push(p + 1);
-    if (p >= width && enter(p - width)) stack.push(p - width);
-    if (p < last && enter(p + width)) stack.push(p + width);
-  }
-}
-
-// Whether the square of `reach` pixels about each pixel is all in the mask (`every`) or touches it.
-function square(
-  mask: Uint8Array,
-  width: number,
-  height: number,
-  reach: number,
-  every: boolean,
-) {
-  const pass = (
-    src: Uint8Array,
-    length: number,
-    lines: number,
-    at: (line: number, k: number) => number,
-  ) => {
-    const out = new Uint8Array(src.length);
-    const sums = new Int32Array(length + 1);
-    for (let line = 0; line < lines; line++) {
-      for (let k = 0; k < length; k++) sums[k + 1] = sums[k] + src[at(line, k)];
-      for (let k = 0; k < length; k++) {
-        const from = Math.max(0, k - reach);
-        const to = Math.min(length, k + reach + 1);
-        const sum = sums[to] - sums[from];
-        out[at(line, k)] = (every ? sum === to - from : sum > 0) ? 1 : 0;
-      }
-    }
-    return out;
-  };
-  const rows = pass(mask, width, height, (y, x) => y * width + x);
-  return pass(rows, height, width, (x, y) => y * width + x);
-}
 
 // White or light grey: a white pack, or a shadow on the paper.
 const isPale = (light: Uint8Array, tint: Uint8Array, p: number) =>
@@ -182,12 +140,11 @@ function withoutShadows(
   // wide pale part, its white cap, is not. On a white product nothing tells the two apart.
   if (palest < size * 0.35) {
     const reach = Math.max(2, Math.round(Math.min(width, height) * 0.009));
-    const wide = square(
-      square(pale, width, height, reach, true),
+    const wide = grown(
+      shrunk(pale, width, height, reach),
       width,
       height,
       reach,
-      false,
     );
     const background: number[] = [];
     for (let p = 0; p < n; p++) if (!mask[p]) background.push(p);
@@ -205,14 +162,8 @@ function withoutShadows(
   );
   if (!box) return;
   const foot = box.top + Math.round(box.height * 0.86);
-  let left = width;
-  let right = -1;
-  for (let y = foot - Math.ceil(box.height * 0.04); y < foot; y++)
-    for (let x = 0; x < width; x++)
-      if (mask[y * width + x]) {
-        left = Math.min(left, x);
-        right = Math.max(right, x);
-      }
+  const above = foot - Math.ceil(box.height * 0.04);
+  const { left, right } = columnsOf(mask, width, above, foot);
   const margin = Math.round(width * 0.004);
   for (let y = foot; y < height; y++)
     for (let x = 0; x < width; x++) {
@@ -256,7 +207,7 @@ function withoutNotches(
       top = Math.min(top, Math.floor(p / width));
       bottom = Math.max(bottom, Math.floor(p / width));
     }
-    // Room about the piece for what grows and a pixel of paper past it: `square` takes what lies beyond
+    // Room about the piece for what grows and a pixel of paper past it: `shrunk` takes what lies beyond
     // its box for more of the same.
     const room = reach + 1;
     const w = right - left + 1 + room * 2;
@@ -266,7 +217,7 @@ function withoutNotches(
       piece[
         (Math.floor(p / width) - top + room) * w + (p % width) - left + room
       ] = 1;
-    const closed = square(square(piece, w, h, reach, false), w, h, reach, true);
+    const closed = shrunk(grown(piece, w, h, reach), w, h, reach);
     const outer = (q: number) =>
       (Math.floor(q / w) + top - room) * width + (q % w) + left - room;
     for (let from = 0; from < w * h; from++) {
@@ -302,13 +253,7 @@ function withoutTeeth(
   height: number,
 ) {
   const reach = Math.max(1, Math.round(Math.min(width, height) * 0.01));
-  const core = square(
-    square(mask, width, height, reach, true),
-    width,
-    height,
-    reach,
-    false,
-  );
+  const core = grown(shrunk(mask, width, height, reach), width, height, reach);
   return mask.map((value, p) =>
     value && !core[p] && light[p] > 235 ? 0 : value,
   );

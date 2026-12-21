@@ -47,7 +47,7 @@ export const CUSTOMER_ORDERS = 50;
 
 // In the file name of every cut-out the script makes (src/db/photo-cutouts.ts), `<slug>-cutout-<random>`:
 // what tells it from a photo.
-export const CUTOUT = '-cutout-';
+export const CUTOUT_INFIX = '-cutout-';
 
 export const AVAILABILITIES = [
   'in_stock',

@@ -10,7 +10,7 @@ paths:
   - src/lib/photo-white.ts
   - src/db/photo-files.ts
 summary: Why every product photo is remade on white without the podium by a developer script (model plus the podium's backdrop), published on live products after a before/after sheet, and why its runtime is not a project dependency
-reviewed_at: 2026-12-13
+reviewed_at: 2026-12-21
 ---
 # Every product photo is remade on white, without the podium, by a developer's script that cuts the product out with a model and the podium's backdrop
 
@@ -86,7 +86,7 @@ Task `photo-background`, the client's requirement of 2026-12-11 («Всі фот
   published with all of them.
 - `write` touches a product only while its gallery is the one `list` saw (`photos.csv` keeps it): one
   written already, or changed by someone since, is passed over until `list` runs again; so is one whose
-  photo was cropped since, as a crop renames the file and the remade copies are kept by id and name.
+  photo was cropped since: the remade copies are kept by the photo's id and its file's size and name.
 - New files are `<slug>-white-<random>.jpg`; a product's are deleted again if its write fails. A
   product on the storefront is published with them unless its latest draft holds someone's edit
   (`unpublishedEdits`, shared with `brand-texts`): then the photos join that draft, for the person who

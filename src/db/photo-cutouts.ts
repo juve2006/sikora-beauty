@@ -12,28 +12,27 @@ import { getPayload } from 'payload';
 import sharp, { type OverlayOptions } from 'sharp';
 import type { z } from 'zod';
 
-import { CUTOUT } from '@/lib/constants';
+import { CUTOUT_INFIX } from '@/lib/constants';
 import { cutout, silhouette } from '@/lib/photo-cutout';
 import { paper } from '@/lib/photo-white';
 import { photoCutoutRow } from '@/lib/validators';
 import type { Media } from '@/payload-types';
 import config from '@/payload.config';
 
-import { isLocalDatabase, photosReachBlob } from './brand-pages';
+import { isLocalDatabase, onlySlugs, photosReachBlob } from './brand-pages';
 import {
   csvRows,
-  idOf,
+  cutoutSlug,
+  galleryPhotos,
   original,
   stem,
   storedPhotos,
   textImage,
+  writeCsv,
 } from './photo-files';
 
 const [command, ...options] = process.argv.slice(2);
-const only = options
-  .find((option) => option.startsWith('only='))
-  ?.slice(5)
-  .split(',');
+const only = onlySlugs(options);
 
 const dir = path.resolve('.ai/runtime/photo-cutouts');
 const originals = path.join(dir, 'originals');
@@ -58,15 +57,7 @@ const outFile = (media: Media, threshold?: number) =>
   path.join(out, `${stem(media)}${threshold ? `-${threshold}` : ''}.webp`);
 const asked = (slug: string) => !only || only.includes(slug);
 
-const readRows = () =>
-  csvRows(listFile, [...columns], (cells) => {
-    const row = photoCutoutRow.safeParse(cells);
-    if (!row.success)
-      throw new Error(
-        `cutouts.csv, ${cells.slug}: ${row.error.issues.map(({ path, message }) => `${path.join('.')} — ${message}`).join('; ')}`,
-      );
-    return row.data;
-  });
+const readRows = () => csvRows(listFile, columns, photoCutoutRow);
 
 // A photo's cut-out in out/, or why there is none.
 async function cut(item: Media, threshold?: number) {
@@ -96,37 +87,35 @@ async function list() {
     (await storedPhotos(payload)).map((item) => [item.id, item]),
   );
   const everyProduct = { pagination: false, depth: 0, sort: 'slug' } as const;
-  const [published, products] = await Promise.all([
+  const [published, latest] = await Promise.all([
     payload.find({
       collection: 'products',
       where: { _status: { equals: 'published' } },
       ...everyProduct,
     }),
-    // A draft's gallery is in its latest version.
     payload.find({ collection: 'products', draft: true, ...everyProduct }),
   ]);
-  const live = new Set(published.docs.map(({ id }) => id));
 
-  // A photo two products share is cut once, for the first.
   const rows = new Map<number, Row>();
-  for (const { id, slug, images } of products.docs) {
-    if (!slug || !asked(slug)) continue;
-    for (const [k, image] of (images ?? []).entries()) {
-      const item = byId.get(idOf(image));
-      if (!item?.filename || rows.has(item.id)) continue;
-      const mark = marks.get(item.id);
-      const same = mark?.file === item.filename;
-      rows.set(item.id, {
-        slug,
-        live: live.has(id) ? 'так' : 'ні',
-        position: k + 1,
-        media: item.id,
-        file: item.filename,
-        status: item.cutout ? 'вже має копію' : '',
-        threshold: same ? mark.threshold : undefined,
-        skip: same ? mark.skip : '',
-      });
-    }
+  for (const [id, { slug, live, position }] of galleryPhotos(
+    published.docs,
+    latest.docs,
+    asked,
+  )) {
+    const item = byId.get(id);
+    if (!item?.filename) continue;
+    const mark = marks.get(id);
+    const same = mark?.file === stem(item);
+    rows.set(id, {
+      slug,
+      live: live ? 'так' : 'ні',
+      position,
+      media: id,
+      file: stem(item),
+      status: item.cutout ? 'вже має фото без фону' : '',
+      threshold: same ? mark.threshold : undefined,
+      skip: same ? mark.skip : '',
+    });
   }
   // What a card and a shelf show first: the storefront's products and their first photos.
   const listed = [...rows.values()].sort(
@@ -145,19 +134,12 @@ async function list() {
     if ((k + 1) % 50 === 0) console.log(`${k + 1} з ${listed.length}`);
   }
   const kept = only ? before.filter(({ media }) => !rows.has(media)) : [];
-  writeFileSync(
-    listFile,
-    '\uFEFF' +
-      [
-        columns,
-        ...[...listed, ...kept].map((row) =>
-          columns.map((name) => row[name] ?? ''),
-        ),
-      ]
-        .map((cells) => cells.join(';'))
-        .join('\r\n') +
-      '\r\n',
-  );
+  writeCsv(listFile, [
+    columns,
+    ...[...listed, ...kept].map((row) =>
+      columns.map((name) => row[name] ?? ''),
+    ),
+  ]);
   const pages = await sheets(listed, byId);
   console.log(
     `photo-cutouts: вирізано ${listed.filter(({ status }) => !status).length} з ${listed.length} фото; аркуші ${pages} у ${dir}, позначки — cutouts.csv; щоб записати — write`,
@@ -243,7 +225,7 @@ async function sheets(rows: Row[], byId: Map<number, Media>) {
 
 // A copy of Production's database names the files Production serves from the shared Blob store: `undo`
 // there would delete them under it.
-function ownFiles() {
+function requireOwnFiles() {
   photosReachBlob();
   if (process.env.BLOB_READ_WRITE_TOKEN && isLocalDatabase())
     throw new Error(
@@ -254,7 +236,7 @@ function ownFiles() {
 async function write() {
   if (!existsSync(listFile))
     throw new Error('Немає cutouts.csv: спершу npm run photo-cutouts -- list');
-  ownFiles();
+  requireOwnFiles();
   const rows = readRows().filter(
     ({ slug, status, skip }) => asked(slug) && !status && !skip,
   );
@@ -271,14 +253,14 @@ async function write() {
         locale: 'uk',
         disableErrors: true,
       });
-      // Only what the sheet showed is written: a photo cropped since has a new file, and a threshold
+      // Only what the sheet showed is written: a photo cropped since has another file, and a threshold
       // set since has none in out/.
-      if (!photo || photo.filename !== row.file) {
+      if (!photo || stem(photo) !== row.file) {
         say('змінилось після list — list ще раз');
         continue;
       }
       if (photo.cutout) {
-        say('вже має копію');
+        say('вже має фото без фону');
         continue;
       }
       const file = outFile(photo, row.threshold);
@@ -296,7 +278,7 @@ async function write() {
         file: {
           data,
           mimetype: 'image/webp',
-          name: `${row.slug}${CUTOUT}${crypto.randomUUID().slice(0, 8)}.webp`,
+          name: `${row.slug}${CUTOUT_INFIX}${crypto.randomUUID().slice(0, 8)}.webp`,
           size: data.length,
         },
         context: { disableRevalidate: true },
@@ -331,18 +313,19 @@ async function write() {
 // The database clears «Фото без фону» of the photo whose cut-out goes. One a crop has parted from its
 // photo goes too: it is found by its name.
 async function undo() {
-  ownFiles();
+  requireOwnFiles();
   const payload = await getPayload({ config });
-  const made = new RegExp(`^(.+)${CUTOUT}[0-9a-f]{8}.*\\.webp$`);
   const { docs } = await payload.find({
     collection: 'media',
-    where: { filename: { like: CUTOUT } },
+    where: { filename: { like: CUTOUT_INFIX } },
     pagination: false,
     depth: 0,
   });
   let count = 0;
-  for (const { id, filename } of docs) {
-    const slug = filename?.match(made)?.[1];
+  for (const file of docs) {
+    const { id, filename } = file;
+    const slug = cutoutSlug(file);
+    if (!slug) console.log(`${filename}: лишаю, це вже не файл скрипта`);
     if (!slug || !asked(slug)) continue;
     try {
       await payload.delete({
@@ -355,7 +338,7 @@ async function undo() {
       console.log(`${filename}: не прибрано — ${(error as Error).message}`);
     }
   }
-  console.log(`photo-cutouts: прибрано копій ${count}`);
+  console.log(`photo-cutouts: прибрано фото без фону: ${count}`);
 }
 
 const commands: Record<string, () => Promise<void>> = { list, write, undo };

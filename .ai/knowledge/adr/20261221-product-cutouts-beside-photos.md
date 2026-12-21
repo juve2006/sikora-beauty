@@ -36,13 +36,18 @@ the developer's approval of 2026-12-21.
   owner may put a file of their own there.
 - **A photo whose file changes loses its cut-out** (`dropStaleCutout`), unless the same save brings
   another. The save's own file tells, not the name: Payload keeps the name on a crop.
-- **The list and the picker of «Фото» leave the script's cut-outs out** (`admin.baseFilter`), by the
-  `-cutout-` in their names: one picked for a gallery would lose the store's look. It is seen in its
-  photo's card. A file the owner uploads there has a name of its own and stays in the list.
+- **The list and the picker of «Фото» leave the cut-outs out** (`admin.baseFilter`): one picked for a
+  gallery would lose the store's look. It is seen in its photo's card. The script's are known by the
+  `-cutout-` in their names, so one parted from its photo stays hidden too; the owner's own, by the photo
+  that has them. A photo of a gallery put there by mistake is hidden until the field is cleared. «Select
+  all» in the list ignores the filter: a deletion of all photos takes the hidden cut-outs too.
 - **`npm run photo-cutouts`** (`src/db/photo-cutouts.ts`), on the developer's machine: `list` cuts and lays
   out sheets on the shelf's lavender and on a dark ground, `write` stores what the developer has looked
-  through, `undo` deletes the cut-outs it made. `cutouts.csv` holds the developer's two marks, `skip` and
-  a photo's own `threshold`, which the next `list` keeps.
+  through, `undo` deletes the cut-outs it made, by their exact names; a file uploaded in the browser is
+  the owner's whatever its name, and only such a file has an `_objectKey`. `list` takes the galleries the storefront
+  shows and those of the latest versions, drafts and edits not published yet. `cutouts.csv` holds the
+  developer's two marks, `skip` and a photo's own `threshold`, which the next `list` keeps while the
+  photo's file is the same.
 - **How it cuts** (`src/lib/photo-cutout.ts`): a flood from the frame through what is as white as the
   paper; a lower threshold only while it clearly shortens the outline and takes nothing off above the
   foot. Then the shadow goes, and bays the flood bit into a white edge are filled, piece by piece. The

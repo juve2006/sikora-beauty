@@ -275,7 +275,7 @@ export const photoWhiteRestoreRow = z.object({
   written: mediaIds,
 });
 
-// A row of photo-cutouts' cutouts.csv: one photo, by the file `list` cut it from, with the developer's
+// A row of photo-cutouts' cutouts.csv: one photo, by the file `list` cut (`stem`), with the developer's
 // two marks: `threshold`, how light the background is on a photo the script cut badly, and `skip`.
 export const photoCutoutRow = z.object({
   slug: z.string().trim().min(1, 'Немає slug'),
