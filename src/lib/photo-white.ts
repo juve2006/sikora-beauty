@@ -181,14 +181,7 @@ export function productAlpha(
     };
     solid.set(pass(pass(solid, true), false));
     // The base within the product's columns just above the edge, 2% wider.
-    let left = width;
-    let right = -1;
-    for (let y = Math.max(0, edge - 12); y < edge; y++)
-      for (let x = 0; x < width; x++)
-        if (solid[y * width + x]) {
-          left = Math.min(left, x);
-          right = Math.max(right, x);
-        }
+    const { left, right } = columnsOf(solid, width, edge - 12, edge);
     const margin = Math.round(width * 0.02);
     for (let y = edge; y < height; y++)
       for (let x = 0; x < width; x++)
@@ -196,17 +189,9 @@ export function productAlpha(
   }
   const flood = (seeds: number[], passable: (p: number) => boolean) => {
     const seen = new Uint8Array(width * height);
-    const stack = seeds;
-    while (stack.length) {
-      const p = stack.pop()!;
-      if (seen[p] || !passable(p)) continue;
-      seen[p] = 1;
-      const x = p % width;
-      if (x > 0) stack.push(p - 1);
-      if (x < width - 1) stack.push(p + 1);
-      if (p >= width) stack.push(p - width);
-      if (p < (height - 1) * width) stack.push(p + width);
-    }
+    const enter = (p: number) =>
+      !seen[p] && passable(p) && Boolean((seen[p] = 1));
+    spread(seeds.filter(enter), width, height, enter);
     return seen;
   };
   const border: number[] = [];
@@ -226,30 +211,85 @@ export function productAlpha(
   return out;
 }
 
-// A mask grown by `reach` pixels every way: a box filter, a row pass then a column pass of running sums.
-function grown(mask: Uint8Array, width: number, height: number, reach: number) {
+// Walks from the pixels of `stack` to each neighbour `enter` lets it into; `enter` marks what it has seen.
+export function spread(
+  stack: number[],
+  width: number,
+  height: number,
+  enter: (p: number) => boolean,
+) {
+  const last = width * (height - 1);
+  while (stack.length) {
+    const p = stack.pop()!;
+    const x = p % width;
+    if (x > 0 && enter(p - 1)) stack.push(p - 1);
+    if (x < width - 1 && enter(p + 1)) stack.push(p + 1);
+    if (p >= width && enter(p - width)) stack.push(p - width);
+    if (p < last && enter(p + width)) stack.push(p + width);
+  }
+}
+
+// The first and the last column a mask fills in the rows from `from` up to `to`.
+export function columnsOf(
+  mask: Uint8Array,
+  width: number,
+  from: number,
+  to: number,
+) {
+  let left = width;
+  let right = -1;
+  for (let y = Math.max(0, from); y < to; y++)
+    for (let x = 0; x < width; x++)
+      if (mask[y * width + x]) {
+        left = Math.min(left, x);
+        right = Math.max(right, x);
+      }
+  return { left, right };
+}
+
+// A box filter over a mask: a row pass, then a column pass of running sums. `holds` tells from how many
+// of a line's `length` pixels about it are in the mask whether a pixel is.
+function boxed(
+  mask: Uint8Array,
+  width: number,
+  height: number,
+  reach: number,
+  holds: (sum: number, length: number) => boolean,
+) {
   const pass = (
     src: Uint8Array,
     length: number,
     lines: number,
     at: (line: number, k: number) => number,
   ) => {
-    const out = new Uint8Array(width * height);
+    const out = new Uint8Array(src.length);
     const sums = new Int32Array(length + 1);
     for (let line = 0; line < lines; line++) {
       for (let k = 0; k < length; k++) sums[k + 1] = sums[k] + src[at(line, k)];
-      for (let k = 0; k < length; k++)
-        out[at(line, k)] =
-          sums[Math.min(length, k + reach + 1)] - sums[Math.max(0, k - reach)] >
-          0
-            ? 1
-            : 0;
+      for (let k = 0; k < length; k++) {
+        const from = Math.max(0, k - reach);
+        const to = Math.min(length, k + reach + 1);
+        out[at(line, k)] = holds(sums[to] - sums[from], to - from) ? 1 : 0;
+      }
     }
     return out;
   };
   const rows = pass(mask, width, height, (y, x) => y * width + x);
   return pass(rows, height, width, (x, y) => y * width + x);
 }
+
+type Resized = (
+  mask: Uint8Array,
+  width: number,
+  height: number,
+  reach: number,
+) => Uint8Array;
+
+// A mask grown by `reach` pixels every way, or shrunk by as many; what lies beyond the picture counts as
+// more of the same.
+export const grown: Resized = (...args) => boxed(...args, (sum) => sum > 0);
+export const shrunk: Resized = (...args) =>
+  boxed(...args, (sum, length) => sum === length);
 
 // What of a mask (1 where something is) belongs with the product. Its pieces are what lies within 1.5%
 // of the photo of each other (a white product on white is letters and edges, one thing still); the
@@ -277,30 +317,22 @@ export function withoutStrays(mask: Uint8Array, width: number, height: number) {
   for (let start = 0; start < width * height; start++) {
     if (!near[start] || label[start] >= 0) continue;
     const piece = { area: 0, left: width, right: -1, top: height, bottom: -1 };
-    const stack = [start];
-    label[start] = pieces.length;
-    while (stack.length) {
-      const p = stack.pop()!;
-      const x = p % width;
-      const y = (p - x) / width;
+    const enter = (p: number) => {
+      if (!near[p] || label[p] >= 0) return false;
+      label[p] = pieces.length;
       if (mask[p]) {
+        const x = p % width;
+        const y = (p - x) / width;
         piece.area++;
         piece.left = Math.min(piece.left, x);
         piece.right = Math.max(piece.right, x);
         piece.top = Math.min(piece.top, y);
         piece.bottom = Math.max(piece.bottom, y);
       }
-      for (const q of [
-        x > 0 ? p - 1 : -1,
-        x < width - 1 ? p + 1 : -1,
-        p - width,
-        p + width,
-      ])
-        if (q >= 0 && q < width * height && near[q] && label[q] < 0) {
-          label[q] = pieces.length;
-          stack.push(q);
-        }
-    }
+      return true;
+    };
+    enter(start);
+    spread([start], width, height, enter);
     pieces.push(piece);
   }
   const kept = new Uint8Array(width * height);

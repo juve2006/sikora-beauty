@@ -275,6 +275,22 @@ export const photoWhiteRestoreRow = z.object({
   written: mediaIds,
 });
 
+// A row of photo-cutouts' cutouts.csv: one photo, by the file `list` cut (`stem`), with the developer's
+// two marks: `threshold`, how light the background is on a photo the script cut badly, and `skip`.
+export const photoCutoutRow = z.object({
+  slug: z.string().trim().min(1, 'Немає slug'),
+  live: z.enum(['так', 'ні']),
+  position: z.coerce.number().int().min(1),
+  media: z.coerce.number().int().positive(),
+  file: z.string().trim().min(1, 'Немає файлу'),
+  status: z.string().trim(),
+  threshold: z
+    .literal('')
+    .transform(() => undefined)
+    .or(z.coerce.number().int().min(1).max(255)),
+  skip: z.enum(['', 'так']),
+});
+
 export const priceRow = z.object({
   slug: z.string().trim().min(1, 'Немає адреси товару (slug)'),
   // An empty cell leaves the price as it is.

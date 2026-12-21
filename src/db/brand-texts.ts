@@ -65,6 +65,7 @@ import config from '@/payload.config';
 
 import {
   pageText,
+  onlySlugs,
   photosReachBlob,
   productUrls,
   saved,
@@ -77,10 +78,7 @@ import {
 
 const [command, ...options] = process.argv.slice(2);
 const write = options.includes('write');
-const only = options
-  .find((option) => option.startsWith('only='))
-  ?.slice(5)
-  .split(',');
+const only = onlySlugs(options);
 
 const dir = path.resolve('.ai/runtime/brand-texts');
 const matchesFile = path.join(dir, 'matches.csv');

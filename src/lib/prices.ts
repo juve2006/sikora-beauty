@@ -7,10 +7,13 @@ import type { PricedProduct, PricePlan } from '@/types';
 
 const columns = ['slug', 'name', 'brand', 'volume', 'price'] as const;
 
-const cell = (value: string) =>
+export const csvCell = (value: string) =>
   /[;",\n\r]|^\s|\s$/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 
 // `;` is Excel's separator in Ukrainian; the BOM makes it read UTF-8, so the names are not garbled.
+export const csvText = (rows: readonly (readonly string[])[]) =>
+  `\uFEFF${rows.map((row) => row.join(';')).join('\r\n')}\r\n`;
+
 export function toCsv(products: PricedProduct[]): string {
   const rows = products.map((product) =>
     columns.map((column) =>
@@ -18,12 +21,10 @@ export function toCsv(products: PricedProduct[]): string {
         ? product.price === null
           ? ''
           : formatHryvnias(product.price)
-        : cell(product[column]),
+        : csvCell(product[column]),
     ),
   );
-  return (
-    '﻿' + [columns, ...rows].map((row) => row.join(';')).join('\r\n') + '\r\n'
-  );
+  return csvText([columns, ...rows]);
 }
 
 // RFC 4180 with the separator of the header line: Excel writes `;`, Google Sheets `,`.

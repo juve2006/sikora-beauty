@@ -1,2 +1,4 @@
 # A made-up value in a unit test of the reconciliation, never a real secret.
 672251eeedc53609eb3676f8872ba3c12bb6f9a1:tests/monobank.test.ts:generic-api-key:270
+# A made-up upload key in a unit test of the cut-outs' names, never a real secret.
+2b39daa3a62584250ed9d350ddbe2fe8140159c0:tests/photo-cutout.test.ts:generic-api-key:242
