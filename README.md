@@ -129,7 +129,7 @@ Cloudflare. Details: [`stack.md`](.ai/specs/sikora-beauty/stack.md).
 
 ## Development
 
-Needs Node 24 (`.nvmrc`) and Docker.
+Needs Node 24.22.3 or a later 24 (`.nvmrc`) and Docker.
 
 ```
 nvm use
