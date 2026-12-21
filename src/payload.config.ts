@@ -20,6 +20,7 @@ import { parseEnv } from '@/lib/env';
 import { monoReconcile, monoWebhook } from '@/lib/monobank';
 import { npTrack, npWaybill } from '@/lib/novaposhta';
 import { payloadLoggerOptions } from '@/lib/server-log';
+import { uniqueUploadNames } from '@/lib/upload-names';
 import { markedPhoto } from '@/lib/watermark';
 
 const env = parseEnv(process.env);
@@ -100,9 +101,10 @@ export default buildConfig({
       alwaysInsertFields: true,
       // A file the server writes — a crop, an import — gets a new name, so the old one is deleted and
       // the marked photo's address, cached a year, changes with it. Without it a crop keeps its name
-      // and Blob overwrites the file in place. The browser's uploads keep the key the server gives.
+      // and Blob overwrites the file in place. The browser's uploads get theirs below.
       addRandomSuffix: true,
     }),
+    uniqueUploadNames,
   ],
   // For the admin's crop: Payload crops with nothing else. It leaves a JPEG or PNG upload as it came,
   // but re-encodes every WebP, GIF and TIFF one (WebP at q80, no metadata) — accepted, as the
