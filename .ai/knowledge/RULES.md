@@ -276,6 +276,17 @@ Nothing below is built yet; "checked by" names the check each rule gets once cod
   `dompurify` (pinned at 3.4.8 by `monaco-editor` in `@payloadcms/ui`) and `graphql-scalars`
   (pinned at 1.22.2 by `@payloadcms/graphql`; GHSA-x8rm-f576-gq67). An entry goes once its
   parent ships the fix. (task `deps-audit`; checked by: `npm audit` in CI, review)
+- Dependabot's pull request for its `payload` or `next` group is read the week it opens, for the
+  release notes flag a security release, and `npm audit` comes late: both projects publish advisories
+  in their own repositories, and npm's and GitHub's databases take them a week to three later, or
+  longer. On 2026-12-21 neither had one for Payload 3.92.1 or Next 16.4.6, with high ones open for
+  both, Payload's since 9 November. (task `security-update`; checked by: review)
+- Payload's packages go up together, to one exact version: all but `@payloadcms/translations` require
+  that very version of `payload` as a peer. Where npm answers ERESOLVE, their entries leave
+  `package-lock.json` first, never `--force`. (task `security-update`; checked by: `npm ci` in CI,
+  `translations` by review)
+- `sharp` stays at a version Next takes too, so there is one copy: a second one puts two copies of
+  libvips in a process. (task `security-update`; checked by: Vitest in `tests/deps.test.ts`)
 - Dependency install scripts stay denied (`allowScripts` in `package.json`): the packages that
   have them ship prebuilt binaries as platform packages, and npm skips unlisted scripts anyway.
   Approving one needs the reason in its pull request. (task `build-warnings`; checked by: npm's

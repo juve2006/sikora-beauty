@@ -8,6 +8,23 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # The default 5 filled up once and hid Payload's and Next.js's security releases.
+    open-pull-requests-limit: 10
+    # Packages that must share a version come in one pull request: most of Payload's fail `npm ci`
+    # alone. The first group that matches takes the package. `minor` is the rest in one run of CI
+    # instead of one each; their majors come by themselves.
+    groups:
+      payload:
+        patterns: ["payload", "@payloadcms/*"]
+      next:
+        patterns: ["next", "eslint-config-next", "sharp"]
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      sentry:
+        patterns: ["@sentry/*"]
+      minor:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
     ignore:
       # Stay on TypeScript 6 until the developer chooses to move to 7.
       - dependency-name: typescript

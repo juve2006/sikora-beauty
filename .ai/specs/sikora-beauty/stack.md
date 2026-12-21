@@ -62,8 +62,8 @@ next-intl 4.14. Pin exact versions in `walking skeleton`.
   `production host`): `.github/workflows/deploy.yml` on push to `master`, CI as the gate, Docker
   image build → GHCR → the Coolify API, waiting for the result; the image is built in CI, not on
   the VPS (OOM at 4 GB).
-- `.github/dependabot.yml` — npm and GitHub Actions, weekly; Next.js and Payload security patches
-  at once.
+- `.github/dependabot.yml` — npm and GitHub Actions, weekly; a Next.js or Payload release that
+  flags security fixes is merged at once.
 - Branch protection — not available for a private repository on GitHub Free (open question 10);
   until then, merge only on green CI by discipline. Jig's `node` profile — `jig verify` runs the
   same scripts locally.

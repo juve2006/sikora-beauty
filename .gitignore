@@ -56,3 +56,6 @@ next-env.d.ts
 # Playwright test results and traces (npm run test:e2e)
 /test-results/
 /playwright-report/
+
+# Vitest's report (--reporter=json)
+/.vitest/
