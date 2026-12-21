@@ -116,7 +116,7 @@ recorded weeks earlier is wrong by the time anything reads it.
 
 **The base is chosen for you.** `task start` fetches, then cuts the branch from the default
 branch — or, for a task linked to a spec with an open epic, from the epic — and records it as
-`base_branch` (`jig task show <id>`). Only the task that finishes an epic on the staging flow is cut from the epic
+`base_branch` (`jig task show <id>`). Only the task that finishes an epic, on either flow, is cut from the epic
 and based on the default branch: `--finish-epic` (`jig-idea` §11). The task's pull request goes into that base; one merged
 anywhere else is flagged `wrong-base` and kept. When start refuses because the spec is not in
 this checkout, the epic branch exists nowhere, or the epic is finished, tell the user what it
@@ -158,7 +158,8 @@ that path. Either way, do not continue the task from here.
 do so for parallel work the person asked for: a task already filed with `jig task new` and
 started in its worktree, the session opened in that path and told the task id — **in the same
 turn they asked**, since a turn an event began may be refused
-([jig-autopilot](../jig-autopilot/SKILL.md) §2, where autopilot uses subagents instead).
+([jig-autopilot](../jig-autopilot/SKILL.md) §2, where autopilot uses subagents instead; for a set of
+autopilot tasks the choice is the person's `autopilot.runner`, §7, "Where each task runs").
 
 Write the task's own documents through jig, there and everywhere else — never with your
 editing tools, and never with a shell redirection:
@@ -213,9 +214,14 @@ not from the table above:
 ```
 
 Announce and run the `route:` it prints; its `lean:` line says what is trimmed — at T1 the
-analysis is a few lines in `task.md`, at T2 the plan is part of the analysis, from T2 up one
-review round. Lean never trims tests on changed files, CI before a merge, consolidation, the
+analysis is a few lines in `task.md`, at T2 the plan is part of the analysis and is not given a
+[plan check](references/plan-check.md), from T2 up one review round. Lean never trims tests on changed files, CI before a merge, consolidation, the
 gate or architecture review of T3/T4, or the class itself.
+
+**Hotfix.** An urgent fix — a user's bug, or a red `main` — whose class by the risk test is T0 to T2
+is filed with `jig task new <id> --hotfix` and priority 0 — at filing: a started task is never switched to it. Its route drops the plan and the review;
+the floor is one test that reproduces the bug, named in a *What can break* table, and CI. Jig refuses
+it on T3/T4: a fix that big runs its full route. While it is live it runs alone (`jig queue next`).
 
 Exit 4 from a stage's `jig context resolve` means a person asked the task to pause: Jig paused
 it and the stage was not entered. End the session and say so; `jig task resume <id>` continues it.
@@ -286,8 +292,9 @@ person's board:
 Recommended: <your pick and why, one line>
 ```
 
-Zero to five questions; a section with none says the design only needs a yes. Write the design as if
-every recommendation were taken: an approval takes them all.
+Every question only the human can answer goes in this section, however many there are, and never in
+the design's body; what the agent can decide itself, it decides in the design. A section with none says
+the design only needs a yes. Write the design as if every recommendation were taken: an approval takes them all.
 
 Stop. Show the document being approved — `design.md`; for T4 also `spec.md` and the
 alternatives — verbatim, with your objections after it, as
@@ -323,6 +330,26 @@ this gate use the [handoff](references/handoff.md); continuous work needs no ext
 `jig task artifacts <id>` reports input facts, not approval or the next stage. If an input
 lives in conversation, locate/read it before using `--provided <kind>`; never invent a
 provided claim to silence a missing input.
+
+## A rule the person states
+
+When the person says how the project works from now on — "epics skip review", "merge X before Y" —
+follow it in the work at hand and keep it in knowledge, never in your runtime's memory. Write it
+where [jig-consolidate](../jig-consolidate/SKILL.md) §2 routes it: a new document created
+`--proposed`, with the `--domains` or `--paths` it binds, then ask them to accept it now
+(`jig-accept`) — until then no agent receives it; or the section of `RULES.md`, `ARCHITECTURE.md` or
+`GLOSSARY.md` it belongs in, shown to them verbatim ([show the
+document](references/show-the-document.md)) before it is committed. A rule that changes an accepted
+document — `RULES.md`, `ARCHITECTURE.md` and `GLOSSARY.md` included — is proposed as that change,
+never as a second document beside it: an ADR is replaced by a new ADR, and once the person accepts
+it, `jig knowledge supersede <old-id> --by <new-id>` retires the old one; any other document is
+edited, shown to them verbatim. A rule in your memory that differs from knowledge is not followed:
+follow the knowledge, name the difference to the person, and propose the change the same way. A run
+that cannot ask edits no accepted document for such a rule: it leaves a `--proposed` document, or
+only the text, and names it in its hand-back with the document it would change and, for an ADR, the
+`supersede` to run once it is accepted — unattended, also with `jig task autopilot <id> decide
+--reason`, so it reaches the pull request. A preference of their own is not a project rule:
+`jig-setup`.
 
 ## Artifacts
 
