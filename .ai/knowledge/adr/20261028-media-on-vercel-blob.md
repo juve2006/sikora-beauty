@@ -9,8 +9,9 @@ paths:
   - src/payload.config.ts
   - src/lib/env.ts
   - src/collections/media.ts
+  - src/lib/upload-names.ts
 summary: Product photos go to a public Vercel Blob store, token required on Vercel, until the production host moves them to R2
-reviewed_at: 2026-11-30
+reviewed_at: 2026-12-22
 ---
 # Until the production host exists, uploaded photos live in a public Vercel Blob store
 
@@ -52,10 +53,10 @@ Cloudflare account, a bucket and access keys for a deployment that will move any
 ## Consequences
 
 - Every photo has a public URL, a draft's included. One uploaded in the admin sits under a random
-  folder (`<store>.public.blob.vercel-storage.com/<uuid>/<file name>`) and cannot be guessed; one
-  uploaded through the API keeps its plain file name. `media` is readable by anyone, so
-  `/api/media` lists every photo; until launch Vercel Authentication hides that too. Product
-  photos are not secret.
+  folder (`<store>.public.blob.vercel-storage.com/<uuid>/<file name>`), its name with a random tail
+  (adr-20261130-photo-crop-with-sharp), and cannot be guessed; one uploaded through the API takes
+  Blob's random suffix. `/api/media` lists photos to staff only (adr-20261114-media-api-staff-only).
+  Product photos are not secret.
 - Usage is bounded by what Vercel Hobby includes for Blob; at a few hundred products' photos
   that is not expected to bind.
 - The move to R2 is one more step of `production host`: copy the files, rewrite the stored URLs,

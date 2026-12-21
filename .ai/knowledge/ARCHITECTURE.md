@@ -222,8 +222,10 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
     Locally photos stay on `/api/media/file/`. The move to R2 needs the same: public URLs, and
     their host in `remotePatterns`. The admin crops a photo in Payload's edit drawer with `sharp`,
     which `buildConfig` gets for that and which, so given, re-encodes every WebP, GIF and TIFF
-    upload once (WebP q80); a file the server writes takes Blob's random suffix,
-    so a cropped photo gets a new name and a new marked address; photos have no focal point
+    upload once (WebP q80); a file the server writes takes Blob's random suffix
+    and one the browser uploads a random tail (`src/lib/upload-names.ts`), which it keeps when the
+    server re-encodes or crops it in the same save, so a cropped or replaced
+    photo gets a new name and a new marked address; photos have no focal point
     (adr-20261130-photo-crop-with-sharp). A product's photos reach the storefront only through
     `productPhotos()` (`src/lib/product-page.ts`) as `/api/photo/v2/<id>/<filename>`: a root endpoint
     of Payload (`src/lib/watermark.ts`), past the site password and admitted by
