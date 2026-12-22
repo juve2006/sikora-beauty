@@ -14,7 +14,7 @@ import {
   stem,
   writeCsv,
 } from '@/db/photo-files';
-import { cutout, silhouette } from '@/lib/photo-cutout';
+import { cutout, productMask, silhouette } from '@/lib/photo-cutout';
 import type { Media } from '@/payload-types';
 
 const W = 200;
@@ -113,6 +113,78 @@ describe('silhouette', () => {
 
   it('is nothing on a photo with nothing on it', () => {
     expect(silhouette(photo(), W, H, white)).toBeNull();
+  });
+});
+
+describe('productMask', () => {
+  // What Vision gives: a grey picture of the photo's product, of any width.
+  const shape = (width: number, ...rects: Rect[]) =>
+    sharp(photo(...rects), { raw: { width: W, height: H, channels: 3 } })
+      .negate()
+      .resize(width)
+      .toColourspace('b-w')
+      .png()
+      .toBuffer();
+  const black = [0, 0, 0];
+  const byShape = async (
+    rgb: Uint8Array,
+    colour: number[] | null,
+    ...rects: Rect[]
+  ) => {
+    const found = await shape(W / 2, ...rects);
+    return (await productMask(rgb, W, H, colour, () => found))!;
+  };
+
+  it('goes by the shape where the white tells nothing apart', async () => {
+    const cut = await byShape(photo(), white, pack(black));
+    expect([at(cut, 100, 100), at(cut, 64, 100), at(cut, 55, 100)]).toEqual([
+      1, 1, 0,
+    ]);
+  });
+
+  it('is smooth where the shape is jagged', async () => {
+    const tooth = { x: 140, y: 100, w: 4, h: 1, rgb: black };
+    const jagged = await shape(W, pack(black), tooth);
+    const cut = await productMask(photo(), W, H, white, () => jagged);
+    expect([at(cut!, 142, 100), at(cut!, 138, 100)]).toEqual([0, 1]);
+  });
+
+  it("goes by the white for a photo with the developer's threshold", async () => {
+    const rgb = photo(pack([240, 240, 240]));
+    const never = () => {
+      throw new Error('asked');
+    };
+    expect(await productMask(rgb, W, H, white, never, 245)).toEqual(
+      mask(rgb, 245),
+    );
+  });
+
+  it('goes by the white where no shape is found', async () => {
+    const rgb = photo(pack([40, 90, 160]));
+    expect(await productMask(rgb, W, H, null, () => null)).toBeNull();
+    expect(await productMask(rgb, W, H, white, () => null)).toEqual(mask(rgb));
+    expect(await productMask(photo(), W, H, white, () => null)).toBeNull();
+  });
+
+  // The white's mask in its place would pass for the shape's on the sheet.
+  it('fails when the shape could not be looked for', async () => {
+    const broken = () => {
+      throw new Error('no swift');
+    };
+    await expect(
+      productMask(photo(pack([40, 90, 160])), W, H, white, broken),
+    ).rejects.toThrow('no swift');
+  });
+
+  it("drops the floor's shadow on white, and nothing on another ground", async () => {
+    const strip = { x: 140, y: 180, w: 50, h: 20, rgb: [200, 200, 200] };
+    const ground = { x: 0, y: 0, w: W, h: H, rgb: [150, 180, 220] };
+    const product = pack([40, 90, 160]);
+    const both = [pack(black), { ...strip, rgb: black }];
+    const onWhite = await byShape(photo(product, strip), white, ...both);
+    const onBlue = await byShape(photo(ground, product, strip), null, ...both);
+    expect([at(onWhite, 170, 190), at(onWhite, 130, 190)]).toEqual([0, 1]);
+    expect(at(onBlue, 170, 190)).toBe(1);
   });
 });
 
