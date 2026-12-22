@@ -132,48 +132,82 @@ export const pages = [
     slug: 'home',
     uk: 'Головна',
     en: 'Home',
+    // The approved order (2026-12-21). No banner: the store's are finished pictures, which the owner
+    // uploads. `category` and `brand` are slugs, which seed.ts turns into ids.
     blocks: [
       {
         uk: {
-          blockType: 'hero',
-          title: 'YOUR BEAUTY EDIT.',
-          subtitle: 'Професійна косметика та beauty-ґаджети',
-          text: 'Засоби і технології для щоденного догляду та домашніх beauty-процедур.',
-          buttonLabel: 'Перейти до каталогу',
-          buttonLink: '/catalog/face',
+          blockType: 'skinType',
+          title: 'Який у вас тип шкіри?',
+          text: 'Оберіть, і побачите догляд із п’яти кроків.',
         },
         en: {
-          title: 'YOUR BEAUTY EDIT.',
-          subtitle: 'Professional cosmetics and beauty gadgets',
-          text: 'Products and technologies for daily care and home beauty treatments.',
-          buttonLabel: 'Go to the catalog',
+          title: 'What is your skin type?',
+          text: 'Choose one and see a five-step routine.',
         },
       },
       {
         uk: {
           blockType: 'products',
+          look: 'shelf',
           title: 'Новинки',
           collection: 'new',
-          limit: 4,
+          limit: 5,
         },
         en: { title: 'New arrivals' },
       },
       {
-        uk: { blockType: 'tiles', title: 'Догляд за зоною', source: 'zones' },
-        en: { title: 'Care by zone' },
-      },
-      {
-        uk: { blockType: 'brands', title: 'Бренди' },
-        en: { title: 'Brands' },
+        uk: {
+          blockType: 'products',
+          look: 'showcase',
+          title: 'YOUR BEAUTY EDIT.',
+          text: 'Засоби і технології для щоденного догляду та домашніх beauty-процедур.',
+          collection: 'bestsellers',
+          limit: 9,
+        },
+        en: {
+          title: 'YOUR BEAUTY EDIT.',
+          text: 'Products and technologies for daily care and home beauty treatments.',
+        },
       },
       {
         uk: {
           blockType: 'products',
-          title: 'Бестселери',
-          collection: 'bestsellers',
-          limit: 4,
+          look: 'shelf',
+          title: 'Сироватки',
+          collection: 'category',
+          category: 'face-serums',
+          limit: 5,
         },
-        en: { title: 'Bestsellers' },
+        en: { title: 'Serums' },
+      },
+      {
+        uk: {
+          blockType: 'products',
+          look: 'shelf',
+          tone: 'tint',
+          title: 'Креми',
+          collection: 'category',
+          category: 'face-creams',
+          limit: 5,
+        },
+        en: { title: 'Creams' },
+      },
+      {
+        uk: {
+          blockType: 'products',
+          look: 'shelf',
+          tone: 'highlight',
+          title: 'LIPSS для губ',
+          collection: 'brand',
+          brand: 'lipss',
+          limit: 7,
+        },
+        en: { title: 'LIPSS for lips' },
+      },
+      {
+        uk: { blockType: 'brands', title: 'Бренди' },
+        en: { title: 'Brands' },
       },
       {
         uk: {

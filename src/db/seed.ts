@@ -103,7 +103,16 @@ for (const page of pages)
   await ensure(
     'pages',
     page.slug,
-    { title: page.uk, blocks: page.blocks.map(({ uk }) => uk) },
+    {
+      title: page.uk,
+      blocks: page.blocks.map(({ uk }) => ({
+        ...uk,
+        ...('category' in uk && {
+          category: ids.get(`categories:${uk.category}`),
+        }),
+        ...('brand' in uk && { brand: ids.get(`brands:${uk.brand}`) }),
+      })),
+    },
     (doc) => ({
       title: page.en,
       blocks: ((doc as { blocks: object[] }).blocks ?? []).map(
