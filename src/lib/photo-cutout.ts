@@ -9,10 +9,10 @@ import {
   withoutStrays,
 } from '@/lib/photo-white';
 
-// A product cut out of its photo on white, for a shelf of another colour (task photo-cutouts). The
-// photos are on pure white already (photo-white), so no model is needed: the background is what the
-// white of the frame reaches, and the rest of this file is about its edge. The script is
-// src/db/photo-cutouts.ts.
+// A product cut out of its photo, for a shelf of another colour (task photo-cutouts). It is found by
+// its shape, which the Mac's Vision sees (adr-20261222-cut-outs-by-the-macs-vision), and where Vision
+// sees none, by the white of the frame: the background is what that white reaches. The rest of this
+// file is about the edge. The script is src/db/photo-cutouts.ts.
 
 type Rgb = Uint8Array;
 
@@ -24,17 +24,42 @@ const THRESHOLDS = [254, 252, 249, 245, 239, 231];
 const isPale = (light: Uint8Array, tint: Uint8Array, p: number) =>
   light[p] > 205 && tint[p] < 14;
 
-// The product's mask (1 where it is) on a photo whose paper is `colour` (photo-white's `paper`).
-// `threshold` is the developer's own for a photo the script's choice did not suit.
-export function silhouette(
+// The product's mask (1 where it is), or null when nothing tells it from the background. `colour` is
+// the photo's paper (photo-white's `paper`), null on a ground that is not white. `find` asks for the
+// product's shape: a grey picture of any size, or null when none is seen. It throws when it could not
+// look, and so does this: the white's mask in place of the shape's would pass for it on the sheet. A
+// photo with the developer's `threshold` goes by the white alone.
+export async function productMask(
   rgb: Rgb,
   width: number,
   height: number,
-  colour: number[],
+  colour: number[] | null,
+  find: () => Uint8Array | null,
   threshold?: number,
 ) {
-  const n = width * height;
-  // The darkest channel once the paper is brought to white, and how far the channels are apart.
+  const shape = threshold ? null : find();
+  if (!shape)
+    return colour && silhouette(rgb, width, height, colour, threshold);
+  // Vision draws the shape small, in steps: a blur of 7 at the photos' 1700 pixels takes them off.
+  const grey = await sharp(shape)
+    .resize(width, height, { fit: 'fill' })
+    .blur((Math.max(width, height) * 7) / 1700)
+    .toColourspace('b-w')
+    .raw()
+    .toBuffer();
+  const mask = Uint8Array.from(grey, (value) => (value > 127 ? 1 : 0));
+  // It takes the shadow on the floor for product. On a ground that is not white the same grey may be
+  // the product's own.
+  if (colour) {
+    const { light, tint } = tones(rgb, width * height, colour);
+    withoutFootShadow(mask, light, tint, width, height);
+  }
+  return mask;
+}
+
+// The darkest channel of each pixel once the paper is brought to white, and how far its channels are
+// apart.
+function tones(rgb: Rgb, n: number, colour: number[]) {
   const light = new Uint8Array(n);
   const tint = new Uint8Array(n);
   for (let p = 0; p < n; p++) {
@@ -44,6 +69,20 @@ export function silhouette(
     light[p] = Math.min(r, g, b);
     tint[p] = Math.max(r, g, b) - light[p];
   }
+  return { light, tint };
+}
+
+// The mask by the white alone, on a photo whose paper is `colour` (photo-white's `paper`).
+// `threshold` is the developer's own for a photo the script's choice did not suit.
+export function silhouette(
+  rgb: Rgb,
+  width: number,
+  height: number,
+  colour: number[],
+  threshold?: number,
+) {
+  const n = width * height;
+  const { light, tint } = tones(rgb, n, colour);
 
   // One flood from the frame, let further at each threshold; the pixels it waits at are the outline.
   const outside = new Uint8Array(n);
@@ -154,7 +193,18 @@ function withoutShadows(
       return true;
     });
   }
-  // Beside the foot: grey, in the lowest 14% of the product and outside its columns just above that.
+  withoutFootShadow(mask, light, tint, width, height);
+}
+
+// Off the mask, in place: what is grey beside the foot, in the lowest 14% of the product and outside
+// its columns just above that.
+function withoutFootShadow(
+  mask: Uint8Array,
+  light: Uint8Array,
+  tint: Uint8Array,
+  width: number,
+  height: number,
+) {
   const box = productBox(
     mask.map((value) => value * 255),
     width,

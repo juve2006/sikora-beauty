@@ -276,7 +276,8 @@ export const photoWhiteRestoreRow = z.object({
 });
 
 // A row of photo-cutouts' cutouts.csv: one photo, by the file `list` cut (`stem`), with the developer's
-// two marks: `threshold`, how light the background is on a photo the script cut badly, and `skip`.
+// two marks: `threshold`, for a photo cut badly by its shape — it goes by its white instead, this light
+// being background — and `skip`.
 export const photoCutoutRow = z.object({
   slug: z.string().trim().min(1, 'Немає slug'),
   live: z.enum(['так', 'ні']),

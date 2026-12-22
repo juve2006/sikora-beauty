@@ -13,14 +13,16 @@ paths:
   - src/lib/shelf.ts
   - "src/components/shared/blocks/product-*.tsx"
   - src/lib/actions/product.actions.ts
-summary: Why a product's photo has a cut-out beside it in `media.cutout`, how a script makes them without a model, and why the list of «Фото» hides them and a crop clears them
+  - src/db/photo-cutouts.swift
+summary: "Why a product's photo has a cut-out beside it in `media.cutout`, made by a developer's script, and why the list of «Фото» hides them and a crop clears them; how it is cut: adr-20261222-cut-outs-by-the-macs-vision"
 reviewed_at: 2026-12-22
 ---
-# A product's cut-out is a second photo linked from the first, made without a model by a developer's script
+# A product's cut-out is a second photo linked from the first, made by a developer's script
 
-Builds on adr-20261212-photos-on-white: every product photo it remade is on pure white, which is what
-makes a model unnecessary here. Task `photo-cutouts`, for the coloured shelves of the new home page;
-the developer's approval of 2026-12-21.
+Builds on adr-20261212-photos-on-white: every product photo it remade is on pure white, which is why
+the script began without a model. Task `photo-cutouts`, for the coloured shelves of the new home page;
+the developer's approval of 2026-12-21. How a product is told from its background was replaced a day
+later by adr-20261222-cut-outs-by-the-macs-vision; the rest holds.
 
 ## Context
 
@@ -51,16 +53,18 @@ the developer's approval of 2026-12-21.
   shows and those of the latest versions, drafts and edits not published yet. `cutouts.csv` holds the
   developer's two marks, `skip` and a photo's own `threshold`, which the next `list` keeps while the
   photo's file is the same.
-- **How it cuts** (`src/lib/photo-cutout.ts`): a flood from the frame through what is as white as the
-  paper; a lower threshold only while it clearly shortens the outline and takes nothing off above the
-  foot. Then the shadow goes, and bays the flood bit into a white edge are filled, piece by piece. The
-  edge takes its colour from inside the product.
+- **How it cuts** (`src/lib/photo-cutout.ts`), since 2026-12-22 only where the Mac's Vision sees no
+  product or the photo has a `threshold` (adr-20261222-cut-outs-by-the-macs-vision): a flood from the
+  frame through what is as white as the paper; a lower threshold only while it clearly shortens the
+  outline and takes nothing off above the foot. Then the shadow goes, and bays the flood bit into a
+  white edge are filled, piece by piece. Either way the edge
+  takes its colour from inside the product.
 - **An unclean cut-out is not written**: that product stands on a white tile until it has a better photo.
 
 ## Alternatives
 
 - **The model of `photo-white`** (BiRefNet_lite): about 565 MB to fetch and an hour to run, and on white
-  it lost white parts of packs. Kept in reserve for the photos the flood cannot cut.
+  it lost white parts of packs. What the flood could not cut went to the Mac's Vision instead.
 - **A collection of its own for cut-outs**: cleaner lists, for one more table, its access and storage, to
   hold one relation.
 - **A field on the product**: every write makes a version of the product, and the pair would not follow

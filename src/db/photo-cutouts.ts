@@ -1,10 +1,12 @@
 // npm run photo-cutouts -- list [only=slug,slug] | write [only=…] | undo [only=…] — a cut-out beside
-// every product photo, for the coloured shelves of the home page (task photo-cutouts). `list` cuts
-// every photo of every product out of its white, writes the sheets and cutouts.csv to
+// every product photo, for the coloured shelves of the home page (task photo-cutouts). `list`, on a Mac
+// alone, cuts every photo of every product out by its shape, writes the sheets and cutouts.csv to
 // .ai/runtime/photo-cutouts/ and nothing to the database; the developer looks the sheets through,
-// marks a photo to `skip` or gives it its own `threshold` (a lower one takes more for background) and
-// runs `list` again, which keeps the marks. `write` stores what the sheets showed as each photo's
-// «Фото без фону»; `undo` deletes the cut-outs the script stored. Neither touches a photo or a gallery.
+// marks a photo to `skip` or, where the shape came out wrong (a mirror lid with holes), gives it a
+// `threshold`: 249 or so cuts it by its white instead, a lower one takes more for background. The next
+// `list` keeps the marks. `write` stores what the sheets showed as each photo's «Фото без фону»;
+// `undo` deletes the cut-outs the script stored. Neither touches a photo or a gallery.
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -13,8 +15,8 @@ import sharp, { type OverlayOptions } from 'sharp';
 import type { z } from 'zod';
 
 import { CUTOUT_INFIX } from '@/lib/constants';
-import { cutout, silhouette } from '@/lib/photo-cutout';
-import { paper } from '@/lib/photo-white';
+import { cutout, productMask } from '@/lib/photo-cutout';
+import { FRAME, paper } from '@/lib/photo-white';
 import { photoCutoutRow } from '@/lib/validators';
 import type { Media } from '@/payload-types';
 import config from '@/payload.config';
@@ -37,7 +39,7 @@ const only = onlySlugs(options);
 const dir = path.resolve('.ai/runtime/photo-cutouts');
 const originals = path.join(dir, 'originals');
 // The cut-outs, kept: only a new photo or threshold is cut again (delete out/ after a change to the
-// rules in src/lib/photo-cutout.ts).
+// rules in src/lib/photo-cutout.ts or photo-cutouts.swift).
 const out = path.join(dir, 'out');
 const listFile = path.join(dir, 'cutouts.csv');
 for (const sub of [originals, out]) mkdirSync(sub, { recursive: true });
@@ -59,27 +61,72 @@ const asked = (slug: string) => !only || only.includes(slug);
 
 const readRows = () => csvRows(listFile, columns, photoCutoutRow);
 
+// The product's shape in a picture, by the Mac's Vision, or null when it sees none.
+function shape(picture: Buffer) {
+  const found = execFileSync('swift', ['src/db/photo-cutouts.swift'], {
+    input: picture,
+    stdio: ['pipe', 'pipe', 'inherit'],
+    timeout: 60_000,
+  });
+  return found.length ? found : null;
+}
+
 // A photo's cut-out in out/, or why there is none.
-async function cut(item: Media, threshold?: number) {
-  const { data, info } = await sharp(await original(item, originals))
+async function cut(item: Media, { position, threshold }: Row) {
+  const photo = await sharp(await original(item, originals))
     .autoOrient()
     // The frame of the photos on white; a bigger photo adds nothing on a shelf.
-    .resize(1700, 1700, { fit: 'inside', withoutEnlargement: true })
+    .resize(FRAME.height, FRAME.height, {
+      fit: 'inside',
+      withoutEnlargement: true,
+    })
     .flatten({ background: '#ffffff' })
     .removeAlpha()
+    .png({ compressionLevel: 1 })
+    .toBuffer();
+  // A small photo is enlarged to that frame for a smooth edge, but only after Vision has seen it:
+  // enlarged, it takes the floor for product.
+  const { data, info } = await sharp(photo)
+    .resize(FRAME.height, FRAME.height, { fit: 'inside' })
     .raw()
     .toBuffer({ resolveWithObject: true });
   const { width, height } = info;
   const colour = paper(data, width, height);
-  if (!colour) return 'не на білому';
-  const mask = silhouette(data, width, height, colour, threshold);
+  // Off white, a threshold tells nothing, and past a gallery's first photo, the one a shelf shows, it is
+  // a scene or a swatch. A photo two products share has its place in the first of those asked for.
+  if (!colour && (position > 1 || threshold)) return 'не на білому';
+  const mask = await productMask(
+    data,
+    width,
+    height,
+    colour,
+    () => shape(photo),
+    threshold,
+  );
   const file = mask && (await cutout(data, mask, width, height));
   if (!file) return 'товару не знайдено';
   writeFileSync(outFile(item, threshold), file);
   return '';
 }
 
+// Without Vision every photo would fail one by one: an empty picture tells at once.
+async function requireVision() {
+  const background = '#ffffff';
+  const empty = sharp({
+    create: { width: 64, height: 64, channels: 3, background },
+  });
+  try {
+    shape(await empty.png().toBuffer());
+  } catch (cause) {
+    throw new Error(
+      'list вирізає товар інструментом Vision від Apple: потрібен Mac з macOS 14 або новішою і Swift (xcode-select --install)',
+      { cause },
+    );
+  }
+}
+
 async function list() {
+  await requireVision();
   const before = existsSync(listFile) ? readRows() : [];
   const marks = new Map(before.map((row) => [row.media, row]));
   const payload = await getPayload({ config });
@@ -127,7 +174,7 @@ async function list() {
     const item = byId.get(row.media)!;
     if (!row.status && !existsSync(outFile(item, row.threshold)))
       try {
-        row.status = await cut(item, row.threshold);
+        row.status = await cut(item, row);
       } catch (error) {
         row.status = `не прочитано: ${(error as NodeJS.ErrnoException).code ?? (error as Error).message}`;
       }

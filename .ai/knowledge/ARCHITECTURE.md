@@ -259,7 +259,9 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
     developer has looked through its before/after sheet, or joined to the draft that holds someone's
     edit, where `brand-texts` passes the product over. `photo-cutouts` puts a cut-out beside
     each photo, in the photo's `cutout`, after the developer has looked through its sheets
-    (adr-20261221-product-cutouts-beside-photos): the cutting in `src/lib/photo-cutout.ts`, no model;
+    (adr-20261221-product-cutouts-beside-photos): the product found by its shape with the Mac's own
+    Vision (`photo-cutouts.swift`, so `list` runs on a Mac alone,
+    adr-20261222-cut-outs-by-the-macs-vision), the cutting in `src/lib/photo-cutout.ts`;
     products and galleries are not written, a cropped or replaced photo loses its cut-out, and the list
     of «Фото» leaves the cut-outs out. What the two photo scripts share is `photo-files.ts`.
   - The owner's «Імпорт» page (`/admin/import`, a Payload admin view) brings our brands' products
