@@ -28,6 +28,27 @@ const token = (page: Page, name: string) =>
     name,
   );
 
+// What /canvas writes beside a colour's name is the colour it is painted with, in the theme shown.
+const canvasNamesItsColours = async (page: Page) => {
+  await page.goto('/canvas');
+  const colours = await page
+    .locator('section', { has: page.getByRole('heading', { name: 'Кольори' }) })
+    .getByRole('listitem')
+    .evaluateAll((items) =>
+      (items as HTMLElement[]).map((item) => {
+        const [red, green, blue] = getComputedStyle(item.children[0])
+          .backgroundColor.match(/\d+/g)!
+          .map((channel) => Number(channel).toString(16).padStart(2, '0'));
+        return {
+          written: item.innerText.match(/\(.*\)/)?.[0],
+          painted: `(#${red}${green}${blue})`,
+        };
+      }),
+    );
+  expect(colours.length).toBeGreaterThan(10);
+  for (const { written, painted } of colours) expect(written).toBe(painted);
+};
+
 test('the owner’s main colour reaches the storefront by day and at night, and unreadable text is refused', async ({
   page,
   request,
@@ -77,11 +98,13 @@ test('the owner’s main colour reaches the storefront by day and at night, and 
         );
     };
     await grounds();
+    await canvasNamesItsColours(store);
     await store.evaluate(() => localStorage.setItem('theme', 'dark'));
     await store.reload();
     // The dark theme's main colour, mixed from the new one.
     expect(await token(store, '--primary')).toBe('#c7acb6');
     await grounds();
+    await canvasNamesItsColours(store);
     // The current language keeps its ground under the pointer, or its light text would lie on the pink.
     // On a phone it is in the menu's sheet, not on the strip.
     await store.setViewportSize({ width: 1280, height: 800 });

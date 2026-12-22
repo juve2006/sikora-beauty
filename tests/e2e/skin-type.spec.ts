@@ -1,4 +1,5 @@
 import { type APIRequestContext, expect, test } from '@playwright/test';
+import sharp from 'sharp';
 
 import en from '../../messages/en.json' with { type: 'json' };
 import uk from '../../messages/uk.json' with { type: 'json' };
@@ -115,6 +116,26 @@ test('a skin type shows its routine, and the block is gone with nothing to show'
     await page.goto(`/${slug}`);
     await expect(title).toHaveText([block.title]);
     await expect(page.getByText(block.text)).toBeVisible();
+    // The block runs into the header with no line between them, wherever in a pixel the header ends.
+    for (let eighth = 0; eighth < 8; eighth++) {
+      const bottom = await page.getByRole('banner').evaluate((header, rest) => {
+        header.style.paddingBottom = `${rest}px`;
+        return header.getBoundingClientRect().bottom;
+      }, eighth / 8);
+      const seam = await page.screenshot({
+        clip: {
+          x: 0,
+          y: Math.floor(bottom) - 3,
+          width: page.viewportSize()!.width,
+          height: 6,
+        },
+      });
+      const { channels } = await sharp(seam).removeAlpha().stats();
+      expect(
+        Math.max(...channels.map(({ min, max }) => max - min)),
+        `the header ends at ${bottom}`,
+      ).toBeLessThanOrEqual(1);
+    }
     // No product is for the other two.
     await expect(types.getByRole('button')).toHaveText(['Суха', 'Жирна']);
     await expect(type('Суха')).toHaveAttribute('aria-pressed', 'true');
