@@ -287,6 +287,18 @@ describe('settle', () => {
     );
   });
 
+  // The word that it was paid was lost: the refund is told all the same, and a late `success` finds
+  // nothing to move (task `payment-hardening`).
+  it('refunds an invoice nobody heard was paid', async () => {
+    payload.db.updateOne.mockResolvedValue({ id: 17, total: 249100 });
+    expect(await monobank.settle(payload as never, 'inv-1', 'reversed')).toBe(
+      true,
+    );
+    expect(payload.db.updateOne).toHaveBeenCalledWith(
+      moved('inv-1', 'refunded', ['awaiting', 'paid', 'failed']),
+    );
+  });
+
   // A webhook, a return and the cron saying the same thing: only the one that moved it tells.
   it('tells Telegram once when two ways say the same thing', async () => {
     vi.stubEnv('TELEGRAM_BOT_TOKEN', 'bot');
@@ -359,7 +371,7 @@ describe("monobank's reconciliation", () => {
     expect(payload.find).not.toHaveBeenCalled();
   });
 
-  it('asks mono, five seconds each, of the 20 oldest card invoices between 10 minutes and a week old, and moves what it says', async () => {
+  it('asks mono, five seconds each, of the 20 oldest card invoices kept between 10 minutes and a week ago, and moves what it says', async () => {
     invoiceNow = 'expired';
     payload.db.updateOne
       .mockResolvedValueOnce({ id: 1, total: 100 })
@@ -378,11 +390,12 @@ describe("monobank's reconciliation", () => {
             { payment: { equals: 'card' } },
             { paymentStatus: { equals: 'awaiting' } },
             { monoInvoiceId: { exists: true } },
-            { createdAt: { less_than: '2026-11-09T02:50:00.000Z' } },
-            { createdAt: { greater_than: '2026-11-02T03:00:00.000Z' } },
+            // Not `createdAt`: an old order's another try is a new invoice.
+            { updatedAt: { less_than: '2026-11-09T02:50:00.000Z' } },
+            { updatedAt: { greater_than: '2026-11-02T03:00:00.000Z' } },
           ],
         },
-        sort: 'createdAt',
+        sort: 'updatedAt',
         limit: 20,
         overrideAccess: true,
         select: { monoInvoiceId: true },
@@ -550,7 +563,9 @@ describe('payByCard', () => {
     paymentStatus: 'awaiting',
     monoInvoiceId: null,
     locale: 'en',
+    createdAt: new Date().toISOString(),
   };
+  const old = new Date(Date.now() - 4 * 24 * 60 * 60_000).toISOString();
   const failed = {
     ...placed,
     paymentStatus: 'failed',
@@ -570,6 +585,7 @@ describe('payByCard', () => {
       and: [
         { id: { equals: 17 } },
         { status: { in: ['new', 'confirmed'] } },
+        { payment: { equals: 'card' } },
         { paymentStatus: { equals: paymentStatus } },
         { monoInvoiceId: invoice },
       ],
@@ -637,6 +653,7 @@ describe('payByCard', () => {
       [{ ...failed, status: 'shipped' }],
       [{ ...failed, status: 'completed' }],
       [{ ...failed, status: 'cancelled' }],
+      [{ ...failed, createdAt: old }],
       [{ ...placed, monoInvoiceId: 'inv-0' }],
       [],
     ]) {
@@ -667,11 +684,26 @@ describe('payByCard', () => {
     expect(await payByCard(token, 'olena@example.com')).toEqual({
       status: 'link',
     });
-    expect(payload.update).toHaveBeenCalledWith({
-      collection: 'orders',
-      id: 17,
-      data: { payment: 'link' },
-    });
+    // One statement, and only while no invoice is kept: of two tabs one may have made it.
+    expect(payload.db.updateOne.mock.calls).toEqual([
+      [
+        {
+          collection: 'orders',
+          data: { payment: 'link', updatedAt: expect.any(String) },
+          options: { atomic: true },
+          where: {
+            and: [
+              { id: { equals: 17 } },
+              { status: { in: ['new', 'confirmed'] } },
+              { payment: { equals: 'card' } },
+              { paymentStatus: { equals: 'awaiting' } },
+              { monoInvoiceId: { exists: false } },
+            ],
+          },
+        },
+      ],
+    ]);
+    expect(payload.update).not.toHaveBeenCalled();
     expect(error).toHaveBeenCalledWith('monobank:', 'HTTP 500');
     expect(JSON.stringify(error.mock.calls)).not.toContain('olena');
     await afterTheAnswer();
@@ -679,6 +711,20 @@ describe('payByCard', () => {
     expect(JSON.parse(telegram.body).text).toContain(
       'Рахунок mono не створився: замовлення №17',
     );
+  });
+
+  it('leaves the card to the tab that got its invoice, and tells nobody of a link', async () => {
+    vi.stubEnv('TELEGRAM_BOT_TOKEN', 'bot');
+    vi.stubEnv('TELEGRAM_CHAT_ID', '1');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    monoAnswers(CREATE, () => new Response('', { status: 500 }));
+    payload.db.updateOne.mockResolvedValue(null);
+    expect(await payByCard(token, 'olena@example.com')).toEqual({
+      status: 'none',
+    });
+    expect(payload.update).not.toHaveBeenCalled();
+    await afterTheAnswer();
+    expect(asked('/botbot/sendMessage')).toHaveLength(0);
   });
 
   const logged = async (answer: Response) => {
@@ -727,6 +773,15 @@ describe('payByCard', () => {
 
   describe('another try', () => {
     beforeEach(() => payload.find.mockResolvedValue({ docs: [failed] }));
+
+    it('is made on an order the manager confirmed, however old', async () => {
+      payload.find.mockResolvedValueOnce({
+        docs: [{ ...failed, status: 'confirmed', createdAt: old }],
+      });
+      expect(await payByCard(token, 'olena@example.com')).toMatchObject({
+        status: 'pay',
+      });
+    });
 
     it.each(['failure', 'expired'])(
       'makes a new invoice once mono says %s of the old one, for the database’s sum',

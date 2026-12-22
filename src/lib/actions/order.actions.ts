@@ -1,13 +1,15 @@
 'use server';
 
 import config from '@payload-config';
-import { randomBytes } from 'node:crypto';
 import { after } from 'next/server';
 import { getPayload } from 'payload';
 
 import type { OrderState } from '@/types';
 import { currentCustomer } from '@/lib/actions/customer.actions';
-import { getPaymentDetails } from '@/lib/actions/payment.actions';
+import {
+  getPaymentDetails,
+  getPlacedOrder,
+} from '@/lib/actions/payment.actions';
 import { SITE_URL } from '@/lib/constants';
 import { canPrepay, priceOrder } from '@/lib/orders';
 import { brandName } from '@/lib/product-page';
@@ -16,6 +18,16 @@ import { verifyTurnstile } from '@/lib/turnstile';
 import { whatFailed } from '@/lib/utils';
 import { parseOrderForm } from '@/lib/validators';
 
+// The order placed by this return token, as the thank-you page finds it: its number is all that is told.
+const placedBy = async (
+  returnToken: string,
+): Promise<OrderState | undefined> => {
+  const order = await getPlacedOrder(returnToken);
+  return (
+    order && { status: 'placed', number: order.number, token: returnToken }
+  );
+};
+
 // The one way an order is created (the collection's `create` is closed to everyone): the form's
 // fields, then Turnstile, then the database's prices — never the browser's (RULES.md) — then the
 // record, with the Local API's access skipped, as only this action writes. A transfer and a card are
@@ -23,7 +35,9 @@ import { parseOrderForm } from '@/lib/validators';
 // that changed; and for a transfer the store's account must be filled in, or there is nowhere to pay.
 // A card's invoice is not made here — payments depend on orders, not the other way (ARCHITECTURE):
 // the checkout asks `payByCard` next, with the receipt's address, which the order does not keep.
-// The answer carries the order's secret, by which the thank-you page finds it. Telegram is told
+// The return token is the browser's (`returnTokenFor`): a form that comes again is answered by the order
+// it already placed, before Turnstile, whose token the first try spent, and of two at once the unique index
+// keeps one. The answer carries it, and by it the thank-you page finds the order. Telegram is told
 // after the answer: an order it does not get still waits in the admin, so the shopper is never told
 // it failed.
 export async function placeOrder(
@@ -36,10 +50,12 @@ export async function placeOrder(
       ? { status: 'invalid', errors: parsed.errors }
       : { status: 'failed' };
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { token, lines, total, email, ...order } = parsed.data;
-  if (!(await verifyTurnstile(token))) return { status: 'failed' };
+  const { returnToken, token, lines, total, email, ...order } = parsed.data;
 
   try {
+    const before = await placedBy(returnToken);
+    if (before) return before;
+    if (!(await verifyTurnstile(token))) return { status: 'failed' };
     if (order.payment === 'transfer' && !(await getPaymentDetails()))
       return { status: 'failed' };
     const payload = await getPayload({ config });
@@ -76,7 +92,6 @@ export async function placeOrder(
       return { status: 'changed' };
     // A signed-in shopper's order is theirs by the session, never by what the form says.
     const customer = await currentCustomer();
-    const token = randomBytes(16).toString('base64url');
     const placed = await payload.create({
       collection: 'orders',
       data: {
@@ -84,7 +99,7 @@ export async function placeOrder(
         ...priced,
         status: 'new',
         paymentStatus: 'awaiting',
-        returnToken: token,
+        returnToken,
         customer: customer?.id,
       },
     });
@@ -93,8 +108,10 @@ export async function placeOrder(
         console.error('Telegram:', whatFailed(error)),
       ),
     );
-    return { status: 'placed', number: placed.id, token };
+    return { status: 'placed', number: placed.id, token: returnToken };
   } catch (error) {
+    const other = await placedBy(returnToken).catch(() => undefined);
+    if (other) return other;
     // Only what went wrong: a failed query carries its params, and the database's detail the
     // failing row — the shopper's name, phone and address.
     const { message, cause } = error as {

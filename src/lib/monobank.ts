@@ -193,11 +193,13 @@ export const monoWebhook: Endpoint = {
 
 // The day's sweep for what no webhook told: the oldest card invoices still waiting, each asked of
 // mono and moved as its webhook would have. Past the site password (src/proxy.ts), and nothing is
-// read before the secret holds. Younger invoices are left to their shoppers; one mono cannot answer
-// for is logged and the rest go on, until a week has passed and it stops taking a place among the
-// oldest. An `expired` invoice has no webhook at all, so this is its way. A card that failed may have
-// been paid since, so the failed ones that lately changed are asked of too, in places of their own:
-// failed is where most stay, and they would keep the waiting ones out.
+// read before the secret holds. Age is counted from when the order last changed, as keeping an
+// invoice does: an old order may have been tried again today. Younger ones are left to their
+// shoppers; one mono cannot answer for is logged and the rest go on, until a week has passed and it
+// stops taking a place among the oldest. An `expired` invoice has no webhook at all, so this is its
+// way. A card that failed may have been paid since, so the failed ones that lately changed are
+// asked of too, in places of their own: failed is where most stay, and they would keep the waiting
+// ones out.
 export const monoReconcile: Endpoint = {
   path: '/mono/reconcile',
   method: 'get',
@@ -207,11 +209,7 @@ export const monoReconcile: Endpoint = {
 
     // No visitor's read: the cron's, once its secret holds, and only the invoices are selected.
     const ago = (time: number) => new Date(Date.now() - time).toISOString();
-    const oldest = (
-      paymentStatus: PaymentStatus,
-      since: 'createdAt' | 'updatedAt',
-      within: number,
-    ) =>
+    const oldest = (paymentStatus: PaymentStatus, within: number) =>
       req.payload.find({
         collection: 'orders',
         where: {
@@ -219,11 +217,11 @@ export const monoReconcile: Endpoint = {
             { payment: { equals: 'card' } },
             { paymentStatus: { equals: paymentStatus } },
             { monoInvoiceId: { exists: true } },
-            { [since]: { less_than: ago(RECONCILE_AFTER) } },
-            { [since]: { greater_than: ago(within) } },
+            { updatedAt: { less_than: ago(RECONCILE_AFTER) } },
+            { updatedAt: { greater_than: ago(within) } },
           ],
         },
-        sort: since,
+        sort: 'updatedAt',
         depth: 0,
         limit: RECONCILE_LIMIT,
         pagination: false,
@@ -232,8 +230,8 @@ export const monoReconcile: Endpoint = {
       });
     const docs = (
       await Promise.all([
-        oldest('awaiting', 'createdAt', RECONCILE_WITHIN),
-        oldest('failed', 'updatedAt', RECONCILE_FAILED_WITHIN),
+        oldest('awaiting', RECONCILE_WITHIN),
+        oldest('failed', RECONCILE_FAILED_WITHIN),
       ])
     ).flatMap((found) => found.docs);
     const results = await Promise.allSettled(

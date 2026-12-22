@@ -182,6 +182,31 @@ describe('parseEnv', () => {
     ).not.toThrow();
   });
 
+  // Whoever sets one there could mark orders paid, sign in as anyone or take the shoppers' addresses.
+  it.each(['MONO_API_URL', 'GOOGLE_STUB_URL', 'NOVA_POSHTA_API_URL'])(
+    'takes the tests’ stub in %s anywhere but on Production',
+    (name) => {
+      const production = {
+        ...valid,
+        ...smtp,
+        VERCEL: '1',
+        BLOB_READ_WRITE_TOKEN: 'token',
+        VERCEL_ENV: 'production',
+        SITE_PASSWORD: 'x'.repeat(12),
+      };
+      const stub = { [name]: 'http://127.0.0.1:4012' };
+      expect(() => parseEnv(production)).not.toThrow();
+      expect(() => parseEnv({ ...production, ...stub })).toThrow(
+        `Invalid environment variables: ${name}`,
+      );
+      for (const elsewhere of [
+        { ...valid, ...stub },
+        { ...production, ...stub, VERCEL_ENV: 'preview' },
+      ])
+        expect(parseEnv(elsewhere)).toMatchObject(stub);
+    },
+  );
+
   it('never puts a value into the error', () => {
     const leaky = { ...valid, PAYLOAD_SECRET: 'secret-but-too-short' };
     expect(() => parseEnv(leaky)).toThrow(/^(?!.*secret-but-too-short).*$/);

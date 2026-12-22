@@ -676,7 +676,6 @@ describe('customers', () => {
     ['local', 'create'],
     ['local', 'forgotPassword'],
     ['local', 'resetPassword'],
-    ['REST', 'login'],
     ['REST', 'update'],
   ])('lets %s %s through', (payloadAPI, operation) => {
     const args = { keep: true };
@@ -687,5 +686,40 @@ describe('customers', () => {
         req: { payloadAPI },
       } as never),
     ).toBe(args);
+  });
+
+  // A form on another site would sign a shopper into its author's account, and what they order lands
+  // there (task `payment-hardening`).
+  const signIn = (headers: Record<string, string>, payloadAPI = 'REST') =>
+    onlyThroughActions({
+      args: 'signed in',
+      operation: 'login',
+      req: {
+        payloadAPI,
+        headers: new Headers(headers),
+        t: (key: string) => key,
+      },
+    } as never);
+
+  it.each([
+    'https://evil.example',
+    'https://evil-shop.example',
+    'https://shop.example.evil.example',
+    'https://shop.example:8443',
+    'null',
+  ])('refuses a sign-in from a page of %s', (origin) => {
+    expect(() => signIn({ origin, host: 'shop.example' })).toThrow(Forbidden);
+  });
+
+  it('lets a sign-in from the store, from no page at all, and its own actions through', () => {
+    const host = 'shop.example';
+    expect(signIn({ origin: 'https://shop.example', host })).toBe('signed in');
+    expect(
+      signIn({ origin: 'http://localhost:3000', host: 'localhost:3000' }),
+    ).toBe('signed in');
+    expect(signIn({ host })).toBe('signed in');
+    expect(signIn({ origin: 'https://evil.example', host }, 'local')).toBe(
+      'signed in',
+    );
   });
 });

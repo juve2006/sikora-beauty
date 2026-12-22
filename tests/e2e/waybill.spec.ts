@@ -194,6 +194,75 @@ test('a number typed by hand is kept and tracked, and a wrong one is refused', a
   });
 });
 
+// Task `payment-hardening`: monobank's word lands after Payload read the order and before it writes it.
+test('a save undoes nothing written meanwhile, and says what to do', async ({
+  page,
+}) => {
+  const id = await placeOrder(page);
+  expect(
+    (await page.request.post('/api/users/login', { data: owner })).ok(),
+  ).toBe(true);
+  const kept = async () =>
+    (
+      await database.query(
+        'select payment_status, manager_note from orders where id = $1',
+        [id],
+      )
+    ).rows[0];
+  const save = () => {
+    const answer = page.waitForResponse(
+      (response) => response.request().method() === 'PATCH',
+    );
+    return page
+      .locator('#action-save')
+      .click()
+      .then(() => answer);
+  };
+
+  await openOrder(page, id);
+  await page.locator('#field-managerNote').fill('Передзвонити');
+  // The word is written and not committed yet: the save reads the order as it was and waits for the row.
+  const word = await database.connect();
+  try {
+    const { rows } = await word.query('select pg_backend_pid() as pid');
+    await word.query('begin');
+    await word.query(
+      "update orders set payment_status = 'paid', updated_at = now() where id = $1",
+      [id],
+    );
+    const answer = save();
+    await expect
+      .poll(
+        async () =>
+          (
+            await database.query(
+              'select 1 from pg_stat_activity where $1 = any(pg_blocking_pids(pid))',
+              [rows[0].pid],
+            )
+          ).rowCount,
+      )
+      .toBe(1);
+    await word.query('commit');
+    expect((await answer).status()).toBe(409);
+  } finally {
+    word.release();
+  }
+  await expect(
+    page.getByText(
+      'Замовлення щойно змінилося. Оновіть сторінку й збережіть ще раз',
+    ),
+  ).toBeVisible();
+  expect(await kept()).toEqual({ payment_status: 'paid', manager_note: null });
+
+  await openOrder(page, id);
+  await page.locator('#field-managerNote').fill('Передзвонити');
+  expect((await save()).status()).toBe(200);
+  expect(await kept()).toEqual({
+    payment_status: 'paid',
+    manager_note: 'Передзвонити',
+  });
+});
+
 test('the order’s page opens its packing slip and its sales invoice, for staff alone', async ({
   page,
 }) => {

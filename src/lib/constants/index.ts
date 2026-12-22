@@ -122,8 +122,12 @@ export const PAYMENT_STATUSES = [
 
 // monobank acquiring's API; MONO_API_URL replaces it for the e2e tests' stub.
 export const MONO_API = 'https://api.monobank.ua';
-// The daily reconciliation leaves an invoice younger than the first to its shopper's return and gives
-// up on one older than the second, as mono cannot answer for it. A card that failed is asked of for two
+// How long after an order was placed its card may be tried again before the manager confirms it: past
+// that, the prices and stock it was placed with are no longer taken for today's.
+export const CARD_RETRY_WITHIN = 3 * 24 * 60 * 60_000;
+// The daily reconciliation leaves an order changed later than the first to its shopper's return and
+// gives up on one that has not changed for the second, as mono cannot answer for it. Keeping an invoice
+// changes its order, so another try on an old one counts anew. A card that failed is asked of for two
 // days after its order last changed: an invoice lives for one, and a daily run may be missed. Of each
 // kind it asks at most the limit, the oldest first and all at once: within what a Vercel function may
 // take.

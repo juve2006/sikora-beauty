@@ -1,4 +1,5 @@
 import {
+  CARD_RETRY_WITHIN,
   DELIVERY_DELETED,
   FREE_DELIVERY_FROM,
   ORDER_STATUSES,
@@ -60,6 +61,26 @@ export function priceOrder(
   return total === shown ? { lines: snapshot, total } : null;
 }
 
+// The return token an order is placed by, made in the browser before it is sent: 16 random bytes in
+// base64url. The same form sent again has the same one, though it was changed and put back between, so
+// an order whose answer was lost is found and not placed twice; a form that differs is another order.
+// `made` holds those of the forms sent so far. Turnstile's token is no part of the form: each try has
+// its own.
+export function returnTokenFor(form: FormData, made: Map<string, string>) {
+  const content = JSON.stringify(
+    [...form].filter(([name]) => name !== 'cf-turnstile-response'),
+  );
+  const known = made.get(content);
+  if (known) return known;
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  const token = btoa(String.fromCharCode(...bytes))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+    .slice(0, 22);
+  made.set(content, token);
+  return token;
+}
+
 const forward = ORDER_STATUSES.filter((status) => status !== 'cancelled');
 
 // An order's status only moves forward (RULES.md): to a later step, or to cancelled before it is
@@ -78,11 +99,13 @@ export const canPrepay = (lines: { availability?: string | null }[]) =>
 
 // Where a payment may go next: the manager's marks and monobank's word read this. A failed card may
 // still be paid — whether mono lets the same invoice be tried again is not known, and a lost payment
-// is worse — and a paid one only comes back as a refund. `failed → awaiting` is a card's new invoice
-// alone, which `payByCard` writes itself: the hook refuses it as a mark.
+// is worse — and a paid one only comes back as a refund. mono promises no order to its webhooks and
+// one may be lost, so its refund is taken from a payment nobody heard of too, or a late «paid» would
+// stand over it; a manager's mark is not. `failed → awaiting` is a card's new invoice alone, which
+// `payByCard` writes itself. The hook refuses both as a mark.
 const paymentMoves: Record<PaymentStatus, PaymentStatus[]> = {
-  awaiting: ['paid', 'failed'],
-  failed: ['paid', 'awaiting'],
+  awaiting: ['paid', 'failed', 'refunded'],
+  failed: ['paid', 'awaiting', 'refunded'],
   paid: ['refunded'],
   refunded: [],
 };
@@ -119,15 +142,22 @@ export const nobodyPaidYet = (status?: string) => status === 'created';
 export const going: OrderStatus[] = ['new', 'confirmed'];
 
 // Whether the shopper may ask monobank for another invoice: the order is still going, nothing is
-// paid, and its invoice was refused or never made.
+// paid, and its invoice was refused or never made. One nobody confirmed is paid at the prices and stock
+// it was placed with, so only while they are fresh; the manager's yes has checked them.
 export const cardRetryable = ({
   payment,
   status,
   paymentStatus,
   monoInvoiceId,
-}: Pick<Order, 'payment' | 'status' | 'paymentStatus' | 'monoInvoiceId'>) =>
+  createdAt,
+}: Pick<
+  Order,
+  'payment' | 'status' | 'paymentStatus' | 'monoInvoiceId' | 'createdAt'
+>) =>
   payment === 'card' &&
   going.includes(status) &&
+  (status !== 'new' ||
+    Date.now() - Date.parse(createdAt) < CARD_RETRY_WITHIN) &&
   (paymentStatus === 'failed' ||
     (paymentStatus === 'awaiting' && !monoInvoiceId));
 

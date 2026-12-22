@@ -60,7 +60,8 @@ back, the cron and `expired` — is the task `mono-reconcile`.
   order by its invoice; then `nextPayment`. Every signed event is answered 200, the ones that change
   nothing too. `src/proxy.ts` lets exactly that method and path past the site password.
 - The payment status moves by one table for every payment: `awaiting` → `paid` | `failed`,
-  `failed` → `paid`, `paid` → `refunded`, nothing else. mono's `success`, `failure` and `reversed`
+  `failed` → `paid`, `paid` → `refunded`, nothing else (since 2026-12-22 a refund is taken from any of
+  them, adr-20261109-card-reconciliation). mono's `success`, `failure` and `reversed`
   map to `paid`, `failed` and `refunded`; any other status, a repeat or an event the table refuses
   moves nothing — mono moves an invoice only forward, so such an event is an old one.
 - A card's payment status is changed only by the webhook, which writes with

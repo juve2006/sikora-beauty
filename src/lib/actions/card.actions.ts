@@ -2,7 +2,7 @@
 
 import config from '@payload-config';
 import { after } from 'next/server';
-import { getPayload } from 'payload';
+import { getPayload, type Where } from 'payload';
 
 import type { CardPaymentState } from '@/types';
 import { SITE_URL } from '@/lib/constants';
@@ -22,8 +22,9 @@ import { cardPayment } from '@/lib/validators';
 // holds, and only `cardRetryable` is paid here. The receipt's address goes to mono and is not kept.
 // An invoice before another: mono is asked first what became of it, as it may be paid after all, or
 // still open — and only one it refused or let expire gives way. When mono makes no first invoice the
-// order is kept and its payment becomes a link the manager sends, and the manager is told; on another
-// try it stays failed, with the shopper able to try once more. An invoice is saved with its page by one
+// order is kept and its payment becomes a link the manager sends, and the manager is told — unless
+// another tab got one meanwhile, whose card it then stays; on another try it stays failed, with the
+// shopper able to try once more. An invoice is saved with its page by one
 // statement on the order as it was read: of two tabs one keeps its invoice, and one not kept is never
 // paid.
 export async function payByCard(
@@ -50,10 +51,17 @@ export async function payByCard(
       paymentStatus: true,
       monoInvoiceId: true,
       locale: true,
+      createdAt: true,
     },
   });
   const order = docs[0];
   if (!order || !cardRetryable(order)) return { status: 'none' };
+  // Either write below: another tab may have made the payment a link since the order was read.
+  const stillByCard: Where[] = [
+    { id: { equals: order.id } },
+    { status: { in: going } },
+    { payment: { equals: 'card' } },
+  ];
 
   let invoice: Awaited<ReturnType<typeof createInvoice>>;
   try {
@@ -79,11 +87,19 @@ export async function payByCard(
   } catch (error) {
     console.error('monobank:', whatFailed(error));
     if (order.paymentStatus === 'failed') return { status: 'none' };
-    await payload.update({
+    const linked = await payload.db.updateOne({
       collection: 'orders',
-      id: order.id,
-      data: { payment: 'link' },
+      data: { payment: 'link', updatedAt: new Date().toISOString() },
+      options: { atomic: true },
+      where: {
+        and: [
+          ...stillByCard,
+          { paymentStatus: { equals: 'awaiting' } },
+          { monoInvoiceId: { exists: false } },
+        ],
+      },
     });
+    if (!linked) return { status: 'none' };
     after(() =>
       sendTelegram(cardMessage(order, 'link', SITE_URL)).catch((error) =>
         console.error('Telegram:', whatFailed(error)),
@@ -104,8 +120,7 @@ export async function payByCard(
       options: { atomic: true },
       where: {
         and: [
-          { id: { equals: order.id } },
-          { status: { in: going } },
+          ...stillByCard,
           { paymentStatus: { equals: order.paymentStatus } },
           {
             monoInvoiceId: order.monoInvoiceId

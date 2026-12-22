@@ -1,10 +1,14 @@
+import { readdirSync, readFileSync } from 'node:fs';
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Order } from '@/payload-types';
 import {
+  keepNewer,
   keepPaymentForward,
   keepStatusForward,
   keepWaybill,
+  Orders,
 } from '@/collections/orders';
 import { placeOrder } from '@/lib/actions/order.actions';
 import { ORDER_STATUSES, TELEGRAM_TEXT_LIMIT } from '@/lib/constants';
@@ -17,6 +21,7 @@ import {
   cardRetryable,
   monoPayment,
   movesTo,
+  returnTokenFor,
   priceOrder,
   waybillBlock,
 } from '@/lib/orders';
@@ -294,18 +299,21 @@ describe('canMovePayment', () => {
     expect(canMovePayment('paid', 'paid')).toBe(true);
   });
 
-  it('lets a failed card be paid or tried again and a paid one refunded, and nothing else', () => {
+  // A refund whose payment was never heard of is a refund still (task `payment-hardening`).
+  it('lets a failed card be paid or tried again and any payment refunded, and nothing else', () => {
     for (const [from, to] of [
       ['awaiting', 'failed'],
       ['failed', 'paid'],
       ['failed', 'awaiting'],
       ['paid', 'refunded'],
+      ['awaiting', 'refunded'],
+      ['failed', 'refunded'],
     ] as const)
       expect(canMovePayment(from, to), `${from} → ${to}`).toBe(true);
     for (const [from, to] of [
       ['paid', 'failed'],
-      ['awaiting', 'refunded'],
       ['refunded', 'paid'],
+      ['refunded', 'failed'],
       ['refunded', 'awaiting'],
     ] as const)
       expect(canMovePayment(from, to), `${from} → ${to}`).toBe(false);
@@ -333,9 +341,9 @@ describe('movesTo', () => {
     expect(movesTo('paid')).toEqual(['awaiting', 'failed']);
   });
 
-  it('fails only what waits, and refunds only what is paid', () => {
+  it('fails only what waits, and refunds whatever is not refunded yet', () => {
     expect(movesTo('failed')).toEqual(['awaiting']);
-    expect(movesTo('refunded')).toEqual(['paid']);
+    expect(movesTo('refunded')).toEqual(['awaiting', 'paid', 'failed']);
   });
 });
 
@@ -345,7 +353,17 @@ describe('cardRetryable', () => {
     status: 'new',
     paymentStatus: 'failed',
     monoInvoiceId: 'inv-1',
+    createdAt: '2026-12-20T12:00:00.000Z',
   } as const;
+  beforeEach(() => {
+    vi.useFakeTimers({
+      toFake: ['Date'],
+      now: new Date('2026-12-23T11:59:00.000Z'),
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it('offers a card that failed, or that never got its invoice', () => {
     expect(cardRetryable(card)).toBe(true);
@@ -357,6 +375,20 @@ describe('cardRetryable', () => {
         monoInvoiceId: null,
       }),
     ).toBe(true);
+  });
+
+  // Task `payment-hardening`: nobody has looked at its price and stock since.
+  it('offers nothing on an order three days old that nobody confirmed', () => {
+    vi.setSystemTime(new Date('2026-12-23T12:00:00.000Z'));
+    expect(cardRetryable(card)).toBe(false);
+    expect(
+      cardRetryable({
+        ...card,
+        paymentStatus: 'awaiting',
+        monoInvoiceId: null,
+      }),
+    ).toBe(false);
+    expect(cardRetryable({ ...card, status: 'confirmed' })).toBe(true);
   });
 
   it('offers nothing while its invoice waits, once paid, on an order gone on, or for another payment', () => {
@@ -434,6 +466,13 @@ describe('keepPaymentForward', () => {
     expect(() => save('awaiting', 'failed')).toThrow();
   });
 
+  // Only monobank's word refunds a payment nobody heard of.
+  it('lets a refund be marked on a paid order alone', () => {
+    expect(save('refunded', 'paid')).toEqual({ paymentStatus: 'refunded' });
+    expect(() => save('refunded', 'awaiting')).toThrow();
+    expect(() => save('refunded', 'failed')).toThrow();
+  });
+
   it('leaves a new order alone', () => {
     expect(save('awaiting', 'paid', 'create')).toEqual({
       paymentStatus: 'awaiting',
@@ -453,6 +492,71 @@ describe('keepPaymentForward', () => {
     expect(() => card('paid')).toThrow();
     expect(() => card('refunded')).toThrow();
     expect(card('awaiting')).toEqual({ paymentStatus: 'awaiting' });
+  });
+});
+
+// Payload writes a row whole, from a copy it read before: what monobank, the cron or the waybill's button
+// wrote meanwhile would be undone (task `payment-hardening`).
+describe('keepNewer', () => {
+  const updateOne = vi.fn();
+  const read = '2026-12-22T10:00:00.000Z';
+  const req = { payload: { db: { updateOne } } };
+  const save = (operation = 'update') =>
+    keepNewer({
+      data: { managerNote: 'передзвонити' },
+      originalDoc: operation === 'update' ? { id: 17, updatedAt: read } : {},
+      operation,
+      req,
+    } as never);
+  afterEach(() => {
+    updateOne.mockReset();
+  });
+
+  it('takes the order in the save’s own transaction, only as it was read, and saves', async () => {
+    updateOne.mockResolvedValue({ id: 17 });
+    expect(await save()).toEqual({ managerNote: 'передзвонити' });
+    expect(updateOne).toHaveBeenCalledWith({
+      collection: 'orders',
+      data: { updatedAt: expect.any(String) },
+      options: { atomic: true },
+      req,
+      where: {
+        and: [{ id: { equals: 17 } }, { updatedAt: { equals: read } }],
+      },
+    });
+  });
+
+  it('refuses to save over an order that changed meanwhile, and says what to do', async () => {
+    updateOne.mockResolvedValue(null);
+    await expect(save()).rejects.toMatchObject({
+      status: 409,
+      isPublic: true,
+      message:
+        'Замовлення щойно змінилося. Оновіть сторінку й збережіть ще раз',
+    });
+  });
+
+  it('leaves a new order alone', async () => {
+    expect(await save('create')).toEqual({ managerNote: 'передзвонити' });
+    expect(updateOne).not.toHaveBeenCalled();
+  });
+
+  // The row is held from here to the commit, and a save another hook refuses never takes it.
+  it('comes last', () => {
+    expect(Orders.hooks?.beforeChange?.at(-1)).toBe(keepNewer);
+  });
+
+  // It tells a changed order by `updatedAt`: a write past Payload that leaves it alone would be undone.
+  it('is told of by every write past Payload', () => {
+    const writes = readdirSync('src', { recursive: true, encoding: 'utf8' })
+      .filter((name) => /\.tsx?$/.test(name))
+      .flatMap((name) =>
+        readFileSync(`src/${name}`, 'utf8').split('.updateOne({').slice(1),
+      )
+      .filter((write) => write.trimStart().startsWith("collection: 'orders'"));
+    expect(writes).toHaveLength(8);
+    for (const write of writes)
+      expect(write.slice(0, write.indexOf('where:'))).toContain('updatedAt:');
   });
 });
 
@@ -482,7 +586,9 @@ const form = (fields: Record<string, string>) => {
 };
 const BROVARY = 'e715719e-4b33-11e4-ab6d-005056801329';
 const BRANCH = '47402eb3-e1c2-11e3-8c4a-0050568002cf';
+const RETURN = 'browser_made-one-00001';
 const filled = {
+  returnToken: RETURN,
   firstName: ' Олена ',
   lastName: 'Коваль',
   phone: '067 123-45-67',
@@ -512,6 +618,7 @@ describe('the order schema', () => {
 
   it("reads a filled form, with the shopper's phone as +380…", () => {
     expect(parseOrderForm(form(filled)).data).toEqual({
+      returnToken: RETURN,
       firstName: 'Олена',
       lastName: 'Коваль',
       phone: '+380671234567',
@@ -710,6 +817,38 @@ describe('the Telegram message', () => {
   });
 });
 
+// The return token an order is placed by, made in the browser: the same form sent again names the same
+// order.
+describe('returnTokenFor', () => {
+  const made = new Map<string, string>();
+  const first = returnTokenFor(form(filled), made);
+
+  it('is 22 characters nobody can guess, as the thank-you page takes them', () => {
+    expect(first).toMatch(/^[\w-]{22}$/);
+    expect(returnTokenFor(form(filled), new Map())).not.toBe(first);
+  });
+
+  it('stays while the form does, whatever Turnstile’s token', () => {
+    const again = { ...filled, 'cf-turnstile-response': 'another' };
+    expect(returnTokenFor(form(again), made)).toBe(first);
+  });
+
+  it('differs with what is ordered, by whom or how, and comes back with the form', () => {
+    for (const changed of [
+      { lines: JSON.stringify([{ id: 1, qty: 1 }]) },
+      { total: '100' },
+      { phone: '067 000 00 00' },
+      { payment: 'transfer' },
+      { comment: 'після 18:00' },
+    ]) {
+      const what = JSON.stringify(changed);
+      const other = form({ ...filled, ...changed });
+      expect(returnTokenFor(other, made), what).not.toBe(first);
+      expect(returnTokenFor(form(filled), made), what).toBe(first);
+    }
+  });
+});
+
 describe('placeOrder', () => {
   const fetch = vi.fn();
   const products = [
@@ -720,7 +859,9 @@ describe('placeOrder', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', fetch);
     payload.auth.mockResolvedValue({ user: null });
-    payload.find.mockResolvedValue({ docs: products });
+    payload.find.mockImplementation(async ({ collection }) => ({
+      docs: collection === 'orders' ? [] : products,
+    }));
     payload.create.mockImplementation(async ({ data }) => ({
       id: 17,
       ...data,
@@ -731,15 +872,12 @@ describe('placeOrder', () => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
     vi.clearAllMocks();
+    later.length = 0;
   });
 
   it("places the order at the database's prices, with a snapshot of its lines", async () => {
     const answer = await placeOrder(idle, form(filled));
-    expect(answer).toEqual({
-      status: 'placed',
-      number: 17,
-      token: expect.stringMatching(/^[\w-]{22}$/),
-    });
+    expect(answer).toEqual({ status: 'placed', number: 17, token: RETURN });
     expect(payload.find).toHaveBeenCalledWith(
       expect.objectContaining({
         collection: 'products',
@@ -763,7 +901,7 @@ describe('placeOrder', () => {
         locale: 'en',
         status: 'new',
         paymentStatus: 'awaiting',
-        returnToken: (answer as { token: string }).token,
+        returnToken: RETURN,
         total: 339000,
         lines: [
           expect.objectContaining({ product: 1, price: 124550, quantity: 2 }),
@@ -863,10 +1001,64 @@ describe('placeOrder', () => {
     expect(payload.create.mock.calls.at(-1)?.[0].data.customer).toBeUndefined();
   });
 
-  it('gives each order a secret of its own', async () => {
-    const first = await placeOrder(idle, form(filled));
-    const second = await placeOrder(idle, form(filled));
-    expect(first).not.toEqual(second);
+  // Task `payment-hardening`: the answer was lost on its way, and the shopper pressed again.
+  describe('a form sent again', () => {
+    const before = {
+      id: 17,
+      total: 339000,
+      payment: 'link',
+      status: 'new',
+      paymentStatus: 'awaiting',
+    };
+    const answer = { status: 'placed', number: 17, token: RETURN };
+
+    it('is answered by the order it placed, before anything else is asked', async () => {
+      // Turnstile takes a token once, so the second try's would be refused.
+      vi.stubEnv('TURNSTILE_SECRET_KEY', 'secret');
+      payload.find.mockResolvedValueOnce({ docs: [before] });
+      expect(await placeOrder(idle, form(filled))).toEqual(answer);
+      expect(payload.find).toHaveBeenCalledTimes(1);
+      expect(payload.find).toHaveBeenCalledWith(
+        expect.objectContaining({
+          collection: 'orders',
+          where: { returnToken: { equals: RETURN } },
+        }),
+      );
+      expect(payload.create).not.toHaveBeenCalled();
+      expect(fetch).not.toHaveBeenCalled();
+      expect(later).toHaveLength(0);
+    });
+
+    it('is answered by it when both came at once and the database took one', async () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      error.mockClear();
+      payload.find
+        .mockResolvedValueOnce({ docs: [] })
+        .mockResolvedValueOnce({ docs: products })
+        .mockResolvedValueOnce({ docs: [before] });
+      payload.create.mockRejectedValueOnce(
+        new Error('The following field is invalid: returnToken'),
+      );
+      expect(await placeOrder(idle, form(filled))).toEqual(answer);
+      expect(later).toHaveLength(0);
+      expect(error).not.toHaveBeenCalled();
+    });
+
+    it('fails when its secret is none, and reads nothing', async () => {
+      for (const returnToken of [
+        '',
+        'short',
+        `${RETURN}x`,
+        'spaces are no secret!!',
+      ])
+        expect(
+          await placeOrder(idle, form({ ...filled, returnToken })),
+          returnToken,
+        ).toEqual({
+          status: 'failed',
+        });
+      expect(payload.find).not.toHaveBeenCalled();
+    });
   });
 
   describe('a transfer', () => {
@@ -969,7 +1161,9 @@ describe('placeOrder', () => {
   });
 
   it('orders nothing when a product is no longer published', async () => {
-    payload.find.mockResolvedValueOnce({ docs: [products[0]] });
+    payload.find
+      .mockResolvedValueOnce({ docs: [] })
+      .mockResolvedValueOnce({ docs: [products[0]] });
     expect(await placeOrder(idle, form(filled))).toEqual({
       status: 'changed',
     });
@@ -994,7 +1188,11 @@ describe('placeOrder', () => {
       json: async () => ({ success: false }),
     });
     expect(await placeOrder(idle, form(filled))).toEqual({ status: 'failed' });
-    expect(payload.find).not.toHaveBeenCalled();
+    // Only whether this form had placed an order already.
+    expect(payload.find.mock.calls).toEqual([
+      [expect.objectContaining({ collection: 'orders' })],
+    ]);
+    expect(payload.create).not.toHaveBeenCalled();
   });
 
   // RULES.md: a shopper's personal data never reaches a log.

@@ -474,6 +474,10 @@ const email = z
 // An NP reference as the API writes it; a hidden field left empty is none.
 const npRef = z.preprocess((value) => value || undefined, z.guid().optional());
 
+// An order's return token, in the thank-you page's address: 16 random bytes in base64url
+// (`returnTokenFor`).
+export const returnToken = z.preprocess(first, z.string().regex(/^[\w-]{22}$/));
+
 // A shopper's order: the checkout form checks it before sending, `placeOrder` again. A message is a
 // key of `Checkout.errors` in messages/*.json, translated by the form. Nothing here is a price: the
 // server reads them (RULES.md); `total` is only the sum the shopper was shown, to be compared.
@@ -494,6 +498,7 @@ export const orderRequest = z
       .transform((value) => value || undefined)
       .optional(),
     // The hidden fields the shopper does not type: a broken one fails the order, never a field.
+    returnToken,
     lines: z.preprocess(
       json,
       z
@@ -532,6 +537,7 @@ export const parseOrderForm = (form: FormData) => {
     warehouse: field('warehouse'),
     payment: field('payment'),
     comment: field('comment'),
+    returnToken: field('returnToken'),
     lines: field('lines'),
     total: field('total'),
     settlementRef: field('settlementRef'),
@@ -720,8 +726,6 @@ export const accountToken = z.preprocess(
   first,
   z.string().regex(/^[a-f0-9]{40}$/),
 );
-// What `placeOrder` gives the thank-you page's address: 16 random bytes in base64url.
-export const returnToken = z.preprocess(first, z.string().regex(/^[\w-]{22}$/));
 // What the checkout sends to pay for an order it just placed: its secret and the receipt's address.
 export const cardPayment = z.object({ token: returnToken, email });
 export const passwordReset = z.object({
