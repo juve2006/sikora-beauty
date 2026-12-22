@@ -192,8 +192,9 @@ are never set on Vercel: a Production build with one of them fails.
 26. **Shelves and the showcase.** The deploy's migration gives the block «Товари» its «Вигляд», «Тло»
     and «Текст», and two more choices in «Які товари»: «Зона або категорія» and «Бренд». Every block
     there is stays as cards with the products it had, until an editor picks «Полиця» or «Вітрина».
-    A product stands there without its background once its photo has «Фото без фону»
-    (`npm run photo-cutouts`), on a white tile until then. To take the change back once a block uses it:
+    A product stands there without its background once its photo has «Фото без фону», on a white tile
+    until then: `npm run photo-cutouts` fills it, and the site itself for a photo uploaded with no
+    background (one uploaded before the site did so: upload its file again). To take the change back once a block uses it:
     first, in the admin, every such block of a page or a post, a post's unpublished draft too, goes back
     to «Картки» and to one of the four collections, as the older code fails on a category or a brand;
     then the code is reverted; then the migration's `down` runs, from the commit before the revert. It

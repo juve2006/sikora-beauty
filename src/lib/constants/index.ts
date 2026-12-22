@@ -45,8 +45,9 @@ export const LETTER_INTERVAL = 5 * 60 * 1000;
 // The orders a shopper's account shows, the latest first.
 export const CUSTOMER_ORDERS = 50;
 
-// In the file name of every cut-out the script makes (src/db/photo-cutouts.ts), `<slug>-cutout-<random>`:
-// what tells it from a photo.
+// In the file name of every cut-out made for the owner: the script's (src/db/photo-cutouts.ts),
+// `<slug>-cutout-<random>`, and a see-through photo's own (src/collections/media.ts), `<photo>-cutout-auto`.
+// It tells them from photos.
 export const CUTOUT_INFIX = '-cutout-';
 
 export const AVAILABILITIES = [

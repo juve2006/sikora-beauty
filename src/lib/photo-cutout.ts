@@ -2,6 +2,7 @@ import sharp from 'sharp';
 
 import {
   columnsOf,
+  FRAME,
   grown,
   productBox,
   shrunk,
@@ -12,7 +13,8 @@ import {
 // A product cut out of its photo, for a shelf of another colour (task photo-cutouts). It is found by
 // its shape, which the Mac's Vision sees (adr-20261222-cut-outs-by-the-macs-vision), and where Vision
 // sees none, by the white of the frame: the background is what that white reaches. The rest of this
-// file is about the edge. The script is src/db/photo-cutouts.ts.
+// file is about the edge. The script is src/db/photo-cutouts.ts. A photo that came with no background
+// needs none of it: `seeThroughCutout`, at the end, serves the upload itself (src/collections/media.ts).
 
 type Rgb = Uint8Array;
 
@@ -309,6 +311,21 @@ function withoutTeeth(
   );
 }
 
+// As a cut-out is kept: to the product's edges, as a shelf takes a pack's size from the picture's.
+async function cropped(
+  rgba: Uint8Array,
+  product: Uint8Array,
+  width: number,
+  height: number,
+) {
+  const box = productBox(product, width, height);
+  if (!box) return null;
+  return sharp(rgba, { raw: { width, height, channels: 4 } })
+    .extract(box)
+    .webp({ quality: 90 })
+    .toBuffer();
+}
+
 // The product as a WebP with a transparent background, cropped to it. The outline is smoothed and
 // feathered by about a pixel, and at the edge, where the photo mixed the product with its white, the
 // colour is carried out from inside the product: on a dark shelf nothing white is left around it.
@@ -358,10 +375,28 @@ export async function cutout(
         : rgb[p * 3 + c];
     rgba[p * 4 + 3] = alpha[p];
   }
-  const box = productBox(alpha, width, height);
-  if (!box) return null;
-  return sharp(rgba, { raw: { width, height, channels: 4 } })
-    .extract(box)
-    .webp({ quality: 90 })
-    .toBuffer();
+  return cropped(rgba, alpha, width, height);
+}
+
+// The cut-out of a photo that came with no background: the photo itself, cropped to the product. Null
+// for a photo with a background; the rounded corners of a screenshot, far below 1% of it, are no missing
+// one.
+export async function seeThroughCutout(photo: Buffer | string) {
+  const { data, info } = await sharp(photo)
+    .autoOrient()
+    .resize(FRAME.height, FRAME.height, {
+      fit: 'inside',
+      withoutEnlargement: true,
+    })
+    .toColourspace('srgb')
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  const alpha = new Uint8Array(width * height).map((_, p) => data[p * 4 + 3]);
+  if (alpha.filter((value) => value < 10).length < alpha.length / 100)
+    return null;
+  // A clear cap or a glass bottle is the product too; a faint shadow is not.
+  const product = alpha.map((value) => (value > 64 ? 255 : 0));
+  return cropped(data, product, width, height);
 }

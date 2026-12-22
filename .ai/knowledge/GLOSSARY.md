@@ -98,10 +98,18 @@ Use in: source code (`salePrice`, `paidPrice`), schema, documentation.
 ## Cut-out
 
 A product's photo without its background, kept beside that photo for a coloured shelf. A photo has one or
-none; it is not a photo of the product's gallery.
+none; it is not a photo of the product's gallery. The developer's script makes it, or the
+site itself for a See-through Photo.
 
 Informal synonyms: вирізане фото, фото без фону.
 Use in: source code (`cutout`), schema, UI strings («Фото без фону»), documentation.
+
+## See-through Photo
+
+A photo uploaded with no background; the site crops its Cut-out from it in the save.
+
+Informal synonyms: прозоре фото, фото з прозорим фоном.
+Use in: source code (`seeThroughCutout`), documentation.
 
 ## Rich Fields
 

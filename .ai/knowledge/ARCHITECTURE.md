@@ -263,7 +263,9 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
     Vision (`photo-cutouts.swift`, so `list` runs on a Mac alone,
     adr-20261222-cut-outs-by-the-macs-vision), the cutting in `src/lib/photo-cutout.ts`;
     products and galleries are not written, a cropped or replaced photo loses its cut-out, and the list
-    of «Фото» leaves the cut-outs out. What the two photo scripts share is `photo-files.ts`.
+    of «Фото» leaves the cut-outs out. A photo uploaded with no background gets its
+    cut-out from the server, in the save itself (`fillSeeThroughCutout` in `src/collections/media.ts`). What
+    the two photo scripts share is `photo-files.ts`.
   - The owner's «Імпорт» page (`/admin/import`, a Payload admin view) brings our brands' products
     from cosmetika.com.ua as drafts, five per request, and applies a CSV of prices whole or not at
     all; its endpoints sit on `products` (`import-endpoints.ts`) and refuse anyone but the owner

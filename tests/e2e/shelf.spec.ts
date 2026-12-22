@@ -34,7 +34,15 @@ test('a page shows a shelf and a showcase of what is in stock', async ({
     made.unshift(`/api/${collection}/${doc.id}`);
     return doc;
   };
-  const upload = async (name: string, alpha: number, cutout?: number) => {
+  const upload = async (
+    name: string,
+    alpha: number,
+    {
+      cutout,
+      margin = 0,
+      locale = 'uk',
+    }: { cutout?: number; margin?: number; locale?: string } = {},
+  ) => {
     const picture = sharp({
       create: {
         width: 120,
@@ -43,12 +51,21 @@ test('a page shows a shelf and a showcase of what is in stock', async ({
         background: { r: 90, g: 30, b: 80, alpha },
       },
     });
-    const saved = await api.post('/api/media', {
+    const saved = await api.post(`/api/media?locale=${locale}`, {
       multipart: {
         file: {
           name: `${name}-${id}.png`,
           mimeType: 'image/png',
-          buffer: await picture.png().toBuffer(),
+          buffer: await picture
+            .extend({
+              top: margin,
+              bottom: margin,
+              left: margin,
+              right: margin,
+              background: { r: 0, g: 0, b: 0, alpha: 0 },
+            })
+            .png()
+            .toBuffer(),
         },
         _payload: JSON.stringify({ alt: name, cutout }),
       },
@@ -56,6 +73,7 @@ test('a page shows a shelf and a showcase of what is in stock', async ({
     expect(saved.status(), await saved.text()).toBe(201);
     const { doc } = await saved.json();
     made.unshift(`/api/media/${doc.id}`);
+    if (doc.cutout && !cutout) made.unshift(`/api/media/${doc.cutout.id}`);
     return doc.id as number;
   };
 
@@ -69,7 +87,11 @@ test('a page shows a shelf and a showcase of what is in stock', async ({
       slug: `brand-${id}`,
     });
     const cutout = await upload('cut', 0.5);
-    const photos = [await upload('bottle', 1, cutout), await upload('jar', 1)];
+    const photos = [
+      await upload('bottle', 1, { cutout }),
+      await upload('jar', 1),
+      await upload('clear', 1, { margin: 90, locale: 'en' }),
+    ];
     const product = (name: string, images: number[], availability: string) =>
       create('products', {
         name: `${name} ${id}`,
@@ -86,6 +108,7 @@ test('a page shows a shelf and a showcase of what is in stock', async ({
     const bottle = await product('Флакон', [photos[0]], 'in_stock');
     const jar = await product('Баночка', [photos[1]], 'in_stock');
     const gone = await product('Немає', [], 'out_of_stock');
+    const clear = await product('Прозорий', [photos[2]], 'in_stock');
     // With it the row is wider than a phone.
     const tube = await product('Тюбик', [], 'in_stock');
 
@@ -142,6 +165,19 @@ test('a page shows a shelf and a showcase of what is in stock', async ({
       .poll(() => cut.evaluate((img: HTMLImageElement) => img.naturalWidth))
       .toBeGreaterThan(0);
     await standsWhole(photo(jar.name));
+    // A photo that came with no background stands by itself, its empty margins cropped, and its cut-out
+    // is named in the language of the save.
+    const own = photo(clear.name);
+    await expect(own).toHaveAttribute('src', /clear-.*-cutout-auto/);
+    await expect(own).toHaveAttribute('height', /./);
+    const { cutout: ownCut } = await (
+      await api.get(`/api/media/${photos[2]}?locale=all&depth=1`)
+    ).json();
+    expect([ownCut.width, ownCut.height, ownCut.alt]).toEqual([
+      120,
+      270,
+      { en: 'clear' },
+    ]);
 
     await row
       .getByRole('button', { name: `У кошик: ${bottle.name}`, exact: true })
@@ -167,7 +203,7 @@ test('a page shows a shelf and a showcase of what is in stock', async ({
     ).toBeLessThanOrEqual(page.viewportSize()!.width);
 
     // The linked page has the one out of stock too, as the shelf's count says.
-    await expect(row).toContainText('4 засоби');
+    await expect(row).toContainText('5 засобів');
     await row.getByRole('link', { name: /^Дивитися всі\s*: Полиця/ }).click();
     await expect(page).toHaveURL(/\/catalog\/face-creams$/);
     await expect(page.getByText(gone.name)).toBeVisible();

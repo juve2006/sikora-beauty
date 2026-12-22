@@ -14,10 +14,10 @@ paths:
   - "src/components/shared/blocks/product-*.tsx"
   - src/lib/actions/product.actions.ts
   - src/db/photo-cutouts.swift
-summary: "Why a product's photo has a cut-out beside it in `media.cutout`, made by a developer's script, and why the list of «Фото» hides them and a crop clears them; how it is cut: adr-20261222-cut-outs-by-the-macs-vision"
+summary: "Why a product's photo has a cut-out beside it in `media.cutout`, made by a developer's script, or by the server for a photo with no background, and why the list of «Фото» hides them and a crop clears them; how it is cut: adr-20261222-cut-outs-by-the-macs-vision"
 reviewed_at: 2026-12-22
 ---
-# A product's cut-out is a second photo linked from the first, made by a developer's script
+# A product's cut-out is a second photo linked from the first, made by a developer's script, or by the server for a photo with no background
 
 Builds on adr-20261212-photos-on-white: every product photo it remade is on pure white, which is why
 the script began without a model. Task `photo-cutouts`, for the coloured shelves of the new home page;
@@ -59,6 +59,14 @@ later by adr-20261222-cut-outs-by-the-macs-vision; the rest holds.
   outline and takes nothing off above the foot. Then the shadow goes, and bays the flood bit into a
   white edge are filled, piece by piece. Either way the edge
   takes its colour from inside the product.
+- **A photo that comes with no background is its own cut-out** (`fillSeeThroughCutout` in
+  `src/collections/media.ts`, task `transparent-photo`, the developer's approval of 2026-12-22): at least
+  1% of it is clear, so on every save of its file the server crops a copy to the product, half-clear plastic and
+  glass included — what is less than a quarter opaque counts as a shadow — and links it. There
+  is no background to tell the product from, so neither Vision nor a look at a sheet is needed: what the
+  owner uploaded is what stands on the shelf. Its name ends in `-cutout-auto`, which hides it as the
+  script's are hidden, and which `undo` passes over. The photo is saved without a cut-out when the crop
+  fails or the storage is silent for 20 s, and the log says so.
 - **An unclean cut-out is not written**: that product stands on a white tile until it has a better photo.
 
 ## Alternatives
@@ -73,17 +81,25 @@ later by adr-20261222-cut-outs-by-the-macs-vision; the rest holds.
 
 ## Consequences
 
-- A photo added later has no cut-out until the script runs again. The storefront must do without one.
+- A photo added later on a background has no cut-out until the script runs again. The storefront must do
+  without one. A see-through photo uploaded before 2026-12-22 gets its own once its file is uploaded again.
 - A white pack whose edge is exactly the paper's white can come out uneven; only the sheet shows it, so
   nothing goes to Production before the developer has looked.
-- A cut-out whose photo is cropped, replaced or deleted stays in Media, out of the list, until `undo`.
+- A photo with no background cropped right to a square pack has no clear 1% left, looks like a photo on a
+  background and stands on a white tile.
+- A cut-out whose photo is cropped, replaced or deleted stays in Media, out of the list, until `undo`; one
+  the server made stays for good, some tens of kilobytes. Deleting it in the hook would come before the
+  save is known to succeed.
+- The server does not know what a photo is for: any see-through picture but an SVG gets a cut-out, a
+  brand's logo and the owner's own file for «Фото без фону» too. Nothing reads those.
 - `photos()` does not give a cut-out out. Since task `product-shelf`
   (2026-12-22) `getShelfProducts` (`src/lib/actions/product.actions.ts`) does, for the products standing on a
   shelf, in the showcase or in a skin type's routine (task `skin-type-block`) and for no other list; a pack's size there follows the cut-out's own width and
   height, so an owner's own file is cropped tight to the product (the field's hint says so).
 - Payload re-encodes the WebP once, at q80 (adr-20261130-photo-crop-with-sharp); its transparency stays.
 - Undone by `undo`, then the code's revert, and once that is deployed the migration's `down`, run from the
-  commit before the revert, which still has the migration: only the cut-outs are lost. With the column
+  commit before the revert, which still has the migration: only the cut-outs are lost. The server's own (`-cutout-auto`), which
+  `undo` passes over, are deleted by that name first, or they show in the list. With the column
   gone first, the deployed code could not read any photo. The empty column harms nothing and may stay.
 - `write` and `undo` refuse a local database with Production's Blob token: a copy of Production's
   database names the files Production serves.
