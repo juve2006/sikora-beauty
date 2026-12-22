@@ -41,8 +41,8 @@ export const Brands: CollectionConfig = {
   fields: [
     { name: 'name', type: 'text', label: 'Назва', required: true },
     slugField('name'),
-    // The brand's tile shows it grey and, in the dark theme, inverted: a dark mark on transparency
-    // reads in both. Without one the tile shows the name.
+    // The brand's tile shows it in its own colours and, in the dark theme, white: a dark or coloured mark
+    // on transparency reads in both. Without one the tile shows the name.
     {
       name: 'logo',
       type: 'upload',
@@ -51,7 +51,7 @@ export const Brands: CollectionConfig = {
       admin: {
         position: 'sidebar',
         description:
-          'SVG або PNG: темний логотип на прозорому тлі. На сайті він сірий, у темній темі — світлий.',
+          'SVG або PNG: темний або кольоровий логотип на прозорому тлі, білого на світлому сайті не видно. На сайті він у своїх кольорах, у темній темі — білий.',
       },
     },
   ],

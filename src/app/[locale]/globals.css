@@ -130,10 +130,12 @@
 }
 
 /* Carries a block's ground from the column to the window's edges, where the window is wider: beside the
-   header or the footer, which reach them. A shadow takes no room, so nothing scrolls sideways. */
+   header or the footer, which reach them. A shadow takes no room, so nothing scrolls sideways. It goes
+   1 px past the block's own top and foot: the header's height is not a whole number, and an edge that
+   falls inside a pixel is smoothed, so the page's ground showed there as a thin line. */
 @utility bleed-* {
   box-shadow: 0 0 0 100vmax --value(--color-*);
-  clip-path: inset(0 -100vmax);
+  clip-path: inset(-1px -100vmax);
 }
 
 @layer base {

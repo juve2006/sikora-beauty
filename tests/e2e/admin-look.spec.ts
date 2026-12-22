@@ -14,6 +14,10 @@ test('a bulk publish says how many, centred, on buttons in the store colour', as
   await page.goto('/admin/collections/products');
   // Every field a published product must have is a column from the start.
   await expect(page.locator('.table thead')).toContainText('Категорії');
+  // A product with no discount has a dash there, not the field's name.
+  await expect(
+    page.locator('td.cell-salePrice').getByText('—', { exact: true }).first(),
+  ).toBeVisible();
   // The way to the storefront is said over the list, and the buttons on demand.
   await expect(page.getByText('Товар з’являється на сайті')).toBeVisible();
   const buttons = page.locator('.products-hint');

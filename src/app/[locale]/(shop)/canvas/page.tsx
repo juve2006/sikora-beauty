@@ -18,6 +18,7 @@ import { routing } from '@/i18n/routing';
 import { isStaff } from '@/lib/access';
 import { ORDER_STATUSES } from '@/lib/constants';
 import { sessionUser } from '@/lib/actions/customer.actions';
+import { getSitePalette } from '@/lib/actions/site-colours.actions';
 import { listingParams } from '@/lib/validators';
 import FilterPanel from '@/components/shared/catalog/filter-panel';
 import FiltersSheet from '@/components/shared/catalog/filters-sheet';
@@ -176,6 +177,7 @@ const CanvasPage = async ({ params }: Props) => {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   await requireAdminUser();
+  const { light, dark } = await getSitePalette();
   const t = await getTranslations('Canvas');
   const consultation = await getTranslations('Consultation');
   const nav = await getTranslations('Nav');
@@ -402,7 +404,13 @@ const CanvasPage = async ({ params }: Props) => {
               <li key={name} className="flex flex-col gap-2">
                 <span className={cn('h-14 rounded-lg border', className)} />
                 <span className="text-xs break-all text-muted-foreground">
-                  {name}
+                  {name}{' '}
+                  <span className="whitespace-nowrap dark:hidden">
+                    ({light[name]})
+                  </span>
+                  <span className="hidden whitespace-nowrap dark:inline">
+                    ({dark[name] ?? light[name]})
+                  </span>
                 </span>
               </li>
             ))}
