@@ -24,7 +24,8 @@ export function photos(
 
 // A product's photos as the storefront shows them: with the store's mark, by the endpoint in
 // src/lib/watermark.ts, which answers only a photo's current file name. A text block's photo takes
-// `photos` and no mark; a banner's reads its upload whole (hero.tsx).
+// `photos` and no mark; a banner's reads its upload whole (hero.tsx); a shelf shows a product's cut-out,
+// with no mark, when it has one (`getCutouts`, product.actions.ts).
 export function productPhotos(
   images: Product['images'],
 ): { url: string; alt: string }[] {

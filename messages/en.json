@@ -79,6 +79,7 @@
     "toCart": "Add to cart",
     "addProduct": "Add to cart: {name}",
     "inCart": "In the cart",
+    "inCartProduct": "In the cart: {name}",
     "outOfStock": "This product is out of stock, so it can’t be added to the cart.",
     "photo": "Photo {n} of {total}",
     "noPhoto": "No photo yet",
@@ -220,6 +221,8 @@
       "sets": "All sets",
       "minis": "All minis"
     },
+    "seeAll": "See all",
+    "productCount": "{count, plural, one {# product} other {# products}}",
     "allBrands": "All brands",
     "previousBrands": "Previous brands",
     "nextBrands": "Next brands"

@@ -1,4 +1,10 @@
-import type { Block, TextField, TextareaField, UploadField } from 'payload';
+import type {
+  Block,
+  Condition,
+  TextField,
+  TextareaField,
+  UploadField,
+} from 'payload';
 
 import { internalPath } from '@/lib/validators';
 
@@ -25,6 +31,13 @@ const image: UploadField = {
   relationTo: 'media',
   label: 'Фото',
 };
+
+// A field shown, and asked for, only while its block's other field has this value: Payload skips the
+// checks of a field whose condition fails, `required` among them.
+const when =
+  (name: string, value: string): Condition =>
+  (_, siblingData) =>
+    siblingData?.[name] === value;
 
 export const pageBlocks: Block[] = [
   {
@@ -101,6 +114,46 @@ export const pageBlocks: Block[] = [
     fields: [
       title,
       {
+        name: 'look',
+        type: 'select',
+        label: 'Вигляд',
+        required: true,
+        defaultValue: 'cards',
+        options: [
+          { value: 'cards', label: 'Картки' },
+          { value: 'shelf', label: 'Полиця' },
+          { value: 'showcase', label: 'Вітрина' },
+        ],
+        admin: {
+          description:
+            'Полиця — упаковки без фону в ряд, з назвою, ціною й кошиком. Вітрина — велика полиця з текстом і кнопкою, під упаковкою лише бренд і ціна. На обох — тільки товари в наявності; якщо їх немає, блок не показується.',
+        },
+      },
+      {
+        name: 'tone',
+        type: 'select',
+        label: 'Тло',
+        required: true,
+        defaultValue: 'page',
+        options: [
+          { value: 'page', label: 'Як сторінка' },
+          { value: 'tint', label: 'Світла полиця' },
+          { value: 'highlight', label: 'Акцент' },
+        ],
+        admin: {
+          condition: when('look', 'shelf'),
+          description:
+            'Кольори полиці й акценту — у «Сторінки → Кольори сайту».',
+        },
+      },
+      {
+        ...text,
+        admin: {
+          condition: when('look', 'showcase'),
+          description: 'Необов’язково. Кілька слів поруч із заголовком.',
+        },
+      },
+      {
         name: 'collection',
         type: 'select',
         label: 'Які товари',
@@ -110,7 +163,29 @@ export const pageBlocks: Block[] = [
           { value: 'bestsellers', label: 'Бестселери' },
           { value: 'sets', label: 'Набори' },
           { value: 'minis', label: 'Мініатюри' },
+          { value: 'category', label: 'Зона або категорія' },
+          { value: 'brand', label: 'Бренд' },
         ],
+      },
+      {
+        name: 'category',
+        type: 'relationship',
+        relationTo: 'categories',
+        label: 'Зона або категорія',
+        required: true,
+        admin: {
+          condition: when('collection', 'category'),
+          description:
+            'На полиці й вітрині бренди чергуються, найновіше кожного — першим; у картках — найновіші товари.',
+        },
+      },
+      {
+        name: 'brand',
+        type: 'relationship',
+        relationTo: 'brands',
+        label: 'Бренд',
+        required: true,
+        admin: { condition: when('collection', 'brand') },
       },
       {
         name: 'limit',

@@ -10,8 +10,11 @@ paths:
   - src/db/photo-cutouts.ts
   - src/db/photo-files.ts
   - src/lib/photo-cutout.ts
+  - src/lib/shelf.ts
+  - "src/components/shared/blocks/product-*.tsx"
+  - src/lib/actions/product.actions.ts
 summary: Why a product's photo has a cut-out beside it in `media.cutout`, how a script makes them without a model, and why the list of «Фото» hides them and a crop clears them
-reviewed_at: 2026-12-21
+reviewed_at: 2026-12-22
 ---
 # A product's cut-out is a second photo linked from the first, made without a model by a developer's script
 
@@ -70,8 +73,10 @@ the developer's approval of 2026-12-21.
 - A white pack whose edge is exactly the paper's white can come out uneven; only the sheet shows it, so
   nothing goes to Production before the developer has looked.
 - A cut-out whose photo is cropped, replaced or deleted stays in Media, out of the list, until `undo`.
-- A cut-out has no store mark, and `productPhotos()`, the storefront's one way to a product's photo, does
-  not give it out: the task that builds the shelves decides how it gets there.
+- A cut-out has no store mark, and `productPhotos()` does not give it out. Since task `product-shelf`
+  (2026-12-22) `getCutouts` (`src/lib/actions/product.actions.ts`) does, for the products standing on a
+  shelf or in the showcase and for no other list; a pack's size there follows the cut-out's own width and
+  height, so an owner's own file is cropped tight to the product (the field's hint says so).
 - Payload re-encodes the WebP once, at q80 (adr-20261130-photo-crop-with-sharp); its transparency stays.
 - Undone by `undo`, then the code's revert, and once that is deployed the migration's `down`, run from the
   commit before the revert, which still has the migration: only the cut-outs are lost. With the column

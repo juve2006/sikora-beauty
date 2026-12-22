@@ -261,7 +261,7 @@ export interface Media {
   id: number;
   alt: string;
   /**
-   * Товар без фону для кольорових полиць. Без нього товар стоїть на білій плитці. Коли фото обрізають або замінюють, поле очищується.
+   * Товар без фону для кольорових полиць. Без нього товар стоїть на білій плитці. Свій файл обріжте впритул до товару: розмір на полиці рахується за краями картинки. Коли фото обрізають або замінюють, поле очищується.
    */
   cutout?: (number | null) | Media;
   prefix?: string | null;
@@ -428,7 +428,24 @@ export interface Page {
  */
 export interface ProductsBlock {
   title: string;
-  collection: 'new' | 'bestsellers' | 'sets' | 'minis';
+  /**
+   * Полиця — упаковки без фону в ряд, з назвою, ціною й кошиком. Вітрина — велика полиця з текстом і кнопкою, під упаковкою лише бренд і ціна. На обох — тільки товари в наявності; якщо їх немає, блок не показується.
+   */
+  look: 'cards' | 'shelf' | 'showcase';
+  /**
+   * Кольори полиці й акценту — у «Сторінки → Кольори сайту».
+   */
+  tone?: ('page' | 'tint' | 'highlight') | null;
+  /**
+   * Необов’язково. Кілька слів поруч із заголовком.
+   */
+  text?: string | null;
+  collection: 'new' | 'bestsellers' | 'sets' | 'minis' | 'category' | 'brand';
+  /**
+   * На полиці й вітрині бренди чергуються, найновіше кожного — першим; у картках — найновіші товари.
+   */
+  category?: (number | null) | Category;
+  brand?: (number | null) | Brand;
   limit: number;
   id?: string | null;
   blockName?: string | null;
@@ -1015,7 +1032,12 @@ export interface PagesSelect<T extends boolean = true> {
  */
 export interface ProductsBlockSelect<T extends boolean = true> {
   title?: T;
+  look?: T;
+  tone?: T;
+  text?: T;
   collection?: T;
+  category?: T;
+  brand?: T;
   limit?: T;
   id?: T;
   blockName?: T;
@@ -1353,11 +1375,11 @@ export interface SiteColour {
    */
   background?: string | null;
   /**
-   * Тло під товарами на полицях, світліші відтінки сайт підбирає сам. Запрацює з новою головною.
+   * Тло під товарами на полицях і вітрині (блок «Товари»), світліші відтінки сайт підбирає сам.
    */
   shelf?: string | null;
   /**
-   * Помітні кнопки й вибрана відповідь. Запрацює з новою головною.
+   * Тло полиці, якій вибрано «Акцент». Помітні кнопки й вибрана відповідь — з новою головною.
    */
   highlight?: string | null;
   updatedAt?: string | null;

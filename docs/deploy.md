@@ -186,6 +186,15 @@ are never set on Vercel: a Production build with one of them fails.
     the new price there, below «Ціна»: the store charges it and shows the price crossed out beside
     it; clearing the field ends the discount. The price list refuses a row that would put a price at
     or below a running discount: its discount is changed in the product first.
+26. **Shelves and the showcase.** The deploy's migration gives the block «Товари» its «Вигляд», «Тло»
+    and «Текст», and two more choices in «Які товари»: «Зона або категорія» and «Бренд». Every block
+    there is stays as cards with the products it had, until an editor picks «Полиця» or «Вітрина».
+    A product stands there without its background once its photo has «Фото без фону»
+    (`npm run photo-cutouts`), on a white tile until then. To take the change back once a block uses it:
+    first, in the admin, every such block of a page or a post, a post's unpublished draft too, goes back
+    to «Картки» and to one of the four collections, as the older code fails on a category or a brand;
+    then the code is reverted; then the migration's `down` runs, from the commit before the revert. It
+    refuses while such a block is left.
 
 ## Check it
 

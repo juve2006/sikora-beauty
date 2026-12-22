@@ -81,7 +81,7 @@ export const SiteColours: GlobalConfig = {
       label: 'Колір полиць',
       admin: {
         description:
-          'Тло під товарами на полицях, світліші відтінки сайт підбирає сам. Запрацює з новою головною.',
+          'Тло під товарами на полицях і вітрині (блок «Товари»), світліші відтінки сайт підбирає сам.',
         placeholder: STORE_COLOURS.shelf,
         components: { Field: '/components/admin/colour-field' },
       },
@@ -94,7 +94,7 @@ export const SiteColours: GlobalConfig = {
       label: 'Акцент',
       admin: {
         description:
-          'Помітні кнопки й вибрана відповідь. Запрацює з новою головною.',
+          'Тло полиці, якій вибрано «Акцент». Помітні кнопки й вибрана відповідь — з новою головною.',
         placeholder: STORE_COLOURS.highlight,
         components: { Field: '/components/admin/colour-field' },
       },
