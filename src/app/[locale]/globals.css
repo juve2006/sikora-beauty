@@ -5,73 +5,90 @@
 /* The theme is a class on <html>, set before the first paint (see the locale layout). */
 @custom-variant dark (&:is(.dark *));
 
-/* ROSYNASKIN: cream surfaces, olive for actions, olive-black text; the dark theme is the same olive
-   at night. Every storefront colour, font and radius comes from here; a component never holds its own. */
+/* ROSYNA SKIN: a pale lilac page, plum for actions and text; the dark theme is the same plum at
+   night. The values are palette()'s (src/lib/palette.ts). Every storefront colour, font and radius
+   comes from here; a component never holds its own. */
 :root {
-  --background: #f5f1e8;
-  --foreground: #2d3329;
-  --card: #fbf9f4;
-  --card-foreground: #2d3329;
-  --popover: #fbf9f4;
-  --popover-foreground: #2d3329;
-  --primary: #596653;
-  --primary-foreground: #f5f1e8;
-  --secondary: #ebe5d8;
-  --secondary-foreground: #2d3329;
-  --muted: #ebe5d8;
-  --muted-foreground: #596653;
-  --accent: #e3e6d9;
-  --accent-foreground: #3f4a3a;
+  --background: #faf7fb;
+  --foreground: #260f20;
+  --card: #fdfbfd;
+  --card-foreground: #260f20;
+  --popover: #fdfbfd;
+  --popover-foreground: #260f20;
+  --primary: #4b1d3f;
+  --primary-foreground: #faf7fb;
+  --secondary: #eae3ea;
+  --secondary-foreground: #260f20;
+  --muted: #eae3ea;
+  --muted-foreground: #4b1d3f;
+  --accent: #e9e1e8;
+  --accent-foreground: #35152d;
   --destructive: #b42318;
-  --border: #ddd6c7;
-  --input: #d2cab9;
-  --ring: #596653;
+  --border: #dcd9dd;
+  --input: #cbbcc8;
+  --ring: #4b1d3f;
   /* What products stand on, and the button to notice; at night the highlight stays as it is. */
   --shelf: #b9a0de;
-  --shelf-foreground: #2d3329;
+  --shelf-foreground: #260f20;
   --highlight: #f7a8bd;
-  --highlight-foreground: #2d3329;
+  --highlight-foreground: #260f20;
   --radius: 0.5rem;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #161a15;
-  --foreground: #ece7dc;
-  --card: #1e231c;
-  --card-foreground: #ece7dc;
-  --popover: #1e231c;
-  --popover-foreground: #ece7dc;
-  --primary: #b3bfa6;
-  --primary-foreground: #1b2018;
-  --secondary: #262c23;
-  --secondary-foreground: #ece7dc;
-  --muted: #262c23;
-  --muted-foreground: #a8b09d;
-  --accent: #2d3628;
-  --accent-foreground: #dfe5d6;
+  --background: #130710;
+  --foreground: #eee8ee;
+  --card: #1a0a15;
+  --card-foreground: #eee8ee;
+  --popover: #1a0a15;
+  --popover-foreground: #eee8ee;
+  --primary: #b4a0b0;
+  --primary-foreground: #170913;
+  --secondary: #200c1b;
+  --secondary-foreground: #eee8ee;
+  --muted: #200c1b;
+  --muted-foreground: #a48c9f;
+  --accent: #260f20;
+  --accent-foreground: #e5dde4;
   --destructive: #f97066;
-  --border: #30372c;
-  --input: #3a4235;
-  --ring: #b3bfa6;
+  --border: #291022;
+  --input: #311329;
+  --ring: #b4a0b0;
   --shelf: #4a4059;
-  --shelf-foreground: #ece7dc;
+  --shelf-foreground: #eee8ee;
 }
 
-/* The header's top strip is the client's olive and cream in both themes, a scope of its own like
-   .dark: what stands on it — the languages, the theme's button, the links — reads these. Only the
-   hover's darker olive is ours. The rest of the header is the page's. */
+/* Two grounds that are the same in both themes, each a scope of its own like .dark: what stands on
+   one reads these. The main colour, under the header with its menu's panels, the footer and the skin
+   type's question: `--primary` could not be it, being light at night. */
+.main-ground {
+  --background: #4b1d3f;
+  --foreground: #faf7fb;
+  --popover: #4b1d3f;
+  --popover-foreground: #faf7fb;
+  --muted: #35142c;
+  --muted-foreground: #faf7fb;
+  --primary: #faf7fb;
+  --primary-foreground: #4b1d3f;
+  --accent: #faf7fb;
+  --accent-foreground: #4b1d3f;
+  --border: #6e4965;
+  --ring: #faf7fb;
+}
+
+/* And the highlight, under the strip over the header: the languages, the theme's button, the links. */
 .top-bar {
-  --background: #596653;
-  --foreground: #f5f1e8;
-  --muted: #4c5847;
-  --muted-foreground: #f5f1e8;
-  --primary: #f5f1e8;
-  --primary-foreground: #596653;
-  --accent: #f5f1e8;
-  --accent-foreground: #596653;
-  --border: #4c5847;
-  --ring: #f5f1e8;
+  --background: #f7a8bd;
+  --foreground: #260f20;
+  --muted: #e297ae;
+  --muted-foreground: #260f20;
+  --primary: #4b1d3f;
+  --primary-foreground: #faf7fb;
+  --accent: #4b1d3f;
+  --accent-foreground: #faf7fb;
+  --border: #e297ae;
+  --ring: #4b1d3f;
 }
 
 @theme inline {
@@ -81,7 +98,7 @@
   --aspect-photo: 316 / 340;
   --color-photo: #fff;
   --font-sans: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-playfair), ui-serif, Georgia, serif;
+  --font-heading: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -112,6 +129,13 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Carries a block's ground from the column to the window's edges, where the window is wider: beside the
+   header or the footer, which reach them. A shadow takes no room, so nothing scrolls sideways. */
+@utility bleed-* {
+  box-shadow: 0 0 0 100vmax --value(--color-*);
+  clip-path: inset(0 -100vmax);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -122,9 +146,5 @@
   }
   body {
     @apply bg-background text-foreground;
-  }
-  /* A page's title is set in the serif, as a block's title is (font-heading on it). */
-  h1 {
-    @apply font-heading;
   }
 }

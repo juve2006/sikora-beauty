@@ -6,8 +6,8 @@ import { FREE_DELIVERY_FROM } from '@/lib/constants';
 import { formatHryvnias } from '@/lib/utils';
 import { Link } from '@/i18n/navigation';
 
-// The header's olive strip (`.top-bar` in globals.css), as the client's mockup has it: the free
-// delivery and the promotions on the left, the languages and the theme on the right. On a phone the
+// The header's strip on the highlight (`.top-bar` in globals.css), as the client's mockup has it: the
+// free delivery and the promotions on the left, the languages and the theme on the right. On a phone the
 // last two stay at the bottom of the menu's sheet, so the strip keeps one line at 360 px.
 // «Акції» is the page with the slug `promotions`, which the owner writes in the admin.
 const TopBar = () => {

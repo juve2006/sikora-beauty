@@ -1,3 +1,4 @@
+import { cn } from 'cn';
 import BrandsBlock from './brands-block';
 import ConsultationBlock from './consultation-block';
 import Hero from './hero';
@@ -41,9 +42,17 @@ const PageBlocks = async ({
   const heading =
     children !== undefined || (opening !== 'hero' && opening !== 'skinType');
   return (
-    <main className="mx-auto w-full max-w-page flex-1 px-4 pb-16 sm:px-6 lg:px-16">
+    // The invitation at a page's foot stands on the footer: asked of what is shown, as a banner after it
+    // is a slide of the slider above, and a block with nothing to show is not there.
+    <main className="mx-auto w-full max-w-page flex-1 px-4 pb-16 has-[>[data-slot=consultation]:last-child]:pb-0 sm:px-6 lg:px-16">
       {heading && (
-        <div className="pt-10 sm:pt-16">
+        <div
+          className={cn(
+            'pt-10 sm:pt-16',
+            // The one block whose ground starts at once.
+            opening === 'consultation' && 'pb-8',
+          )}
+        >
           <h1 className="text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl">
             {title}
           </h1>

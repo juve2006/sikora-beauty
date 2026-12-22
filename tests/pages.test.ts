@@ -169,7 +169,7 @@ describe('the menu', () => {
 });
 
 describe('the brands', () => {
-  it('are those with a published product, by name, each with its logo or none', async () => {
+  it('are those with a published product, by name, each with its logo or none and how many it has', async () => {
     payload.find.mockReset();
     payload.find.mockImplementation(async ({ collection }) => ({
       docs:
@@ -192,8 +192,9 @@ describe('the brands', () => {
         slug: 'dr-spiller',
         title: 'Dr.Spiller',
         logo: '/api/media/file/spiller.svg',
+        count: 1,
       },
-      { slug: 'inno', title: 'Innoaesthetics', logo: null },
+      { slug: 'inno', title: 'Innoaesthetics', logo: null, count: 2 },
     ]);
     // What anonymous shoppers may see: a draft's brand is no brand to buy.
     for (const [query] of payload.find.mock.calls)

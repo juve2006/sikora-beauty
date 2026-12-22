@@ -1,7 +1,7 @@
 ---
 id: adr-20261112-storefront-look-rosynaskin
 type: adr
-status: accepted
+status: superseded
 date: 2026-11-12
 domains:
   - storefront
@@ -18,6 +18,9 @@ summary: "Storefront look: the owner's olive and cream on shadcn's tokens, Onest
 reviewed_at: 2026-11-14
 ---
 # The storefront wears ROSYNASKIN's olive and cream, with a serif for headings, and its header is a token scope of its own
+
+Superseded by adr-20261222-storefront-look-plum (2026-12-22): plum, lilac, lavender and pink in one
+typeface, on the same mechanics and with the same menu.
 
 Supersedes adr-20261029-storefront-look, whose direction A, "clinical clean", and single typeface this
 replaces; its mechanics stay and are repeated below. Refines adr-20261030-header-menu-and-pages-from-payload:

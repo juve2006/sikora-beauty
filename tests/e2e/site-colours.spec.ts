@@ -67,11 +67,29 @@ test('the owner’s main colour reaches the storefront by day and at night, and 
     const store = await page.context().newPage();
     await store.goto('/');
     expect(await token(store, '--primary')).toBe('#7a3b4f');
-    expect(await token(store, '--background')).toBe('#f5f1e8');
+    expect(await token(store, '--background')).toBe('#faf7fb');
+    // The header and the footer stand on it, by day and at night.
+    const grounds = async () => {
+      for (const role of ['banner', 'contentinfo'] as const)
+        await expect(store.getByRole(role)).toHaveCSS(
+          'background-color',
+          'rgb(122, 59, 79)',
+        );
+    };
+    await grounds();
     await store.evaluate(() => localStorage.setItem('theme', 'dark'));
     await store.reload();
     // The dark theme's main colour, mixed from the new one.
-    expect(await token(store, '--primary')).toBe('#c4a8ab');
+    expect(await token(store, '--primary')).toBe('#c7acb6');
+    await grounds();
+    // The current language keeps its ground under the pointer, or its light text would lie on the pink.
+    // On a phone it is in the menu's sheet, not on the strip.
+    await store.setViewportSize({ width: 1280, height: 800 });
+    const language = store
+      .getByRole('banner')
+      .getByRole('link', { name: 'UA' });
+    await language.hover();
+    await expect(language).toHaveCSS('background-color', 'rgb(122, 59, 79)');
     await store.evaluate(() => localStorage.removeItem('theme'));
     await store.close();
   } finally {
@@ -84,5 +102,5 @@ test('the owner’s main colour reaches the storefront by day and at night, and 
 
   const store = await page.context().newPage();
   await store.goto('/');
-  expect(await token(store, '--primary')).toBe('#596653');
+  expect(await token(store, '--primary')).toBe('#4b1d3f');
 });

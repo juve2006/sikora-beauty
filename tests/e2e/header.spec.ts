@@ -33,3 +33,24 @@ test('the header stays in view down a page, and its logo leads to the top', asyn
   await expect(page).toHaveURL(/\/$/);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 });
+
+test('the header fits the room pages leave for it, and its longest panel fits a low window', async ({
+  page,
+}) => {
+  await page.goto('/brands');
+  const header = page.getByRole('banner');
+  // On a phone that is one row of buttons beside the logo: a second would not fit.
+  const room = await page.evaluate(() =>
+    parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
+  );
+  expect((await header.boundingBox())!.height).toBeLessThanOrEqual(room);
+
+  for (const width of [844, 1280]) {
+    await page.setViewportSize({ width, height: 390 });
+    await page.goto('/brands');
+    await header.getByRole('button', { name: 'Каталог' }).click();
+    await expect(
+      header.locator('[data-slot=navigation-menu-content]'),
+    ).toBeInViewport({ ratio: 1 });
+  }
+});

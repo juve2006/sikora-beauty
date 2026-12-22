@@ -88,8 +88,9 @@ const MainMenu = ({
       <NavigationMenuList>
         <NavigationMenuItem>
           <NavigationMenuTrigger>{t('catalog')}</NavigationMenuTrigger>
-          {/* The header does not scroll away, so in a low window the longest panel scrolls itself. */}
-          <NavigationMenuContent className="max-h-[calc(100dvh-7rem)] overflow-y-auto">
+          {/* The header does not scroll away, so in a low window the longest panel scrolls itself; below
+              xl it hangs from the header's second row. */}
+          <NavigationMenuContent className="max-h-[calc(100dvh-10.5rem)] overflow-y-auto xl:max-h-[calc(100dvh-7rem)]">
             <ul className="grid w-2xl grid-cols-3 gap-4 p-2">
               {menu.zones.map((zone) => (
                 <li key={zone.slug}>

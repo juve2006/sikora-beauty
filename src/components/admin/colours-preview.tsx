@@ -10,8 +10,8 @@ import {
   withStoreColours,
 } from '@/lib/palette';
 
-// Under «Кольори сайту»: what the colours being picked make of the storefront — the strip, a page with
-// text, a card, a button, a shelf and the highlight, by day and at night — before they are saved, mixed
+// Under «Кольори сайту»: what the colours being picked make of the storefront — the strip, the header, a page
+// with text, a card, a button, a shelf and the highlight, by day and at night — before they are saved, mixed
 // by the same palette() the site uses, with what would be hard to read. The save refuses those anyway.
 const asColour = (value: unknown) => {
   const colour = typeof value === 'string' ? value.trim().toLowerCase() : '';
@@ -29,10 +29,12 @@ const Sample = ({
   title,
   tokens,
   strip,
+  header,
 }: {
   title: string;
   tokens: Tokens;
   strip: Tokens;
+  header: Tokens;
 }) => (
   <div style={box}>
     <div
@@ -44,6 +46,15 @@ const Sample = ({
       }}
     >
       Безкоштовна доставка від 3500 грн
+    </div>
+    <div
+      style={{
+        background: header.background,
+        color: header.foreground,
+        padding: '12px',
+      }}
+    >
+      Шапка й підвал
     </div>
     <div
       style={{
@@ -122,11 +133,13 @@ const ColoursPreview = () => {
           title="Світла тема"
           tokens={colours.light}
           strip={colours.topBar}
+          header={colours.mainGround}
         />
         <Sample
           title="Темна тема"
           tokens={{ ...colours.light, ...colours.dark }}
           strip={colours.topBar}
+          header={colours.mainGround}
         />
       </div>
       {problems.length ? (

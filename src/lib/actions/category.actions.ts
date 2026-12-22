@@ -126,8 +126,8 @@ export const getBrand = cache(async (slug: string, locale: Locale) => {
     : null;
 });
 
-// The brands a shopper can buy — each with a published product — by name, with their logos: the
-// brands' page and a page's brands block.
+// The brands a shopper can buy — each with a published product — by name, with their logos and how
+// many products each has: the brands' page and a page's brands block.
 export const getBrands = cache(async (locale: Locale) => {
   const payload = await getPayload({ config });
   const read = { locale, pagination: false, overrideAccess: false } as const;
@@ -146,10 +146,15 @@ export const getBrands = cache(async (locale: Locale) => {
       select: { name: true, slug: true, logo: true },
     }),
   ]);
-  const sold = new Set(products.docs.map(({ brand }) => brand));
-  return brands.docs.flatMap(({ id, name, slug, logo }) =>
-    slug && sold.has(id) ? [{ slug, title: name, logo: logoUrl(logo) }] : [],
-  );
+  const counts = new Map<unknown, number>();
+  for (const { brand } of products.docs)
+    counts.set(brand, (counts.get(brand) ?? 0) + 1);
+  return brands.docs.flatMap(({ id, name, slug, logo }) => {
+    const count = counts.get(id);
+    return slug && count
+      ? [{ slug, title: name, logo: logoUrl(logo), count }]
+      : [];
+  });
 });
 
 // The filters a list offers, in the admin's order; brands by name.

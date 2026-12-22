@@ -22,7 +22,7 @@ const LanguageSwitcher = () => {
               asChild
               variant="ghost"
               size="sm"
-              className="text-muted-foreground aria-[current=true]:bg-accent aria-[current=true]:text-accent-foreground"
+              className="text-muted-foreground aria-[current=true]:bg-accent aria-[current=true]:text-accent-foreground dark:aria-[current=true]:bg-accent"
             >
               <a
                 href={getPathname({ href: pathname, locale })}

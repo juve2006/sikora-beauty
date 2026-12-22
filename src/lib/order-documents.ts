@@ -149,7 +149,7 @@ const shopperName = (order: Order) => `${order.lastName} ${order.firstName}`;
 const product = (line: Order['lines'][number]) =>
   [line.name, line.brand, line.volume].filter(Boolean).join(', ');
 
-const logo = markup`<svg class="logo" viewBox="0 0 ${wordmark.width} ${wordmark.height.name}" role="img" aria-label="ROSYNA SKIN"><path d="${wordmark.line}" fill="currentColor"/></svg>`;
+const logo = markup`<svg class="logo" viewBox="0 0 ${wordmark.width} ${wordmark.height}" role="img" aria-label="ROSYNA SKIN"><path d="${wordmark.path}" fill="currentColor"/></svg>`;
 
 const style = new Html(`
   @page { size: A4; margin: 15mm; }
@@ -158,7 +158,7 @@ const style = new Html(`
   .toolbar { display: flex; gap: 12px; align-items: center; margin-bottom: 24px; font-size: 10pt; }
   .toolbar button { font: inherit; padding: 6px 16px; cursor: pointer; }
   .toolbar input { font: inherit; width: 8em; }
-  .logo { height: 28px; display: block; margin-bottom: 16px; }
+  .logo { height: 48px; display: block; margin-bottom: 16px; }
   h1 { font-size: 15pt; margin: 0 0 12px; }
   p { margin: 4px 0; }
   table { width: 100%; border-collapse: collapse; margin: 16px 0 8px; }

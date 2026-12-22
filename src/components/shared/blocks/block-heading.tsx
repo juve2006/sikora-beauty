@@ -1,27 +1,22 @@
 import type { ReactNode } from 'react';
 import AllLink from './all-link';
 
-// A block's heading row: its title, and on the right the link to everything it shows a part of;
-// `children`, a block's own controls, stand before that link.
+// A block's heading row: its title, and on the right the link to everything it shows a part of, when
+// it shows only a part.
 const BlockHeading = ({
   title,
   href,
   label,
-  children,
 }: {
   title: string;
-  href: string;
-  label: ReactNode;
-  children?: ReactNode;
+  href?: string;
+  label?: ReactNode;
 }) => (
   <div className="flex items-baseline justify-between gap-4">
-    <h2 className="font-heading text-3xl tracking-tight lg:text-5xl">
+    <h2 className="font-heading text-3xl font-medium tracking-tighter lg:text-5xl">
       {title}
     </h2>
-    <div className="flex shrink-0 items-center gap-4 sm:gap-6">
-      {children}
-      <AllLink href={href} label={label} />
-    </div>
+    {href && <AllLink href={href} label={label} />}
   </div>
 );
 

@@ -53,7 +53,7 @@ const ProductShelf = ({ title, href, label, count, tone, products }: Props) => {
           side ? 'lg:mb-0' : 'lg:flex-row lg:items-baseline lg:gap-6',
         )}
       >
-        <h2 className="font-heading text-3xl tracking-tight text-balance lg:text-5xl">
+        <h2 className="font-heading text-3xl font-medium tracking-tighter text-balance lg:text-5xl">
           {title}
         </h2>
         <p>{t('productCount', { count })}</p>

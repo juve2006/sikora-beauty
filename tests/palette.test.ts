@@ -27,7 +27,7 @@ vi.mock('payload', async (original) => ({
 
 afterEach(() => vi.resetAllMocks());
 
-// The hand-made palette, as globals.css holds it.
+// The store's own colours, as globals.css holds them.
 const css = readFileSync('src/app/[locale]/globals.css', 'utf8');
 const block = (selector: string) =>
   Object.fromEntries(
@@ -38,8 +38,6 @@ const block = (selector: string) =>
         .matchAll(/--([a-z-]+): (#[0-9a-f]{6});/g),
     ].map(([, name, value]) => [name, value]),
   );
-const channels = (hex: string) =>
-  [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
 
 describe('palette', () => {
   const mixed = palette(STORE_COLOURS);
@@ -47,27 +45,18 @@ describe('palette', () => {
   it.each([
     [':root', mixed.light],
     ['.dark', mixed.dark],
+    ['.main-ground', mixed.mainGround],
     ['.top-bar', mixed.topBar],
-  ])(
-    'gives back globals.css’s %s from the olive and the cream, within 7 of 255',
-    (selector, tokens) => {
-      const handMade = block(selector);
-      const names = Object.keys(handMade);
-      expect(names.length).toBeGreaterThan(9);
-      for (const name of names) {
-        const off = channels(tokens[name]).map((channel, at) =>
-          Math.abs(channel - channels(handMade[name])[at]),
-        );
-        expect(Math.max(...off), name).toBeLessThanOrEqual(7);
-      }
-    },
-  );
+  ])('gives globals.css’s %s from the store’s colours', (selector, tokens) => {
+    expect(block(selector)).toEqual(tokens);
+  });
 
-  it('keeps the client’s two codes exactly where she placed them', () => {
-    expect(mixed.light.background).toBe('#f5f1e8');
-    expect(mixed.light.primary).toBe('#596653');
-    expect(mixed.topBar.background).toBe('#596653');
-    expect(mixed.topBar.foreground).toBe('#f5f1e8');
+  it('keeps the approved colours exactly where the mock-up has them', () => {
+    expect(mixed.light.background).toBe('#faf7fb');
+    expect(mixed.light.primary).toBe('#4b1d3f');
+    expect(mixed.mainGround.background).toBe('#4b1d3f');
+    expect(mixed.mainGround.foreground).toBe('#faf7fb');
+    expect(mixed.topBar.background).toBe('#f7a8bd');
   });
 
   it('refuses anything but a colour, so nothing else reaches the CSS', () => {
@@ -99,13 +88,20 @@ describe('palette', () => {
 describe('contrast', () => {
   it('is WCAG’s ratio', () => {
     expect(contrast('#000000', '#ffffff')).toBeCloseTo(21);
-    expect(contrast('#596653', '#f5f1e8')).toBeCloseTo(5.4, 1);
+    expect(contrast('#4b1d3f', '#faf7fb')).toBeCloseTo(12.8, 1);
   });
 });
 
 describe('illegible', () => {
-  it('finds nothing in the store’s own colours', () => {
+  it('finds nothing in the store’s own colours, nor in the olive she had before', () => {
     expect(illegible(palette(STORE_COLOURS))).toEqual([]);
+    expect(
+      illegible(
+        palette(
+          withStoreColours({ primary: '#596653', background: '#f5f1e8' }),
+        ),
+      ),
+    ).toEqual([]);
   });
 
   it('names what is hard to read, with its ratio', () => {
@@ -113,7 +109,11 @@ describe('illegible', () => {
       palette(withStoreColours({ primary: '#a8b89c' })),
     );
     expect(problems).toContain(
-      'Текст на кнопках погано читається: 1,8 : 1, потрібно щонайменше 4,5 : 1',
+      'Текст на кнопках погано читається: 1,9 : 1, потрібно щонайменше 4,5 : 1',
+    );
+    // The header's and the footer's own ground, under the pointer.
+    expect(problems).toContain(
+      'Текст шапки й підвалу при наведенні погано читається: 3,8 : 1, потрібно щонайменше 4,5 : 1',
     );
   });
 
@@ -153,7 +153,10 @@ describe('text on the shelf and the highlight', () => {
     );
     expect(
       illegible(palette(withStoreColours({ highlight: '#803050' }))),
-    ).toEqual([expect.stringMatching(/^Текст на акценті погано читається/)]);
+    ).toEqual([
+      expect.stringMatching(/^Текст на акценті погано читається/),
+      expect.stringMatching(/^Текст верхньої смуги при наведенні/),
+    ]);
   });
 
   // A shade between two colours can be darker than both: the text is read on this page and on this
@@ -176,9 +179,9 @@ describe('text on the shelf and the highlight', () => {
 });
 
 describe('paletteCss', () => {
-  it('is three blocks of colour tokens, more specific than globals.css’s', () => {
+  it('is four blocks of colour tokens, more specific than globals.css’s', () => {
     expect(paletteCss(palette(STORE_COLOURS))).toMatch(
-      /^html:root\{(--[a-z-]+:#[0-9a-f]{6};)+\}html\.dark\{(--[a-z-]+:#[0-9a-f]{6};)+\}html \.top-bar\{(--[a-z-]+:#[0-9a-f]{6};)+\}$/,
+      /^html:root\{(--[a-z-]+:#[0-9a-f]{6};)+\}html\.dark\{(--[a-z-]+:#[0-9a-f]{6};)+\}html \.main-ground\{(--[a-z-]+:#[0-9a-f]{6};)+\}html \.top-bar\{(--[a-z-]+:#[0-9a-f]{6};)+\}$/,
     );
   });
 });
@@ -186,7 +189,7 @@ describe('paletteCss', () => {
 describe('withStoreColours', () => {
   it('fills an empty colour with the store’s own', () => {
     expect(withStoreColours({ primary: null, background: '#ffffff' })).toEqual({
-      primary: '#596653',
+      primary: '#4b1d3f',
       background: '#ffffff',
       shelf: '#b9a0de',
       highlight: '#f7a8bd',
@@ -209,7 +212,7 @@ describe('«Кольори сайту»', () => {
   });
 
   it('accepts the store’s colours and an empty field', () => {
-    expect(validate('primary', '#596653', { background: '#f5f1e8' })).toBe(
+    expect(validate('primary', '#4b1d3f', { background: '#faf7fb' })).toBe(
       true,
     );
     expect(validate('primary', null)).toBe(true);
@@ -219,13 +222,13 @@ describe('«Кольори сайту»', () => {
   it('refuses what is not a colour', () => {
     for (const name of ['primary', 'background', 'shelf', 'highlight'])
       expect(validate(name, 'olive')).toBe(
-        'Вкажіть колір як #596653: решітка й шість знаків 0–9, a–f',
+        'Вкажіть колір як #4b1d3f: решітка й шість знаків 0–9, a–f',
       );
   });
 
   it('refuses colours whose text would be hard to read, naming it', () => {
     expect(validate('primary', '#a8b89c')).toMatch(
-      /^Текст на кнопках погано читається: 1,8 : 1/,
+      /^Текст на кнопках погано читається: 1,9 : 1/,
     );
     // The background alone changed: the check on the main colour still sees it.
     expect(validate('primary', null, { background: '#3a3a3a' })).toMatch(
@@ -257,7 +260,7 @@ describe('getSiteColoursCss', () => {
       background: null,
     });
     const css = await getSiteColoursCss();
-    expect(css).toContain('html:root{--background:#f5f1e8;');
+    expect(css).toContain('html:root{--background:#faf7fb;');
     expect(css).toContain('--primary:#7a3b4f;');
   });
 

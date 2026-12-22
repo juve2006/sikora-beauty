@@ -1,3 +1,4 @@
+import BlockHeading from './block-heading';
 import type { BlockOf } from '@/types';
 import { Link } from '@/i18n/navigation';
 
@@ -15,9 +16,7 @@ type Props = {
 // line and the fill a tone, as on the brand tiles (the client's wish, 2026-12).
 const TileGrid = ({ title, source, terms }: Props) => (
   <section className="pt-8 pb-6">
-    <h2 className="font-heading text-3xl tracking-tight lg:text-5xl">
-      {title}
-    </h2>
+    <BlockHeading title={title} />
     <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(8rem,1fr))]">
       {terms.map(({ slug, title }) => (
         <li key={slug}>

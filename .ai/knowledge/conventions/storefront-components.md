@@ -44,19 +44,21 @@ MUST NOT: use a raw colour, font or radius value; import from @payloadcms/ui; re
 ```
 
 - A block whose text takes another token renames `--foreground` and `--muted-foreground` for what is
-  inside (`FooterContent`, olive on the page's cream), so a component in it reads without a variant of
-  its own. A surface whose colours differ by theme from every token — the header's strip, the client's
-  olive in both themes — is a scope in `globals.css` instead (`.top-bar`, beside `:root` and `.dark`),
-  which renames the generic tokens (adr-20261112-header-strip-and-banner); what renders inline inside
+  inside (`ConsultationBlock`, on the shelf's colour), so a component in it reads without a variant of
+  its own. A surface that is the same in both themes is a scope in `globals.css` instead, beside `:root`
+  and `.dark`, which renames the generic tokens (adr-20261222-storefront-look-plum): `.main-ground`, the
+  main colour with light text (the header, the footer, the skin type's question), and `.top-bar`, the
+  highlight with dark text. A block takes one with `bg-background text-foreground`, never `bg-primary`,
+  which is light at night. A `dark:` class of a shadcn variant still wins there over a plain one, so a
+  state that sets a background sets it for `dark:` too (`LanguageSwitcher`). What renders inline inside
   such a scope but must look like the page stands in the selector lists of `:root` and `.dark`.
 - On `bg-shelf` and its shades (`bg-shelf/45`) text is `shelf-foreground` only, the one the save checks
   there: `muted-foreground`, `primary` and `destructive` fall below 4.5 : 1 on it in some palettes. On
   `bg-highlight` it is `highlight-foreground` only, in both themes: the pink stays the same at night. A
   block that puts a component on either renames `--foreground` and `--muted-foreground` inside itself,
-  as `FooterContent` does, and a shade not in `SHADES` (`src/lib/palette.ts`) is added there first
+  as `ConsultationBlock` does, and a shade not in `SHADES` (`src/lib/palette.ts`) is added there first
   (adr-20261213-site-colours-from-the-admin). On `bg-primary` the highlight tells nothing apart at
-  night, when both are light (1.07 : 1 with the store's own colours): what is chosen there is
-  `primary-foreground` in the dark theme (`SkinTypeRoutine`).
+  night, when both are light: what is chosen stands on `.main-ground` (`SkinTypeRoutine`).
 - `rounded-full` is a shape, not a radius value: a circle or a pill (the heart over a card's photo,
   the count on it) takes it; anything with corners takes the theme's steps.
 - A toggle button — one that says whether something is on, like the favorites heart — keeps one
@@ -78,7 +80,8 @@ MUST NOT: use a raw colour, font or radius value; import from @payloadcms/ui; re
   name. A photo's `sizes` follows the widest cell it can get. Every column — the header's rows, the
   footer, each page — pads its content by `px-4 sm:px-6 lg:px-16`, 64 px from `lg` as the client's
   home mockup has at 1440, and a banner, a shelf, the showcase and the skin type block leave that padding by the same negative margins (task
-  `home-ui-fixes`).
+  `home-ui-fixes`). Where a coloured block meets the header or the footer, which reach the window's
+  edges, `bleed-<colour>` carries its ground there too (the skin type's question, the consultation).
 - A product photo's frame is `aspect-photo` (`--aspect-photo`, the mockup's card, 316 × 340): the
   card's, the gallery's and `NoPhoto`'s. A photo stands in it whole, `object-contain` on `bg-photo`, the
   white the store's photos are on, the same in both themes and the one colour token `palette()` does not mix
@@ -95,7 +98,7 @@ MUST NOT: use a raw colour, font or radius value; import from @payloadcms/ui; re
   step is added to `@theme inline` in `globals.css` as shadcn's multiple of `--radius`.
 - Raw colours live in four places. `src/app/[locale]/icon.svg`: a favicon cannot read CSS
   variables, so it repeats the light theme's `--primary` and `--primary-foreground` of `globals.css`,
-  and changes with them — not with the owner's «Кольори сайту», which leave it olive. The Ukrainian flag in `PhoneField` and Google's mark in `OtherWays`: their colours are
+  and changes with them — not with the owner's «Кольори сайту», which leave it plum. The Ukrainian flag in `PhoneField` and Google's mark in `OtherWays`: their colours are
   theirs, not the theme's, and stay the same in both themes. Outside the storefront,
   `src/app/(payload)/custom.scss` repeats `--primary` and `--primary-foreground` of both themes, as
   the admin never gets the tokens, and changes with them too. `src/lib/palette.ts` holds the store's
@@ -126,6 +129,6 @@ composes it with `asChild` around a plain `<a>` — another language is a full p
 
 ## Rationale
 
-The direction lives in one file (adr-20261112-storefront-look-rosynaskin), so a later change of face stays a
+The direction lives in one file (adr-20261222-storefront-look-plum), so a later change of face stays a
 token edit and not a rewrite of every page — only as long as no component carries a raw value.
 Payload's UI belongs to the admin and would drag its styles into the storefront.

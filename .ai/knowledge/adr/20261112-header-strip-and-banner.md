@@ -16,10 +16,14 @@ paths:
   - src/lib/constants/index.ts
   - "src/app/*/globals.css"
   - src/components/shared/header/index.tsx
-summary: The header's olive strip (free delivery, «Акції», language and theme) over a header in the page's tokens, the free-delivery threshold, and the home's full-width banner that becomes a slider; refines the look ADR's header scope
-reviewed_at: 2026-11-14
+summary: The header's strip (free delivery, «Акції», language and theme) over the header, the free-delivery threshold, and the home's full-width banner that becomes a slider; its colours are now the plum look's
+reviewed_at: 2026-12-22
 ---
 # Only a strip over the header is olive, and the home's banner is a photo across the page, a slider when there are several
+
+Since task `new-look` (2026-12-22, adr-20261222-storefront-look-plum) the strip is the highlight's
+pink with dark text, and the header under it stands on the main colour in both themes
+(`.main-ground`), its menu's panels with it; what the strip and the header hold is as below.
 
 Since task `home-ui-fixes` (2026-11-14) the column's padding is 64 px from `lg`, so the banner leaves
 it by `-mx-4 sm:-mx-6 lg:-mx-16`, and from `lg` the banner keeps the mockup's 422 px: its text 72 px
