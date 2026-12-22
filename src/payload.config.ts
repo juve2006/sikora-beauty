@@ -21,7 +21,6 @@ import { monoReconcile, monoWebhook } from '@/lib/monobank';
 import { npTrack, npWaybill } from '@/lib/novaposhta';
 import { payloadLoggerOptions } from '@/lib/server-log';
 import { uniqueUploadNames } from '@/lib/upload-names';
-import { markedPhoto } from '@/lib/watermark';
 
 const env = parseEnv(process.env);
 const dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -51,7 +50,7 @@ export default buildConfig({
   email: emailAdapter(env),
   // The payment provider's and the carrier's own ways in, under /api/mono and /api/np: payments and
   // delivery depend on orders, so they are registered here, not on the orders collection.
-  endpoints: [monoWebhook, monoReconcile, npWaybill, npTrack, markedPhoto],
+  endpoints: [monoWebhook, monoReconcile, npWaybill, npTrack],
   globals: [CareFinder, Contacts, PaymentDetails, SiteColours],
   hooks: {
     // Payload answers its own errors, so `onRequestError` never hears of them. A refusal, under 500,
@@ -100,8 +99,8 @@ export default buildConfig({
       // The same schema with and without the token (CI and local runs have none).
       alwaysInsertFields: true,
       // A file the server writes — a crop, an import — gets a new name, so the old one is deleted and
-      // the marked photo's address, cached a year, changes with it. Without it a crop keeps its name
-      // and Blob overwrites the file in place. The browser's uploads get theirs below.
+      // the photo's address, cached as long as Blob says, changes with it. Without it a crop keeps its
+      // name and Blob overwrites the file in place. The browser's uploads get theirs below.
       addRandomSuffix: true,
     }),
     uniqueUploadNames,

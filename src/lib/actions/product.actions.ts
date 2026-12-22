@@ -12,7 +12,7 @@ import {
   cardPrices,
   paidPrice,
   populated,
-  productPhotos,
+  photos,
 } from '@/lib/product-page';
 
 // The storefront's reads of the catalog: published products only — the Local API skips access
@@ -169,7 +169,7 @@ export async function getListingProducts(where: Where, locale: Locale) {
       availability: product.availability,
       madeToOrderDays: product.madeToOrderDays,
       shortDescription: product.shortDescription,
-      photo: productPhotos(product.images)[0],
+      photo: photos(product.images)[0],
     },
   })) satisfies ListingProduct[];
 }

@@ -1,5 +1,4 @@
 import type { Media, Product } from '@/payload-types';
-import { MARKED_PHOTOS } from '@/lib/constants';
 import { offerPrice } from '@/lib/utils';
 
 // What the product page derives from a product it read.
@@ -19,25 +18,6 @@ export function photos(
 ): { url: string; alt: string }[] {
   return populated<Media>(images).flatMap((image) =>
     image.url ? [{ url: image.url, alt: image.alt }] : [],
-  );
-}
-
-// A product's photos as the storefront shows them: with the store's mark, by the endpoint in
-// src/lib/watermark.ts, which answers only a photo's current file name. A text block's photo takes
-// `photos` and no mark; a banner's reads its upload whole (hero.tsx); a shelf shows a product's cut-out,
-// with no mark, when it has one (`getShelfProducts`, product.actions.ts).
-export function productPhotos(
-  images: Product['images'],
-): { url: string; alt: string }[] {
-  return populated<Media>(images).flatMap(({ id, filename, url, alt }) =>
-    url && filename
-      ? [
-          {
-            url: `/api${MARKED_PHOTOS}/${id}/${encodeURIComponent(filename)}`,
-            alt,
-          },
-        ]
-      : [],
   );
 }
 
@@ -70,7 +50,8 @@ export const cardPrices = (product: Sale) => {
 };
 
 // schema.org Product for search results: the price a shopper sees and whether they can get it.
-// `url` is the page's absolute address; a photo's is a path, resolved against it.
+// `url` is the page's absolute address; a photo's is Blob's, or a path on the local disk, resolved
+// against it.
 export function productJsonLd(product: Product, url: URL) {
   const brand = brandName(product.brand);
   return {
@@ -79,9 +60,7 @@ export function productJsonLd(product: Product, url: URL) {
     name: product.name,
     description: product.shortDescription ?? undefined,
     url: url.href,
-    image: productPhotos(product.images).map(
-      (photo) => new URL(photo.url, url).href,
-    ),
+    image: photos(product.images).map((photo) => new URL(photo.url, url).href),
     brand: brand ? { '@type': 'Brand', name: brand } : undefined,
     offers: {
       '@type': 'Offer',

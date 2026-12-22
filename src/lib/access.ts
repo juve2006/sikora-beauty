@@ -49,7 +49,7 @@ export const staffOrBuyer: Access = ({ req: { user } }) =>
     ? { customer: { equals: user.id } }
     : false);
 // Photos: the storefront's Local API and a file's own address read them for anyone, REST and GraphQL
-// for staff only, so no reader of the API gets a product's clean original past the store's mark
+// for staff only, so no reader of the API gets a list of every photo, a draft's among them
 // (adr-20261114-media-api-staff-only). Not staff alone: Payload populates a product's photos with the
 // request's own access, and the storefront would get their ids.
 export const servedOrStaff: Access = ({ req, isReadingStaticFile }) =>

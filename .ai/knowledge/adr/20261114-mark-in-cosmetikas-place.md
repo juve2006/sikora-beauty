@@ -1,7 +1,7 @@
 ---
 id: adr-20261114-mark-in-cosmetikas-place
 type: adr
-status: accepted
+status: superseded
 date: 2026-11-14
 domains:
   - catalog
@@ -12,9 +12,13 @@ paths:
   - src/components/shared/product/no-photo.tsx
   - "src/app/*/(shop)/product/*/product-gallery.tsx"
 summary: "v2 of the photo mark: ours where cosmetika's stood, a patch over theirs on a plain backdrop only, and the photo's backdrop copied out to the card's 316 × 340 frame"
-reviewed_at: 2026-11-14
+reviewed_at: 2026-12-22
+supersedes: adr-20261113-product-photos-marked-when-shown
 ---
 # A product photo's mark stands where cosmetika's stood and covers it, and the photo's backdrop is carried out to the card's frame
+
+Superseded by adr-20261222-product-photos-without-a-mark (2026-12-22): no photo carries a mark, and one of
+another shape stands whole on white instead of being carried out to the frame.
 
 Refines adr-20261113-product-photos-marked-when-shown: the mark's place, a patch over cosmetika's
 mark and the frame, as `v2` of `MARKED_PHOTOS`.

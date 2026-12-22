@@ -36,7 +36,7 @@ const CartLine = ({ product, qty, onQuantity, onRemove }: Props) => {
             alt=""
             width={64}
             height={64}
-            className="size-16 rounded-md border bg-card object-contain"
+            className="size-16 rounded-md border bg-photo object-contain"
           />
         ) : (
           <span className="flex size-16 items-center justify-center rounded-md border bg-muted text-muted-foreground">

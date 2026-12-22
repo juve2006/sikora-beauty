@@ -13,7 +13,7 @@ paths:
   - src/components/admin/colours-preview.tsx
   - "src/app/*/(shop)/layout.tsx"
   - "src/app/*/globals.css"
-summary: The owner picks the storefront's main, background, shelf and highlight colours in «Кольори сайту»; palette() mixes every other token and the dark theme from them, a save is refused below WCAG AA, and the favicon, photo mark, admin and error red keep the store's colours; refines the rosynaskin look
+summary: The owner picks the storefront's main, background, shelf and highlight colours in «Кольори сайту»; palette() mixes every other token and the dark theme from them, a save is refused below WCAG AA, and the favicon, admin and error red keep the store's colours; refines the rosynaskin look
 reviewed_at: 2026-12-22
 ---
 # The owner changes the storefront's two brand colours in the admin; every other colour is mixed from them
@@ -70,8 +70,8 @@ Task `site-colours`.
   migration) and a stored value that is not a colour both give the store's own colours, never a broken
   page; the log says why (`Site colours:`). Every storefront page, `/canvas` included, is under that layout.
 - **A save reaches every page without a deploy**, by `revalidateStorefront`, as «Контакти» does.
-- **What keeps the olive**: the favicon (`icon.svg`, cannot read CSS), the photo mark
-  (`watermark.ts`, drawn into files), the admin's buttons (`custom.scss`). They are the store's brand,
+- **What keeps the olive**: the favicon (`icon.svg`, cannot read CSS) and the admin's buttons
+  (`custom.scss`). They are the store's brand,
   not the storefront's theme.
 
 ## Alternatives

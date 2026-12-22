@@ -32,13 +32,13 @@ const ProductPack = ({
       </>
     );
   return (
-    <div className="relative aspect-photo overflow-hidden rounded-t-xl bg-card">
+    <div className="relative aspect-photo overflow-hidden rounded-t-xl bg-photo">
       <Image
         src={card.photo.url}
         alt={alt}
         fill
         sizes={`${width}px`}
-        className="object-cover"
+        className="object-contain"
       />
     </div>
   );

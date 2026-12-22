@@ -1,15 +1,14 @@
 import sharp from 'sharp';
 
 // Every product photo as the client's example has it (task photo-background): the product on white,
-// no podium, set in the same place of a frame of the card's proportions, 316 : 340, so the mark the
-// storefront lays over it (src/lib/watermark.ts, 46.1% of the width, its middle at 90.75% of the
-// height) lands under the product at the same size on every photo. The cut-out is the developer's
-// script's (src/db/photo-white.ts); what is here reads pixels and nothing else.
+// no podium, set in the same place of a frame of the card's proportions, 316 : 340, so the cards of a
+// row look alike. The cut-out is the developer's script's (src/db/photo-white.ts); what is here reads
+// pixels and nothing else.
 
 export const FRAME = { width: 1580, height: 1700 };
 // The zone the product is fitted to: at most 62% of the width and 64% of the height, its foot at 81%
-// of the height, just above the mark, and never enlarged more than twice, so a small product stays
-// small rather than blurred.
+// of the height, where the photos made while the storefront laid its mark under them have it, and
+// never enlarged more than twice, so a small product stays small rather than blurred.
 const ZONE = { width: 0.62, height: 0.64, foot: 0.81, enlarge: 2 };
 
 // The two backdrops cosmetika.com.ua shot its products on, 1414 × 2000: on every photo of one kind the

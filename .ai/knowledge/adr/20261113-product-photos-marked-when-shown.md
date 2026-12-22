@@ -1,7 +1,7 @@
 ---
 id: adr-20261113-product-photos-marked-when-shown
 type: adr
-status: accepted
+status: superseded
 date: 2026-11-13
 domains:
   - catalog
@@ -15,6 +15,10 @@ summary: Product photos get the store's wordmark when shown, through GET /api/ph
 reviewed_at: 2026-12-22
 ---
 # A product photo carries the store's mark, made when the photo is shown; the original stays clean
+
+Superseded by adr-20261222-product-photos-without-a-mark (2026-12-22), through
+adr-20261114-mark-in-cosmetikas-place: no photo carries a mark, and the endpoint is gone. What follows is
+how it was.
 
 Refines adr-20261028-media-on-vercel-blob: its «No `sharp`» becomes `sharp` for the mark only, still
 with no `imageSizes`. Widens adr-20261029-site-password by one more GET past the gate.

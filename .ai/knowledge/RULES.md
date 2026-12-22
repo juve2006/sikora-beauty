@@ -99,12 +99,10 @@ Nothing below is built yet; "checked by" names the check each rule gets once cod
   (adr-20261029-admin-roles; checked by: Vitest on `src/lib/access.ts`)
 - Until the launch every request to the production domain passes the site password, but
   `POST /api/mono/webhook`, which its signature authenticates, `GET /api/mono/reconcile` and
-  `GET /api/np/track`, which `CRON_SECRET` does, and `GET /api/photo/v2/…`, a product's public photo
-  with the store's mark; a Production build without `SITE_PASSWORD` fails, as
+  `GET /api/np/track`, which `CRON_SECRET` does; a Production build without `SITE_PASSWORD` fails, as
   does one with `MONO_TOKEN` or `NOVA_POSHTA_SENDER_WAREHOUSE` and no `CRON_SECRET`.
   (adr-20261029-site-password, adr-20261106-card-payment-on-monobanks-page,
-  adr-20261109-card-reconciliation, adr-20261109-waybills-and-prepayment-only-start,
-  adr-20261113-product-photos-marked-when-shown; checked by:
+  adr-20261109-card-reconciliation, adr-20261109-waybills-and-prepayment-only-start; checked by:
   Vitest on `src/proxy.ts` and `src/lib/env.ts`)
 - A Production build with an address of the e2e tests' stubs — `MONO_API_URL`, `GOOGLE_STUB_URL`,
   `NOVA_POSHTA_API_URL` — fails: what answers there is believed when it says that a card paid or who is
@@ -187,8 +185,8 @@ Nothing below is built yet; "checked by" names the check each rule gets once cod
   `src/lib/access.ts`; Payload's default — any logged-in user may do anything — is never relied upon.
   A new collection goes into `src/collections/index.ts`. (adr-20261029-admin-roles; checked by:
   Vitest in `tests/access.test.ts`)
-- REST and GraphQL read `media` for staff only, so no reader of the API gets a product's clean
-  original past the store's mark. The Local API and a file's own address read it for anyone: Payload
+- REST and GraphQL read `media` for staff only, so no reader of the API gets a list of every photo,
+  a draft's among them. The Local API and a file's own address read it for anyone: Payload
   populates a product's photos with the request's own access. (adr-20261114-media-api-staff-only;
   checked by: Vitest in `tests/access.test.ts`)
 - A custom admin view (`admin.components.views`) is open to anyone: Payload sends a visitor

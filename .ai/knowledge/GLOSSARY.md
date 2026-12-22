@@ -95,14 +95,6 @@ discount ends. What one costs is `paidPrice` (adr-20261217-a-discount-is-a-secon
 Informal synonyms: знижка, акційна ціна.
 Use in: source code (`salePrice`, `paidPrice`), schema, documentation.
 
-## Photo Mark
-
-The store's wordmark the site lays over a product's photo when it shows it; the photo's file stays
-without it, and no other photo gets it.
-
-Informal synonyms: знак на фото, водяний знак, ватермарка, watermark.
-Use in: UI strings («Знак на фото»), documentation.
-
 ## Cut-out
 
 A product's photo without its background, kept beside that photo for a coloured shelf. A photo has one or

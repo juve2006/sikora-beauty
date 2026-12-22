@@ -8,8 +8,8 @@ domains:
 paths:
   - src/collections/media.ts
   - src/lib/access.ts
-summary: REST and GraphQL read media for staff only, so the API lists no clean original past the store's mark; the storefront's Local API and a file's own address still read it for anyone
-reviewed_at: 2026-11-14
+summary: REST and GraphQL read media for staff only, so the API gives nobody a list of the photos, a draft's among them; the storefront's Local API and a file's own address still read it for anyone
+reviewed_at: 2026-12-22
 ---
 # REST and GraphQL read photos for staff only; the storefront's Local API and a file's own address still read them for anyone
 
@@ -17,6 +17,11 @@ Refines adr-20261028-media-on-vercel-blob, whose `media` was readable by anyone 
 listed every photo, and closes the gap adr-20261113-product-photos-marked-when-shown left open. The
 «`media` is readable by anyone anyway» of adr-20261029-site-password now holds for a file's own
 address only.
+
+Since adr-20261222-product-photos-without-a-mark (2026-12-22) photos carry no mark, so the originals are
+what the storefront shows. The decision stands for another reason: the list would give anyone the photos of
+drafts, and nothing on the storefront needs it. Below, «the mark's endpoint» is gone; next/image still
+reads the local disk's files.
 
 ## Context
 

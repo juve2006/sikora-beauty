@@ -9,7 +9,7 @@ paths:
   - src/payload.config.ts
   - src/collections/media.ts
   - src/lib/upload-names.ts
-summary: Why the admin's crop runs on sharp in Payload's config, why every photo's file takes a random name, written by the server or uploaded in the browser (its marked address must change, and a taken name lost photos), and why photos lost the focal point
+summary: Why the admin's crop runs on sharp in Payload's config, why every photo's file takes a random name, written by the server or uploaded in the browser (its cached address must change, and a taken name lost photos), and why photos lost the focal point
 reviewed_at: 2026-12-22
 ---
 # The admin crops a photo with sharp, a photo's file always takes a new name, and photos have no focal point
@@ -19,6 +19,10 @@ the admin's crop, still with no `imageSizes`, and a photo uploaded through the A
 plain file name. Refines adr-20261113-product-photos-marked-when-shown: `sharp` is no longer for the
 mark only, and «the original in Blob is never rewritten» holds for the mark — the owner's crop
 rewrites it. Task `photo-crop`, the developer's approval of 2026-11-30.
+
+Since adr-20261222-product-photos-without-a-mark (2026-12-22) there is no marked photo: the address that
+must change with the file is the file's own, which Blob and next/image cache just as well, so every
+decision below stands, and the site itself needs `sharp` for the admin's crop alone.
 
 ## Context
 
