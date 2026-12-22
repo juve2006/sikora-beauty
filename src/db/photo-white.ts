@@ -34,7 +34,6 @@ import {
   whitePhoto,
   type Backdrop,
 } from '@/lib/photo-white';
-import { watermark } from '@/lib/watermark';
 import { photoWhiteRestoreRow, photoWhiteRow } from '@/lib/validators';
 import config from '@/payload.config';
 import type { Media } from '@/payload-types';
@@ -442,9 +441,9 @@ async function sheets(
   const picture = async (id: number, file?: string) => {
     const item = byId.get(id);
     const source = file ?? (item ? await original(item, originals) : null);
-    // With the store's mark, as the card shows it.
     return source
-      ? sharp(await watermark(readFileSync(source)))
+      ? sharp(source)
+          .autoOrient()
           .resize(thumb.width, thumb.height, {
             fit: 'contain',
             background: '#ffffff',

@@ -72,10 +72,9 @@ describe('product JSON-LD', () => {
     const ld = productJsonLd(product, url);
     expect(ld.url).toBe('https://sikora.example/en/product/syrovatka');
     expect(ld.brand).toEqual({ '@type': 'Brand', name: 'Dr.Spiller' });
-    // With the store's mark, as the page shows them (src/lib/watermark.ts).
     expect(ld.image).toEqual([
-      'https://sikora.example/api/photo/v2/2/a.jpg',
-      'https://sikora.example/api/photo/v2/4/b.jpg',
+      'https://store.public.blob.vercel-storage.com/a.jpg',
+      'https://sikora.example/api/media/file/b.jpg',
     ]);
     expect(ld.offers).toEqual({
       '@type': 'Offer',

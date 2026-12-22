@@ -114,7 +114,9 @@ are never set on Vercel: a Production build with one of them fails.
 14. **Products from cosmetika.com.ua** (after the seed: it needs the brands). As the owner,
     `/admin` → Інструменти → Імпорт → «Перевірити» → «Імпортувати нові». The page sends a few
     products at a time and must stay open; the photos go to Blob. Interrupted, «Перевірити» shows
-    what is left; run again, it creates none.
+    what is left; run again, it creates none. The photos carry cosmetika's own mark, which the storefront
+    shows as it is: before an imported product is published, the developer remakes them with
+    `npm run photo-white` (`src/db/photo-white.ts`), or the product gets other photos.
 15. **Errors in Sentry.** sentry.io, free plan: Create Project → Next.js, named `sikora-beauty`, in the
     organization `sikora-bw` (`next.config.ts` names both). Skip the onboarding's
     `npx @sentry/agent-plugin`: it only installs a plugin into a coding assistant. Project Settings →

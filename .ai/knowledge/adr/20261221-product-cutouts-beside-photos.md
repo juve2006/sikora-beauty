@@ -73,7 +73,7 @@ the developer's approval of 2026-12-21.
 - A white pack whose edge is exactly the paper's white can come out uneven; only the sheet shows it, so
   nothing goes to Production before the developer has looked.
 - A cut-out whose photo is cropped, replaced or deleted stays in Media, out of the list, until `undo`.
-- A cut-out has no store mark, and `productPhotos()` does not give it out. Since task `product-shelf`
+- `photos()` does not give a cut-out out. Since task `product-shelf`
   (2026-12-22) `getShelfProducts` (`src/lib/actions/product.actions.ts`) does, for the products standing on a
   shelf, in the showcase or in a skin type's routine (task `skin-type-block`) and for no other list; a pack's size there follows the cut-out's own width and
   height, so an owner's own file is cropped tight to the product (the field's hint says so).

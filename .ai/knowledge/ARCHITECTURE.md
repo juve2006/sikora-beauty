@@ -18,9 +18,9 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
 - **Storefront** — `src/app/[locale]/` is its own root layout, beside `(payload)` and not
   above it: Payload's admin breaks under a `[locale]` segment (payload#10675). `src/proxy.ts`
   first asks for the site password until the launch (adr-20261029-site-password) — of every request
-  but monobank's webhook (adr-20261106-card-payment-on-monobanks-page), the cron that reconciles
-  its invoices (adr-20261109-card-reconciliation) and a product's marked photo
-  (adr-20261113-product-photos-marked-when-shown) — then
+  but monobank's webhook (adr-20261106-card-payment-on-monobanks-page) and the crons that reconcile
+  its invoices (adr-20261109-card-reconciliation) and track parcels
+  (adr-20261109-waybills-and-prepayment-only-start) — then
   (next-intl) routes `uk` at `/` and `en` at `/en` and skips `/admin`, `/api`, `_next` and
   files. It never picks a language from the browser or a cookie: with detection on, `/`
   redirected an English browser to `/en` and the switcher could not get back; `src/i18n/request.ts` takes the locale from `next/root-params`; strings in
@@ -56,8 +56,7 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
     named by the words it shows, «ROSYNA SKIN», so a voice command finds it. A new artwork is traced
     again, not set in a font; the header's is at most 128 px wide on a phone, or the header breaks
     into two lines at 360 px (task `rosyna-skin-name`). Its paths are `src/lib/wordmark.ts`, which
-    the mark on product photos draws too: a newly traced artwork changes that mark, so
-    `MARKED_PHOTOS` moves to its next version with it.
+    an order's printed documents draw too.
   - The header: every page under `(shop)/` gets it from `(shop)/layout.tsx`. On top, `TopBar`, olive in
     both themes (`.top-bar` in `globals.css`): free delivery from `FREE_DELIVERY_FROM`, «Акції» (the
     admin's page `promotions`) and, from `sm`, the language and the theme; under it the logo, the menu
@@ -239,15 +238,11 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
     upload once (WebP q80); a file the server writes takes Blob's random suffix
     and one the browser uploads a random tail (`src/lib/upload-names.ts`), which it keeps when the
     server re-encodes or crops it in the same save, so a cropped or replaced
-    photo gets a new name and a new marked address; photos have no focal point
-    (adr-20261130-photo-crop-with-sharp). A product's photos reach the storefront only through
-    `productPhotos()` (`src/lib/product-page.ts`) — but for the cut-outs on a shelf, which `getShelfProducts`
-    gives from their own address, with no mark — as `/api/photo/v2/<id>/<filename>`: a root endpoint
-    of Payload (`src/lib/watermark.ts`), past the site password and admitted by
-    `images.localPatterns`, fetches the original from its `url` and answers it with the store's mark
-    where cosmetika's stood, covering it on a plain backdrop, and the backdrop carried out to the
-    card's frame of 316 × 340, cached for a year (adr-20261114-mark-in-cosmetikas-place). A banner's photo (its upload, through `getImageProps`) and a text block's (`photos()`) carry no mark; the admin and
-    the Merchant Center feed read the clean `url` (adr-20261113-product-photos-marked-when-shown).
+    photo gets a new name and a new address; photos have no focal point
+    (adr-20261130-photo-crop-with-sharp). The storefront shows a photo from that `url` as it is: a
+    product's and a text block's by `photos()` (`src/lib/product-page.ts`), a cut-out on a shelf by
+    `getShelfProducts`, a banner's by its upload, through `getImageProps`. A product's stands whole in the
+    card's frame of 316 × 340, on white (adr-20261222-product-photos-without-a-mark).
     REST and GraphQL read `media` for staff only; the Local API and a file's own address read it for
     anyone, so the storefront still populates a product's photos (adr-20261114-media-api-staff-only).
   - A change the storefront can see calls `revalidatePath('/', 'layout')`; a draft save does not,

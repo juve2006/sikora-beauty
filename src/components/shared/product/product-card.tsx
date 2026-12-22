@@ -12,8 +12,8 @@ import type { CardProduct } from '@/types';
 // page's largest paint, which a lazy image would delay. The heart and the cart's button sit beside
 // the link, not in it: a button inside a link is neither. The card fills its grid cell and its price
 // stands at the foot of the text, so the prices and the buttons of a row each keep one line, however
-// many lines a name or a description takes. The photo's frame is the mockup's card, which the marked
-// photo already has (src/lib/watermark.ts).
+// many lines a name or a description takes. The photo's frame is the mockup's card; one of another
+// shape stands in it whole.
 const ProductCard = ({
   product,
   eager = false,
@@ -29,14 +29,14 @@ const ProductCard = ({
         className="group flex flex-1 flex-col gap-4 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         {product.photo ? (
-          <div className="relative aspect-photo overflow-hidden rounded-xl bg-card">
+          <div className="relative aspect-photo overflow-hidden rounded-xl bg-photo">
             <Image
               src={product.photo.url}
               alt={product.photo.alt}
               fill
               loading={eager ? 'eager' : 'lazy'}
               sizes="(min-width: 1024px) 340px, 50vw"
-              className="object-cover"
+              className="object-contain"
             />
           </div>
         ) : (

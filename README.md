@@ -31,24 +31,23 @@ way to the storefront, shows every field a product must have, and a product says
 live; words of a medical claim are flagged as they are typed. Every admin user is an owner («Власник»: users, prices, availability,
 deleting) or a cosmetologist («Косметолог»: fills in and publishes the catalog). The owner's
 «Інструменти → Імпорт» page brings Dr. Spiller, Instytutum and Braderm from cosmetika.com.ua as
-drafts with photos, texts and prices, and changes prices in bulk through a CSV. The developer's
+drafts with photos, texts and prices — the photos under cosmetika's own mark, to be remade by
+`npm run photo-white` before such a product is published — and changes prices in bulk through a CSV. The developer's
 `npm run brand-texts` takes the texts of existing products from each brand's own site, and
 Dr.Spiller's photos from the brand's own (totispharma) — published at once on a product already on
 the storefront, a draft on the rest; `npm run brand-products` brings the products of Me line, Glymed+,
 Innoaesthetics, Dermafirm, Lipss and Mediceuticals the store did not have, as drafts with the site's
 photo, texts and regular price (`src/db/brand-texts.ts` and `src/db/brand-products.ts` say how);
 `npm run photo-white` remakes every product photo as the client asked — the product on white, no
-podium, in the same place of the card, under the mark — from a before/after sheet the developer looks
+podium, in the same place of the card — from a before/after sheet the developer looks
 through first, and puts a product's old gallery back by `restore` (`src/db/photo-white.ts` says how;
 its model, about 600 MB, is installed beside it in `.ai/runtime/photo-white/`, not with the project,
 and can go when the catalog is done, but for `restore.csv`);
 `npm run photo-cutouts` puts beside each product photo the same product with no background, for the
 shelves and the showcase, from sheets the developer looks through first
 (`src/db/photo-cutouts.ts` says how); a product without one stands there on a white tile. A published
-product has its page at `/product/<slug>` (`/en/product/<slug>`): photos with the store's mark,
-added when a photo is shown where cosmetika.com.ua's mark stood, which it covers, the photo's
-backdrop carried out to the card's frame (the file in Blob stays without the mark; a photo's admin page shows
-it with or without the mark by «Знак на фото», and its edit window crops it), price, availability,
+product has its page at `/product/<slug>` (`/en/product/<slug>`): photos as
+their files are, whole on white (a photo's edit window in the admin crops it), price, availability,
 its texts, delivery and payment, related products and «Додати в кошик»; every product card — the
 brand, the name, the short description, the volume and the price — has «У кошик» too; a product the owner gave
 a discount («Ціна зі знижкою») sells at it, its regular price crossed out beside it; delivery is free from
@@ -181,7 +180,7 @@ storefront's colours, fonts (Onest, and Playfair Display for headings) and radii
 brand colours — the olive, the cream, the shelf's lavender and the highlight's pink — at
 «Сторінки → Кольори сайту»: `src/lib/palette.ts` mixes
 the other colours and the dark theme from them, refuses a choice whose text would be hard to read,
-and the store's pages take it without a deploy; the favicon, the photo mark, the admin and the
+and the store's pages take it without a deploy; the favicon, the admin and the
 error red keep the store's colours. The storefront's components
 are shadcn/ui in `src/components/ui/` (`npx shadcn add <component>`), composed in
 `src/components/shared/`, each shown on `/canvas`.

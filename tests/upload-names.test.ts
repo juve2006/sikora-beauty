@@ -68,7 +68,7 @@ describe('a photo uploaded in the admin under a name another photo has', () => {
     expect(clientToken).toMatch(/^vercel_blob_client_test_/);
   });
 
-  // The marked photo's address holds the name and is cached for a year.
+  // The photo's address holds the name and is cached.
   it('gets another name each time', async () => {
     const [a, b] = [await issue('serum.jpg'), await issue('serum.jpg')];
     expect(a.filename).not.toBe(b.filename);

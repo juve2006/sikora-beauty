@@ -80,8 +80,9 @@ MUST NOT: use a raw colour, font or radius value; import from @payloadcms/ui; re
   home mockup has at 1440, and a banner, a shelf, the showcase and the skin type block leave that padding by the same negative margins (task
   `home-ui-fixes`).
 - A product photo's frame is `aspect-photo` (`--aspect-photo`, the mockup's card, 316 × 340): the
-  card's, the gallery's and `NoPhoto`'s. The marked photos are made to it, so they fill it with
-  `object-cover` (adr-20261114-mark-in-cosmetikas-place).
+  card's, the gallery's and `NoPhoto`'s. A photo stands in it whole, `object-contain` on `bg-photo`, the
+  white the store's photos are on, the same in both themes and the one colour token `palette()` does not mix
+  (adr-20261222-product-photos-without-a-mark).
 - A component more than one page uses lives in `src/components/shared/<area>/`; one only one page
   uses, in that page's route folder (`/canvas` does not count). Either is a kebab-case file holding
   one component, `const Name = (…) => {…};` and `export default Name;`
@@ -92,12 +93,10 @@ MUST NOT: use a raw colour, font or radius value; import from @payloadcms/ui; re
   uses are deleted from it, not kept for later. A radius step it uses that the theme does not
   define (`rounded-4xl` in `Badge`) falls back to Tailwind's fixed default without an error, so the
   step is added to `@theme inline` in `globals.css` as shadcn's multiple of `--radius`.
-- Raw colours live in five places. `src/app/[locale]/icon.svg`: a favicon cannot read CSS
+- Raw colours live in four places. `src/app/[locale]/icon.svg`: a favicon cannot read CSS
   variables, so it repeats the light theme's `--primary` and `--primary-foreground` of `globals.css`,
   and changes with them — not with the owner's «Кольори сайту», which leave it olive. The Ukrainian flag in `PhoneField` and Google's mark in `OtherWays`: their colours are
-  theirs, not the theme's, and stay the same in both themes. The mark on product photos
-  (`src/lib/watermark.ts`): it is drawn into an image file, so it repeats the client's olive
-  `#596653`, and a change to it is a new `MARKED_PHOTOS` version. Outside the storefront,
+  theirs, not the theme's, and stay the same in both themes. Outside the storefront,
   `src/app/(payload)/custom.scss` repeats `--primary` and `--primary-foreground` of both themes, as
   the admin never gets the tokens, and changes with them too. `src/lib/palette.ts` holds the store's
   four colours (`STORE_COLOURS`) and the error red, from which it mixes every colour token when the

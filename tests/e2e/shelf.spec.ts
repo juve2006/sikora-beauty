@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import sharp from 'sharp';
 
 // A products block as a shelf and as the showcase: on a page the owner makes, and in every colour on
@@ -6,6 +6,19 @@ import sharp from 'sharp';
 // made: the other tests count the catalog.
 
 const owner = { email: 'owner@example.com', password: 'e2e-owner-password' };
+
+// A product's photo as its file is, 120 × 270, whole in a frame of another shape: nothing drawn on it,
+// carried out or cut off.
+const standsWhole = async (photo: Locator) => {
+  await photo.scrollIntoViewIfNeeded();
+  await expect(photo).toHaveAttribute('src', /api%2Fmedia%2Ffile/);
+  const shape = () =>
+    photo.evaluate((img: HTMLImageElement) =>
+      (img.naturalWidth / img.naturalHeight).toFixed(1),
+    );
+  await expect.poll(shape).toBe('0.4');
+  await expect(photo).toHaveCSS('object-fit', 'contain');
+};
 
 test('a page shows a shelf and a showcase of what is in stock', async ({
   page,
@@ -119,7 +132,7 @@ test('a page shows a shelf and a showcase of what is in stock', async ({
     await expect(row.getByRole('link', { name: jar.name })).toBeVisible();
     await expect(page.getByText(gone.name)).toHaveCount(0);
     await expect(page.getByText(`Порожня ${id}`)).toHaveCount(0);
-    // The bottle stands without its background, the jar on its marked photo. The name is printed
+    // The bottle stands without its background, the jar on its photo. The name is printed
     // under it, so a reader is not told it by the photo too.
     const photo = (name: string) =>
       row.getByRole('link', { name }).locator('img[alt=""]');
@@ -128,7 +141,7 @@ test('a page shows a shelf and a showcase of what is in stock', async ({
     await expect
       .poll(() => cut.evaluate((img: HTMLImageElement) => img.naturalWidth))
       .toBeGreaterThan(0);
-    await expect(photo(jar.name)).toHaveAttribute('src', /api%2Fphoto/);
+    await standsWhole(photo(jar.name));
 
     await row
       .getByRole('button', { name: `У кошик: ${bottle.name}`, exact: true })
@@ -158,6 +171,23 @@ test('a page shows a shelf and a showcase of what is in stock', async ({
     await row.getByRole('link', { name: /^Дивитися всі\s*: Полиця/ }).click();
     await expect(page).toHaveURL(/\/catalog\/face-creams$/);
     await expect(page.getByText(gone.name)).toBeVisible();
+    const card = page.locator(`main a[href="/product/${jar.slug}"]`);
+    await standsWhole(card.locator('img'));
+    await card.click();
+    await expect(page).toHaveURL(new RegExp(`/product/${jar.slug}$`));
+    await standsWhole(page.locator('main img').first());
+    await page.goto('/cart');
+    await standsWhole(page.locator('main li img'));
+    await page.getByRole('button', { name: 'Пошук', exact: true }).click();
+    const search = page.getByRole('dialog');
+    await search.getByLabel('Що шукаєте').fill(jar.name);
+    await standsWhole(
+      search.getByRole('link', { name: jar.name }).locator('img'),
+    );
+
+    // The photo's own page in the admin.
+    await page.goto(`/admin/collections/media/${photos[1]}`);
+    await expect(page.getByLabel(/^Що на фото/)).toHaveValue('jar');
   } finally {
     for (const path of made) await api.delete(path);
   }

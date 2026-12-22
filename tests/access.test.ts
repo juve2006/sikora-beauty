@@ -245,8 +245,8 @@ describe('catalog', () => {
     expect(run(Posts.access!.read, cosmetologist)).toBe(true);
   });
 
-  // No reader of the API lists the clean originals (task `media-api-staff-only`); the storefront
-  // still populates a product's photos, and a file still answers at its own address.
+  // No reader of the API lists the photos, a draft's among them (task `media-api-staff-only`); the
+  // storefront still populates a product's photos, and a file still answers at its own address.
   it('REST and GraphQL read photos for staff, the storefront and a file for anyone', () => {
     const read = (
       user: object | null,

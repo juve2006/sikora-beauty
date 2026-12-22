@@ -6,7 +6,6 @@ import { default as default_423b6a5a41ed4c8f43afbcc9bf12cc95 } from '../../../co
 import { default as default_20d2034a2308e511cf62a0aa83edd633 } from '../../../components/admin/publish-count'
 import { default as default_c9e5d588a081abb261de3547df39426a } from '../../../components/admin/products-hint'
 import { default as default_285abe9153d841c516744733ba77fe5e } from '../../../components/admin/published-at'
-import { default as default_72e16b80f7edb802a4f880955a4f99b9 } from '../../../components/admin/mark-preview'
 import { default as default_0f709eb84220c0245d282e5613e58837 } from '../../../components/admin/order-documents'
 import { default as default_9b469c298cea3fdb40111edac4f6bf3d } from '../../../components/admin/waybill-field'
 import { default as default_59d2d84ccf5df87c7f20192ca7eb055f } from '../../../components/admin/colour-field'
@@ -29,7 +28,6 @@ export const importMap = {
   "/components/admin/publish-count#default": default_20d2034a2308e511cf62a0aa83edd633,
   "/components/admin/products-hint#default": default_c9e5d588a081abb261de3547df39426a,
   "/components/admin/published-at#default": default_285abe9153d841c516744733ba77fe5e,
-  "/components/admin/mark-preview#default": default_72e16b80f7edb802a4f880955a4f99b9,
   "/components/admin/order-documents#default": default_0f709eb84220c0245d282e5613e58837,
   "/components/admin/waybill-field#default": default_9b469c298cea3fdb40111edac4f6bf3d,
   "/components/admin/colour-field#default": default_59d2d84ccf5df87c7f20192ca7eb055f,

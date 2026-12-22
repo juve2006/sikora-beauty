@@ -10,7 +10,7 @@ paths:
   - src/lib/photo-white.ts
   - src/db/photo-files.ts
 summary: Why every product photo is remade on white without the podium by a developer script (model plus the podium's backdrop), published on live products after a before/after sheet, and why its runtime is not a project dependency
-reviewed_at: 2026-12-21
+reviewed_at: 2026-12-22
 ---
 # Every product photo is remade on white, without the podium, by a developer's script that cuts the product out with a model and the podium's backdrop
 
@@ -21,6 +21,8 @@ Dr.Spiller photos by an image model, is taken (the developer's answer at this ta
 photos back where there were three). Refines adr-20261113-product-photos-marked-when-shown: a product's
 photo is replaced by a new file; the old one stays in Media and the product's versions. Replaces the
 design of 2026-11-30 for the task (a button in the owner's browser) for the photos the store has.
+Since adr-20261222-product-photos-without-a-mark (2026-12-22) the storefront lays no mark: the sheets show
+photos without one, and the product's place in the frame stays, so that new photos match the old.
 Task `photo-background`, the client's requirement of 2026-12-11 («Всі фото товарів однакові з
 логотипом без підставки») and the developer's approvals of 2026-12-12.
 

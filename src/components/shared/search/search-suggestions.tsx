@@ -49,7 +49,7 @@ const SearchSuggestions = ({ status, query, products, onPick }: Props) => {
                       alt=""
                       width={48}
                       height={48}
-                      className="size-12 shrink-0 rounded-md border bg-card object-contain"
+                      className="size-12 shrink-0 rounded-md border bg-photo object-contain"
                     />
                   ) : (
                     <span className="flex size-12 shrink-0 items-center justify-center rounded-md border bg-muted text-muted-foreground">

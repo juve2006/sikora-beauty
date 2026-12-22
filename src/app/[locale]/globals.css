@@ -76,9 +76,10 @@
 
 @theme inline {
   --container-page: 90rem;
-  /* A product photo's frame, the mockup's card (316 × 340): src/lib/watermark.ts carries each photo's
-     backdrop out to it. */
+  /* A product photo's frame, the mockup's card (316 × 340), and the paper behind it: the photos are on
+     white, so one of another shape stands whole on it with no edge, by day and at night. */
   --aspect-photo: 316 / 340;
+  --color-photo: #fff;
   --font-sans: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-playfair), ui-serif, Georgia, serif;
   --color-background: var(--background);
