@@ -252,7 +252,7 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
     anyone, so the storefront still populates a product's photos (adr-20261114-media-api-staff-only).
   - A change the storefront can see calls `revalidatePath('/', 'layout')`; a draft save does not,
     and scripts pass `context.disableRevalidate` (outside a Next request it throws).
-  - `npm run seed:catalog` creates the missing zones, categories, vocabularies and brands by slug,
+  - `npm run seed:catalog` creates the missing zones, categories, vocabularies, brands and pages by slug,
     and the care finder's draft, off, while it has neither questions nor steps; it never overwrites
     what the cosmetologist changed.
   - The developer's scripts in `src/db/` (`payload run`, on the developer's machine, never on the

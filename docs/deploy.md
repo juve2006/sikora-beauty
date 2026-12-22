@@ -167,13 +167,14 @@ are never set on Vercel: a Production build with one of them fails.
     «Бренди». In «Каталог → Бренди» an editor gives each brand its logo from the brand's own site — a
     mark in the brand's colours on a transparent background, SVG or PNG; the store shows it as it is,
     white in the dark theme (a logo with a background of its own would be a white block there). In «Сторінки → Головна» the block «Бренди» is added where the strip belongs (the seed puts
-    it after the zones' tiles), titled «Бренди» and «Brands» in English. Until then `/brands` and a
+    it after the last shelf), titled «Бренди» and «Brands» in English. Until then `/brands` and a
     brand's page show the names, and the home has no strip.
 23. **The strip and the banner.** The deploy's migration adds the banner's «Підзаголовок». Then, by
     hand, in Ukrainian and in English: in «Сторінки» a page «Акції» («Promotions»), slug `promotions`,
     with a block «Текст» — the strip's «Акції» links it, and is 404 until it exists; in «Сторінки →
-    Головна» the «Головний банер» takes its title, subtitle, text and button from `src/db/seed-data.ts`
-    and a photo across its width, the text standing on the photo's left; another «Головний банер»,
+    Головна» the «Головний банер» takes a title, a subtitle, a text, a button
+    and a photo across its width, the text standing on the photo's left, or a finished picture alone (the
+    seed's home has none: its place there is second, after «Тип шкіри»); another «Головний банер»,
     anywhere on the page, makes the two a slider. «Сторінки → Оплата та доставка» says delivery is free from 3500 грн
     (the seed's text), and the seller makes such an order's waybill with the sender paying — the
     admin's button does that itself since task `waybill-free-delivery` (step 18).
@@ -202,6 +203,10 @@ are never set on Vercel: a Production build with one of them fails.
     the steps of «Каталог → Підбір догляду», with the finder on or off. To take the change back: the
     code is reverted, then the migration's `down` runs, from the commit before the revert. It drops
     those tables, and with them only the blocks' titles and texts.
+28. **The new home page.** A database seeded from now on has it as its home. A store that has a home
+    already keeps it: the seed changes no page that exists. There the new one is a page of its own,
+    `/new-home`, with the blocks and texts of `src/db/seed-data.ts` and the store's banner second; no
+    menu links it. It takes the home's place with the new look (task `new-look`).
 
 ## Check it
 
