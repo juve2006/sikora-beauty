@@ -1,9 +1,10 @@
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 
 import sharp from 'sharp';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi, type Mock } from 'vitest';
 import { z } from 'zod';
 
 import { dropStaleCutout, Media as MediaCollection } from '@/collections/media';
@@ -16,6 +17,12 @@ import {
 } from '@/db/photo-files';
 import { cutout, productMask, silhouette } from '@/lib/photo-cutout';
 import type { Media } from '@/payload-types';
+
+// The wait for the storage: it ends only where a test says so.
+vi.mock('node:timers/promises', () => {
+  const wait = vi.fn(() => new Promise(() => {}));
+  return { setTimeout: wait, default: { setTimeout: wait } };
+});
 
 const W = 200;
 const H = 240;
@@ -258,6 +265,169 @@ describe('a photo and its cut-out', () => {
         { id: 2, cutout: { id: 10 } },
       ]),
     ).toEqual({ and: [scripts, { id: { not_in: [9, 10] } }] });
+  });
+});
+
+describe('a photo that came with no background', () => {
+  // 300 × 340, a pack of 80 × 160 somewhere in it, with nothing in its upper right corner.
+  const part = (width: number, height: number, top: number) => ({
+    input: { create: { width, height, channels: 4, background: '#5a1e50' } },
+    left: 60,
+    top,
+  });
+  const canvas = (background: object) =>
+    sharp({ create: { width: 300, height: 340, channels: 4, background } })
+      .composite([part(40, 160, 40), part(80, 80, 120)] as never)
+      .png()
+      .toBuffer();
+  const clear = () => canvas({ r: 0, g: 0, b: 0, alpha: 0 });
+  // As Payload reads a file from a form: `tempFilePath` is there, and empty.
+  const png = (data: Buffer, name = 'serum.png') => ({
+    data,
+    name,
+    tempFilePath: '',
+    mimetype: 'image/png',
+  });
+  type Sent = { file: { data: Buffer; name: string }; context: object };
+
+  // Every hook of the photo's save, in its order.
+  const save = async (
+    file: object | undefined,
+    data: object = { alt: 'Serum' },
+    originalDoc?: object,
+    create: Mock<(sent: Sent) => Promise<{ id: number }>> = vi.fn(async () => ({
+      id: 31,
+    })),
+  ) => {
+    const logger = { error: vi.fn() };
+    const req = { file, locale: 'en', payload: { create, logger } };
+    let saved = data as { cutout?: unknown };
+    for (const hook of MediaCollection.hooks!.beforeChange!)
+      saved = await hook({ data: saved, originalDoc, req } as never);
+    return { saved, logger, sent: create.mock.calls.map(([sent]) => sent) };
+  };
+
+  it('is its own cut-out, cropped to the product', async () => {
+    const { saved, sent } = await save(png(await clear()));
+    expect(saved).toEqual({ alt: 'Serum', cutout: 31 });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ locale: 'en', data: { alt: 'Serum' } });
+    // Given the save's own `req`, Payload would put the cut-out's file into it.
+    expect(sent[0]).not.toHaveProperty('req');
+    const { data, info } = await sharp(sent[0].file.data)
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    expect([info.width, info.height, info.channels]).toEqual([80, 160, 4]);
+    expect([data[3], data[79 * 4 + 3]]).toEqual([255, 0]);
+  });
+
+  // Half-clear plastic is the product; a shadow would lift the pack off the shelf.
+  it('keeps a clear cap and leaves a faint shadow', async () => {
+    const layer = (height: number, alpha: number, top: number) => ({
+      input: {
+        create: {
+          width: 80,
+          height,
+          channels: 4,
+          background: { r: 90, g: 30, b: 80, alpha },
+        },
+      },
+      left: 60,
+      top,
+    });
+    const photo = await sharp({
+      create: {
+        width: 300,
+        height: 340,
+        channels: 4,
+        background: { r: 0, g: 0, b: 0, alpha: 0 },
+      },
+    })
+      .composite([
+        layer(50, 0.4, 40),
+        layer(150, 1, 90),
+        layer(30, 0.15, 240),
+      ] as never)
+      .png()
+      .toBuffer();
+    const { sent } = await save(png(photo));
+    const { width, height } = await sharp(sent[0].file.data).metadata();
+    expect([width, height]).toEqual([80, 200]);
+  });
+
+  // Payload keeps what the browser sent to Blob on the disk, and leaves `data` empty.
+  it('is read from the disk after an upload in the browser', async () => {
+    const tempFilePath = path.join(
+      mkdtempSync(path.join(tmpdir(), 'clear-')),
+      'photo',
+    );
+    writeFileSync(tempFilePath, await clear());
+    const { saved } = await save({ ...png(Buffer.alloc(0)), tempFilePath });
+    expect(saved.cutout).toBe(31);
+  });
+
+  it('gets a new cut-out when it is cropped or replaced', async () => {
+    const before = { alt: 'Serum', cutout: 7 };
+    const { saved, sent } = await save(
+      png(await clear()),
+      { cutout: 7 },
+      before,
+    );
+    expect(saved.cutout).toBe(31);
+    expect(sent[0]).toMatchObject({ data: { alt: 'Serum' } });
+  });
+
+  it('is not one with a ground, or with the round corners of a screenshot', async () => {
+    const corners = Buffer.from(
+      '<svg width="300" height="340"><rect width="300" height="340" rx="8" fill="#fff"/></svg>',
+    );
+    for (const photo of [
+      await canvas({ r: 255, g: 255, b: 255, alpha: 1 }),
+      await sharp(corners).png().toBuffer(),
+      await sharp(await clear())
+        .flatten({ background: '#fff' })
+        .jpeg()
+        .toBuffer(),
+    ]) {
+      const { saved, sent } = await save(png(photo));
+      expect(saved).not.toHaveProperty('cutout');
+      expect(sent).toEqual([]);
+    }
+  });
+
+  it("leaves alone the owner's own cut-out, a logo in SVG and a save with no file", async () => {
+    const file = png(await clear());
+    const own = await save(file, { cutout: 8 }, { cutout: 7 });
+    expect(own.saved.cutout).toBe(8);
+    const logo = await save({ ...file, mimetype: 'image/svg+xml' });
+    const text = await save(undefined, { alt: 'Serum' }, { cutout: null });
+    expect([own.sent, logo.sent, text.sent]).toEqual([[], [], []]);
+  });
+
+  // Payload cuts a name at 255 bytes, and the tail tells the cut-out from a photo.
+  it('makes no cut-out of a cut-out, however long the name, and `undo` passes it over', async () => {
+    const data = await clear();
+    const { sent } = await save(png(data, `${'сироватка-'.repeat(40)}.png`));
+    const { name } = sent[0].file;
+    expect(Buffer.byteLength(name)).toBeLessThan(255);
+    expect(name).toMatch(/-cutout-auto\.webp$/);
+    expect(cutoutSlug({ filename: name })).toBeUndefined();
+    expect((await save(png(data, name))).sent).toEqual([]);
+  });
+
+  it('is saved all the same when the cut-out fails or the storage is silent', async () => {
+    const file = png(await clear());
+    const failed = vi.fn(async () => Promise.reject(new Error('Blob is down')));
+    const silent = vi.fn(() => new Promise<never>(() => {}));
+    const broken = await save(png(Buffer.from('no picture')));
+    const refused = await save(file, undefined, undefined, failed);
+    vi.mocked(setTimeout).mockResolvedValueOnce(null);
+    const late = await save(file, undefined, undefined, silent);
+    for (const { saved, logger } of [broken, refused, late]) {
+      expect(saved).toEqual({ alt: 'Serum' });
+      expect(logger.error).toHaveBeenCalledOnce();
+    }
+    expect(vi.mocked(setTimeout).mock.lastCall?.[0]).toBe(20_000);
   });
 });
 

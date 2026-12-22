@@ -51,13 +51,15 @@ developer's approval of 2026-12-22.
 - **The flood, tuned further**: nothing tells a white pack from white paper by colour.
 - **The model of `photo-white`** (BiRefNet_lite): about 565 MB to fetch, slower, and it lost white parts
   of packs on white.
-- **Cutting on the server at upload**: Vision is not there, and nobody would look before it shows.
+- **Cutting on the server at upload**: Vision is not there, and nobody would look before it shows. A photo
+  that already has no background needs neither, and the server crops it itself
+  (adr-20261221-product-cutouts-beside-photos).
 - **Lists of photos for each correction**, as the drafts had: a photo added later is on no list.
 
 ## Consequences
 
-- Only a developer with a Mac can make cut-outs; from another machine the owner may still upload a file
-  of their own into «Фото без фону».
+- Only a developer with a Mac can cut a product out of its background; from another machine the owner may
+  still upload a photo with none, or a file of their own into «Фото без фону».
 - Apple may change the detector with macOS, so a new run may differ from the cut-outs there are. Those
   stay: `list` passes over a photo that has one.
 - Holes in a mirror lid are the developer's to see on the sheet and to mark with a `threshold`.

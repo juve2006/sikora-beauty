@@ -372,7 +372,7 @@ async function undo() {
   for (const file of docs) {
     const { id, filename } = file;
     const slug = cutoutSlug(file);
-    if (!slug) console.log(`${filename}: лишаю, це вже не файл скрипта`);
+    if (!slug) console.log(`${filename}: лишаю, це не файл скрипта`);
     if (!slug || !asked(slug)) continue;
     try {
       await payload.delete({

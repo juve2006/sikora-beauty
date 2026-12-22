@@ -21,8 +21,9 @@ mark only, and «the original in Blob is never rewritten» holds for the mark �
 rewrites it. Task `photo-crop`, the developer's approval of 2026-11-30.
 
 Since adr-20261222-product-photos-without-a-mark (2026-12-22) there is no marked photo: the address that
-must change with the file is the file's own, which Blob and next/image cache just as well, so every
-decision below stands, and the site itself needs `sharp` for the admin's crop alone.
+must change with the file is the file's own, which Blob and next/image cache just as well, so
+every decision below stands, and the site itself needs `sharp` for the admin's crop and for cropping a
+photo that came with no background (adr-20261221-product-cutouts-beside-photos).
 
 ## Context
 

@@ -46,7 +46,8 @@ and can go when the catalog is done, but for `restore.csv`);
 `npm run photo-cutouts` puts beside each product photo the same product with no background, for the
 shelves and the showcase, from sheets the developer looks through first
 (`src/db/photo-cutouts.ts` says how; it finds the product with Apple's Vision, so its `list` needs a Mac
-with macOS 14 and Swift); a product without one stands there on a white tile. A published
+with macOS 14 and Swift); a photo uploaded with no background needs no
+script, the site crops it by itself; a product without a cut-out stands there on a white tile. A published
 product has its page at `/product/<slug>` (`/en/product/<slug>`): photos as
 their files are, whole on white (a photo's edit window in the admin crops it), price, availability,
 its texts, delivery and payment, related products and «Додати в кошик»; every product card — the
