@@ -6,7 +6,7 @@ import { cache } from 'react';
 
 import type { Config, Media, Product } from '@/payload-types';
 
-import type { Cutout, ListingProduct } from '@/types';
+import type { Cutout, ListingProduct, ShelfProduct } from '@/types';
 import {
   brandName,
   cardPrices,
@@ -80,23 +80,30 @@ const cutoutId = (images: Product['images']) => {
   return typeof cutout === 'object' ? cutout?.id : cutout;
 };
 
-// The cut-outs a shelf shows, by id. One whose size is not known is left out: a pack is as wide as its
-// proportions say (src/lib/shelf.ts).
-export async function getCutouts(ids: number[]) {
-  if (ids.length === 0) return new Map<number, Cutout>();
-  const payload = await getPayload({ config });
-  const { docs } = await payload.find({
-    collection: 'media',
-    where: { id: { in: ids } },
-    depth: 0,
-    pagination: false,
-    overrideAccess: false,
-  });
-  return new Map(
-    docs.flatMap(({ id, url, width, height }) =>
-      url && width && height ? [[id, { url, width, height }] as const] : [],
-    ),
-  );
+// A list's products as they stand on a shelf, each with its cut-out. One whose size is not known is left
+// out: a pack is as wide as its proportions say (src/lib/shelf.ts).
+export async function getShelfProducts(
+  products: (Omit<ShelfProduct, 'cutout'> & { cutout?: number | null })[],
+): Promise<ShelfProduct[]> {
+  const ids = products.flatMap(({ cutout }) => cutout ?? []);
+  const cutouts = new Map<number, Cutout>();
+  if (ids.length > 0) {
+    const payload = await getPayload({ config });
+    const { docs } = await payload.find({
+      collection: 'media',
+      where: { id: { in: ids } },
+      depth: 0,
+      pagination: false,
+      overrideAccess: false,
+    });
+    for (const { id, url, width, height } of docs)
+      if (url && width && height) cutouts.set(id, { url, width, height });
+  }
+  return products.map(({ id, card, cutout }) => ({
+    id,
+    card,
+    cutout: cutout == null ? undefined : cutouts.get(cutout),
+  }));
 }
 
 // Every published product a list may show, with what its card shows and its terms' slugs.

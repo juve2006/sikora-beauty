@@ -101,12 +101,12 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
     cell can act on where the page sat in the frame the nav stands open; `custom.scss` keeps the
     page's width in that frame, or a list with text over it loses its brands on a phone.
   - Pages: the collection `pages`, admin group «Сторінки» — a title, a slug and blocks: `hero`,
-    `products`, `tiles`, `brands`, `posts`, `consultation`, `text` (`src/collections/page-blocks.ts`); `brands`
-    is typed `BrandsBlock` and `posts` `PostsBlock`, as GraphQL would name their types after the collections. The slug `home`
+    `products`, `skinType`, `tiles`, `brands`, `posts`, `consultation`, `text` (`src/collections/page-blocks.ts`); `brands`
+    is typed `BrandsBlock`, `posts` `PostsBlock` and `skinType` `SkinTypeBlock`, as GraphQL would name their types after the collections. The slug `home`
     is `/` (`(shop)/page.tsx`), any other `/<slug>` (`(shop)/[slug]/`); `/home` is 404, and a slug
     that names a section of the store is refused (`RESERVED_SLUGS`). `getPage`
     (`src/lib/actions/page.actions.ts`) reads one; `PageBlocks` renders the blocks in the admin's
-    order, under the page's own heading unless a banner opens them and no `children` (a post's day and cover) are given; a banner spans the column's full
+    order, under the page's own heading unless a banner or a `skinType` block opens them and no `children` (a post's day and cover) are given; a banner spans the column's full
     width, and the page's banners, wherever they stand, are one `HeroSlider` at the first one's place (`groupBanners`,
     `src/lib/blocks.ts`; adr-20261217-a-pages-banners-are-one-slider). A banner without a title is the owner's
     finished picture, shown whole and linked; its optional phone photo replaces the photo below `sm`
@@ -119,9 +119,14 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
     (`getBlockProducts`, `page.actions.ts`, which resolves a zone as the catalog's page does), and links that
     page. Its look is cards, a Shelf (`ProductShelf`) or the Showcase (`ProductShowcase`): the last two take
     only what is in stock and a category's brands in turn, since its newest are often one brand's, and stand
-    each pack by its cut-out (`getCutouts`, `product.actions.ts`), or on a white tile while it has none. A
+    each pack by its cut-out (`getShelfProducts`, `product.actions.ts`), or on a white tile while it has none. A
     pack's size comes from its cut-out's shape (`packWidth`, `src/lib/shelf.ts`), as nobody measured the
-    real ones. A block left with nothing to show, or whose category or brand was deleted, is hidden. Pages
+    real ones. A `skinType` block (`SkinTypeRoutine`, a client component) has a button for each skin type and
+    the pressed one's routine, a product a step (`getSkinTypeRoutines`, Care finder, below); every type's comes
+    with the page, so a press asks the server nothing. `PageBlocks` reads it before it chooses the page's
+    heading: with no product, or no title (an English one alone leaves the Ukrainian page none), the block is dropped (`shownBlocks`),
+    and the next one may open the page.
+    A block left with nothing to show, or whose category or brand was deleted, is hidden. Pages
     have no drafts: a save is live at once (adr-20261030-header-menu-and-pages-from-payload).
   - The blog: the collection `posts`, «Сторінки → Блог» — a title, a slug, a day (`publishedAt`), a
     summary, a cover and the pages' blocks, with drafts; a visitor reads published posts only and
@@ -175,7 +180,7 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
   its access from there (adr-20261029-admin-roles, adr-20261103-customer-accounts).
 - **Catalog** — the admin group «Каталог». The storefront reads it through
   `src/lib/actions/product.actions.ts` — `getProduct` and `getRelated`, published products only, a
-  draft among related products left out, `getListingProducts` for the lists and `getCutouts` for a
+  draft among related products left out, `getListingProducts` for the lists and `getShelfProducts` for a
   shelf — and
   `category.actions.ts` — `getCatalogTerm`, `getSkinTerm`, `getFacets`; it derives what a page
   shows from a product in `src/lib/product-page.ts`, what a list shows from its products and query
@@ -236,7 +241,7 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
     server re-encodes or crops it in the same save, so a cropped or replaced
     photo gets a new name and a new marked address; photos have no focal point
     (adr-20261130-photo-crop-with-sharp). A product's photos reach the storefront only through
-    `productPhotos()` (`src/lib/product-page.ts`) — but for the cut-outs on a shelf, which `getCutouts`
+    `productPhotos()` (`src/lib/product-page.ts`) — but for the cut-outs on a shelf, which `getShelfProducts`
     gives from their own address, with no mark — as `/api/photo/v2/<id>/<filename>`: a root endpoint
     of Payload (`src/lib/watermark.ts`), past the site password and admitted by
     `images.localPatterns`, fetches the original from its `url` and answers it with the store's mark
@@ -346,7 +351,8 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
   steps with their categories; off, the menu has no item and `/care-finder` is 404.
   `finder.actions.ts` (`server-only`) reads it — `getFinder`, `isFinderOn` — and `getRoutine` takes
   the steps' published in-stock products through `getListingProducts` and ranks them with
-  `routine` (`src/lib/finder.ts`, pure, with `profile` and `answersText`). `/care-finder`
+  `routine` (`src/lib/finder.ts`, pure, with `profile` and `answersText`). `getSkinTypeRoutines` reads the same
+  steps, on or off, for the page block `skinType` and ranks each type's products with `routineBySkinType`. `/care-finder`
   (`(shop)/care-finder/`, `force-dynamic`): `FinderQuestions`, one question a screen in the
   browser, pushes the answer ids to `?a=`; the page then renders `Routine` (`noindex`), whose
   «Отримати консультацію» carries them (Consultation, above). Answers are validated by
@@ -463,8 +469,8 @@ it too, as the AI draft's (`ai-draft-call.ts`) — its schemas in
   `listing.ts`, `product-page.ts`) — the model, the product page's queries and the lists'
   filters and facets are built (above); collections are not. Depends on nothing else.
 - **Pages** (`src/collections/pages.ts`, `posts.ts`, `page-blocks.ts`, `page.actions.ts`,
-  `post.actions.ts`, `src/lib/shelf.ts`) — the store's own pages and its blog, built (above). Its blocks show catalog data through the catalog's actions; depends on
-  catalog.
+  `post.actions.ts`, `src/lib/shelf.ts`) — the store's own pages and its blog, built (above). Its blocks show catalog data through the catalog's actions, and a skin type's
+  routine through the care finder's; depends on catalog and the care finder.
 - **Search** (`src/lib/search.ts`, `search.actions.ts`, `suggest.actions.ts`, `search-synonyms`,
   `search-misses`) — built (above). Depends on catalog.
 - **Orders** (`src/collections/orders.ts`, `src/lib/orders.ts`, `order.actions.ts`,

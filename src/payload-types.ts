@@ -387,6 +387,7 @@ export interface Page {
             blockType: 'hero';
           }
         | ProductsBlock
+        | SkinTypeBlock
         | {
             title: string;
             source: 'zones' | 'concerns' | 'types';
@@ -450,6 +451,23 @@ export interface ProductsBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'products';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "SkinTypeBlock".
+ */
+export interface SkinTypeBlock {
+  /**
+   * Під заголовком — кнопки типів шкіри, а нижче догляд для вибраного: на кожен крок із «Каталог → Підбір догляду» один товар у наявності. Товари сайт добирає сам за їхнім типом шкіри; якщо показати нічого, блок не показується.
+   */
+  title: string;
+  /**
+   * Необов’язково. Кілька слів під заголовком.
+   */
+  text?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'skinType';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -532,6 +550,7 @@ export interface Post {
             blockType: 'hero';
           }
         | ProductsBlock
+        | SkinTypeBlock
         | {
             title: string;
             source: 'zones' | 'concerns' | 'types';
@@ -995,6 +1014,7 @@ export interface PagesSelect<T extends boolean = true> {
               blockName?: T;
             };
         products?: T | ProductsBlockSelect<T>;
+        skinType?: T | SkinTypeBlockSelect<T>;
         tiles?:
           | T
           | {
@@ -1044,6 +1064,16 @@ export interface ProductsBlockSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "SkinTypeBlock_select".
+ */
+export interface SkinTypeBlockSelect<T extends boolean = true> {
+  title?: T;
+  text?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "BrandsBlock_select".
  */
 export interface BrandsBlockSelect<T extends boolean = true> {
@@ -1087,6 +1117,7 @@ export interface PostsSelect<T extends boolean = true> {
               blockName?: T;
             };
         products?: T | ProductsBlockSelect<T>;
+        skinType?: T | SkinTypeBlockSelect<T>;
         tiles?:
           | T
           | {
@@ -1319,7 +1350,7 @@ export interface CareFinder {
     id?: string | null;
   }[];
   /**
-   * У цьому порядку. Крок показує до двох товарів у наявності з його категорій, найближчих до відповідей.
+   * У цьому порядку. Крок показує до двох товарів у наявності з його категорій, найближчих до відповідей. З цих самих кроків бере товари й блок сторінки «Тип шкіри», навіть коли анкету вимкнено.
    */
   steps: {
     title: string;
@@ -1375,11 +1406,11 @@ export interface SiteColour {
    */
   background?: string | null;
   /**
-   * Тло під товарами на полицях і вітрині (блок «Товари»), світліші відтінки сайт підбирає сам.
+   * Тло під товарами на полицях і вітрині (блок «Товари») та під кроками блоку «Тип шкіри», світліші відтінки сайт підбирає сам.
    */
   shelf?: string | null;
   /**
-   * Тло полиці, якій вибрано «Акцент». Помітні кнопки й вибрана відповідь — з новою головною.
+   * Тло полиці, якій вибрано «Акцент», кнопки й вибраний тип у блоці «Тип шкіри». Інші помітні кнопки — з новою головною.
    */
   highlight?: string | null;
   updatedAt?: string | null;

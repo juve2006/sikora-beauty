@@ -5,11 +5,14 @@ import { getPayload, type Where } from 'payload';
 import { cache } from 'react';
 
 import { getCatalogTerm } from '@/lib/actions/category.actions';
-import { getCutouts, getListingProducts } from '@/lib/actions/product.actions';
+import {
+  getListingProducts,
+  getShelfProducts,
+} from '@/lib/actions/product.actions';
 import { COLLECTIONS } from '@/lib/constants';
 import { brandsInTurn } from '@/lib/shelf';
 import type { Config } from '@/payload-types';
-import type { BlockOf } from '@/types';
+import type { BlockOf, ShelfProduct } from '@/types';
 
 type ProductsBlock = BlockOf<'products'>;
 
@@ -77,16 +80,12 @@ export async function getBlockProducts(
   const inTurn = !cards && block.collection === 'category';
   const shown = (inTurn ? brandsInTurn(newest) : newest).slice(0, block.limit);
   if (shown.length === 0) return null;
-  const cutouts = await getCutouts(
-    cards ? [] : shown.flatMap(({ cutout }) => cutout ?? []),
-  );
+  const products: ShelfProduct[] = cards
+    ? shown.map(({ id, card }) => ({ id, card }))
+    : await getShelfProducts(shown);
   return {
     href: source.href,
     count: all.length,
-    products: shown.map(({ id, card, cutout }) => ({
-      id,
-      card,
-      cutout: cutout == null ? undefined : cutouts.get(cutout),
-    })),
+    products,
   };
 }

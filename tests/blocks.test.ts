@@ -53,7 +53,19 @@ describe('shownBlocks', () => {
       blockType: 'hero',
       image: { id: 1, alt: 'p', url: '/p.png', updatedAt: '', createdAt: '' },
     };
-    const kept = shownBlocks([empty, hero('a'), picture, text('t')]);
+    const kept = shownBlocks([empty, hero('a'), picture, text('t')], true);
     expect(kept.map(({ id }) => id)).toEqual(['a', 'p', 't']);
+  });
+
+  // The banner after it is then the page's first block, and its title the page's h1.
+  it('drops a skin type block with no routine to show or no title in this language', () => {
+    const block: PageBlock = { id: 'c', blockType: 'skinType', title: 'c' };
+    const kept = (routines: boolean, title = 'c') =>
+      shownBlocks([{ ...block, title }, hero('a')], routines).map(
+        ({ id }) => id,
+      );
+    expect(kept(true)).toEqual(['c', 'a']);
+    expect(kept(false)).toEqual(['a']);
+    expect(kept(true, '')).toEqual(['a']);
   });
 });

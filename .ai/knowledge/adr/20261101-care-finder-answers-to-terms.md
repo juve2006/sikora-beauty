@@ -13,8 +13,9 @@ paths:
   - src/lib/finder.ts
   - src/lib/actions/finder.actions.ts
   - "src/app/*/(shop)/care-finder/**"
-summary: The care finder is one Payload global (src/globals/) whose answers mean skin terms; a routine is the in-stock products of each step's categories ranked by shared terms, at /care-finder, off until enabled; a consultation keeps the answers as Ukrainian text
-reviewed_at: 2026-11-01
+  - src/components/shared/blocks/skin-type-routine.tsx
+summary: The care finder is one Payload global (src/globals/) whose answers mean skin terms; a routine is the in-stock products of each step's categories ranked by shared terms, at /care-finder, off until enabled; the page block «Тип шкіри» shows one for each skin type by the same steps, on or off; a consultation keeps the answers as Ukrainian text
+reviewed_at: 2026-12-22
 ---
 # The care finder is a Payload global whose answers mean skin terms, and a routine is the in-stock products that carry them, step by step
 
@@ -58,7 +59,12 @@ gate and after its architecture review, 2026-11-01.
   - the score is the number of shared conditions and concerns, plus one for a named skin type;
   - ties go to the newest, and a step shows at most `ROUTINE_STEP_PRODUCTS` (2);
   - a product goes to the first step it fits;
-  - a step with nothing in stock is the cosmetologist's, at a consultation.
+  - a step with nothing in stock is the cosmetologist's, at a consultation;
+  - the page block «Тип шкіри» asks the same function for each skin type alone, one product a step
+    (`routineBySkinType`), and there, before the newest, comes the product made for fewer skin types.
+    By «the newest» alone the four types shared one cream for everyone, and two of them four products
+    of five (task `skin-type-block`, on the store's catalog of 2026-12-21). The questionnaire keeps
+    its order: its conditions and concerns already tell one shopper from another.
 - **The reads.** `finder.actions.ts` (`server-only`): `getFinder(locale)` reads the questionnaire;
   `getRoutine` makes one `getListingProducts` query (published, `in_stock`, the steps' categories)
   and hands it to `routine`; `isFinderOn` is the header's read of the switch. The catalog's
@@ -111,4 +117,7 @@ gate and after its architecture review, 2026-11-01.
 - Telegram does not carry the answers yet; the task that connects Telegram adds them.
 - Undoing it: a revert and the migration's `down`. That drops the global's tables, with whatever
   the cosmetologist wrote, and `finder_answers` with the requests' answers, so export them first.
-  While the finder is off, nothing a shopper sees changes.
+  While the finder is off, nothing a shopper sees of it changes. The steps are not its own any more:
+  the block «Тип шкіри» shows products by them whether the finder is on or off, so `enabled` hides
+  the questionnaire and every way to it, and an edited step changes the pages with that block at once
+  (task `skin-type-block`).

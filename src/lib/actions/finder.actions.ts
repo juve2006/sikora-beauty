@@ -5,12 +5,22 @@ import { getPayload } from 'payload';
 import { cache } from 'react';
 
 import type { Config } from '@/payload-types';
-import type { Finder, FinderStep, SkinKey, SkinTerm } from '@/types';
-import { getListingProducts } from '@/lib/actions/product.actions';
-import { routine } from '@/lib/finder';
+import type {
+  Finder,
+  FinderStep,
+  SkinKey,
+  SkinTerm,
+  TypeRoutine,
+} from '@/types';
+import { getFacets } from '@/lib/actions/category.actions';
+import {
+  getListingProducts,
+  getShelfProducts,
+} from '@/lib/actions/product.actions';
+import { routine, routineBySkinType } from '@/lib/finder';
 
 // The storefront's reads of the care finder (GLOSSARY): the questionnaire in the page's language,
-// and the routine its answers lead to — published products in stock only.
+// and the routines, its answers' and each skin type's own — published products in stock only.
 
 type Locale = Config['locale'];
 
@@ -91,25 +101,28 @@ export const getFinder = cache(async (locale: Locale): Promise<Finder> => {
   };
 });
 
+// What the steps choose from: the products of their categories in stock.
+async function stepProducts(steps: FinderStep[], locale: Locale) {
+  const categories = steps.flatMap((step) => step.categories);
+  if (categories.length === 0) return [];
+  return getListingProducts(
+    {
+      and: [
+        { availability: { equals: 'in_stock' } },
+        { categories: { in: categories } },
+      ],
+    },
+    locale,
+  );
+}
+
 // The routine for the answers' terms: per step, the closest products of its categories.
 export async function getRoutine(
   steps: FinderStep[],
   terms: Record<SkinKey, SkinTerm[]>,
   locale: Locale,
 ) {
-  const categories = steps.flatMap((step) => step.categories);
-  const products =
-    categories.length > 0
-      ? await getListingProducts(
-          {
-            and: [
-              { availability: { equals: 'in_stock' } },
-              { categories: { in: categories } },
-            ],
-          },
-          locale,
-        )
-      : [];
+  const products = await stepProducts(steps, locale);
   const slugs = (key: SkinKey) => terms[key].map(({ slug }) => slug);
   return routine(
     steps,
@@ -120,4 +133,38 @@ export async function getRoutine(
     },
     products,
   );
+}
+
+// What the block «Тип шкіри» shows: each skin type's routine, in the admin's order of types, and whether
+// the care finder is there to send a shopper to. The steps are the finder's even while it is off. Null
+// when no type has a product.
+export async function getSkinTypeRoutines(
+  locale: Locale,
+): Promise<{ finder: boolean; types: TypeRoutine[] } | null> {
+  const [{ enabled, steps }, facets] = await Promise.all([
+    getFinder(locale),
+    getFacets(locale),
+  ]);
+  const types = routineBySkinType(
+    facets.find(({ key }) => key === 'type')?.values ?? [],
+    steps,
+    await stepProducts(steps, locale),
+  );
+  if (types.length === 0) return null;
+  const products = await getShelfProducts(
+    types.flatMap((type) => type.steps.flatMap(({ products }) => products)),
+  );
+  const byId = new Map(products.map((product) => [product.id, product]));
+  return {
+    finder: enabled,
+    types: types.map(({ slug, title, steps }) => ({
+      slug,
+      title,
+      steps: steps.map(({ id, title, products: [product] }) => ({
+        id,
+        title,
+        product: product && byId.get(product.id),
+      })),
+    })),
+  };
 }

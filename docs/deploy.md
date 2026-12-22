@@ -195,6 +195,13 @@ are never set on Vercel: a Production build with one of them fails.
     to «Картки» and to one of the four collections, as the older code fails on a category or a brand;
     then the code is reverted; then the migration's `down` runs, from the commit before the revert. It
     refuses while such a block is left.
+27. **The skin type block.** The deploy's migration adds the tables of the block «Тип шкіри» and
+    changes none that is there. An editor puts the block on a page or a post and writes its title in
+    both languages: without the Ukrainian one it does not show on the Ukrainian page, without the
+    English one `/en` shows the Ukrainian. Its products come from
+    the steps of «Каталог → Підбір догляду», with the finder on or off. To take the change back: the
+    code is reverted, then the migration's `down` runs, from the commit before the revert. It drops
+    those tables, and with them only the blocks' titles and texts.
 
 ## Check it
 

@@ -199,6 +199,25 @@ export const pageBlocks: Block[] = [
     ],
   },
   {
+    slug: 'skinType',
+    // GraphQL names a block's type after its slug: `SkinType` is the skin types collection's.
+    interfaceName: 'SkinTypeBlock',
+    labels: { singular: 'Тип шкіри', plural: 'Типи шкіри' },
+    fields: [
+      {
+        ...title,
+        admin: {
+          description:
+            'Під заголовком — кнопки типів шкіри, а нижче догляд для вибраного: на кожен крок із «Каталог → Підбір догляду» один товар у наявності. Товари сайт добирає сам за їхнім типом шкіри; якщо показати нічого, блок не показується.',
+        },
+      },
+      {
+        ...text,
+        admin: { description: 'Необов’язково. Кілька слів під заголовком.' },
+      },
+    ],
+  },
+  {
     slug: 'tiles',
     labels: { singular: 'Плитки', plural: 'Плитки' },
     fields: [

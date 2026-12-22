@@ -12,7 +12,8 @@ const terms = [
 
 // The care finder (GLOSSARY): its questions, what each answer means, and the routine's steps — one
 // screen of the admin, kept by both roles. No drafts: a save is live at once, as a page's is, and
-// `enabled` keeps it off the store until the cosmetologist has written it (task `care-finder`). A
+// `enabled` keeps the questionnaire off the store until the cosmetologist has written it (task
+// `care-finder`); the steps also give the page block «Тип шкіри» its products, enabled or not. A
 // shopper's answers are the answers' row ids, which survive a reorder and an edited text.
 export const CareFinder: GlobalConfig = {
   slug: 'care-finder',
@@ -93,7 +94,7 @@ export const CareFinder: GlobalConfig = {
       maxRows: 8,
       admin: {
         description:
-          'У цьому порядку. Крок показує до двох товарів у наявності з його категорій, найближчих до відповідей.',
+          'У цьому порядку. Крок показує до двох товарів у наявності з його категорій, найближчих до відповідей. З цих самих кроків бере товари й блок сторінки «Тип шкіри», навіть коли анкету вимкнено.',
       },
       fields: [
         {

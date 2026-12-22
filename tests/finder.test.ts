@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { isFinderOn } from '@/lib/actions/finder.actions';
-import { answersText, profile, routine } from '@/lib/finder';
+import { answersText, routineBySkinType, profile, routine } from '@/lib/finder';
 import type { FinderAnswer, FinderQuestion, ListingProduct } from '@/types';
 import { finderAnswers } from '@/lib/validators';
 
@@ -121,6 +121,15 @@ describe('routine', () => {
     expect(ids(result)[1]).toEqual([4, 1]);
   });
 
+  // The block «Тип шкіри» ranks them otherwise (routineBySkinType).
+  it('takes the newest of equals, whatever other skin types they name', () => {
+    const result = routine(steps, dry, [
+      product(1, [10], { type: ['dry'] }),
+      product(2, [10], { type: ['dry', 'oily'] }),
+    ]);
+    expect(ids(result)[0]).toEqual([2, 1]);
+  });
+
   it('gives a product to the first step it fits only', () => {
     const result = routine(steps, dry, [
       product(1, [10, 20]),
@@ -143,6 +152,57 @@ describe('routine', () => {
     const none = { type: [], condition: [], concern: [] };
     const result = routine(steps, none, [product(1, [10], { type: ['oily'] })]);
     expect(ids(result)[0]).toEqual([1]);
+  });
+});
+
+describe('routineBySkinType', () => {
+  const types = [term('normal'), term('dry'), term('oily')];
+  const care = (products: Parameters<typeof product>[]) =>
+    Object.fromEntries(
+      routineBySkinType(
+        types,
+        steps,
+        products.map((args) => product(...args)),
+      ).map(({ slug, steps }) => [slug, ids(steps)]),
+    );
+
+  it('takes one product a step: made for the type alone, then for it among others, then for any', () => {
+    expect(
+      care([
+        [1, [10], { type: ['dry'] }],
+        [2, [10], { type: ['dry', 'oily'] }],
+        [3, [10]],
+      ]),
+    ).toEqual({
+      normal: [[3], [], []],
+      dry: [[1], [], []],
+      oily: [[2], [], []],
+    });
+  });
+
+  it('takes the newest of those made for as many types', () => {
+    expect(
+      care([
+        [1, [10], { type: ['dry'] }],
+        [2, [10], { type: ['dry'] }],
+      ]).dry[0],
+    ).toEqual([2]);
+  });
+
+  it('never shows a product twice in one routine', () => {
+    expect(
+      care([
+        [2, [10, 20], { type: ['dry'] }],
+        [1, [20], { type: ['dry'] }],
+      ]).dry,
+    ).toEqual([[2], [1], []]);
+  });
+
+  it('leaves out a type with no product in any step', () => {
+    expect(Object.keys(care([[1, [30], { type: ['oily'] }]]))).toEqual([
+      'oily',
+    ]);
+    expect(care([])).toEqual({});
   });
 });
 

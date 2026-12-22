@@ -15,7 +15,8 @@ the admin under «Сторінки» from blocks — a banner across the page wi
 which may get a photo of its own; without a title the banner is a finished picture, whole and linked),
 subtitle, text, button and the store's three promises (a page's banners, wherever they stand, become one
 slider with arrows and «01 — 03»), products of a collection, a category or a brand (as cards, as a shelf
-of packs in a row or as the store's large showcase, the last two of what is in stock only), tiles into the
+of packs in a row or as the store's large showcase, the last two of what is in stock only), a choice of skin
+type that shows each one's care, a product in stock for a step of the care finder, tiles into the
 catalog, a strip of the brands' logos, the blog's three newest posts, a consultation invitation, a
 text — and change without a deploy. The blog at `/blog` lists the posts written under «Сторінки →
 Блог» from the same blocks, the newest first, twelve to a page, each at `/blog/<slug>` with its day and

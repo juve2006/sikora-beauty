@@ -225,7 +225,12 @@
     "productCount": "{count, plural, one {# засіб} few {# засоби} many {# засобів} other {# засобу}}",
     "allBrands": "Усі бренди",
     "previousBrands": "Попередні бренди",
-    "nextBrands": "Наступні бренди"
+    "nextBrands": "Наступні бренди",
+    "skinType": {
+      "label": "Тип шкіри",
+      "unsure": "Не знаєте свій тип?",
+      "disclaimer": "Це підбір, а не діагноз. Косметолог порадить точніше."
+    }
   },
   "Search": {
     "open": "Пошук",

@@ -11,6 +11,7 @@ import type {
   FinderQuestion,
   Menu,
   ShelfProduct,
+  TypeRoutine,
 } from '@/types';
 import type { Media } from '@/payload-types';
 import { routing } from '@/i18n/routing';
@@ -75,6 +76,7 @@ import BrandTile from '@/components/shared/brand/brand-tile';
 import ProductGrid from '@/components/shared/blocks/product-grid';
 import ProductShelf from '@/components/shared/blocks/product-shelf';
 import ProductShowcase from '@/components/shared/blocks/product-showcase';
+import SkinTypeRoutine from '@/components/shared/blocks/skin-type-routine';
 import TextBlock from '@/components/shared/blocks/text-block';
 import TileGrid from '@/components/shared/blocks/tile-grid';
 import { Badge } from '@/components/ui/badge';
@@ -318,6 +320,30 @@ const CanvasPage = async ({ params }: Props) => {
     categories: [],
     products: products.map((product) => ({ card: product })),
   });
+  // A skin type's routine: a pack of each kind, a step's name on more than one line, the fourth step with
+  // nothing in stock; a type with a long name and two steps.
+  const typeRoutines = (length: number): TypeRoutine[] => {
+    const products = packs(length);
+    const steps = products.map((product, index) => ({
+      id: `s${index}`,
+      title: [t('sampleStep'), t('sampleTight'), t('sampleCategory')][
+        index % 3
+      ],
+      product: index === 3 ? undefined : product,
+    }));
+    return [
+      { slug: 'dry', title: t('sampleSkin'), steps },
+      {
+        slug: 'oily',
+        title: t('sampleOily'),
+        steps: steps.map((step, index) => ({
+          ...step,
+          product: products[(index + 1) % length],
+        })),
+      },
+      { slug: 'long', title: t('sampleRedness'), steps: steps.slice(0, 2) },
+    ];
+  };
   const noFilters = listingParams.parse({});
   const filtered = listingParams.parse({ type: 'dry', concern: 'dehydration' });
   // Counts as a list shows them; a chosen value with nothing left stays, at 0.
@@ -776,6 +802,31 @@ const CanvasPage = async ({ params }: Props) => {
                 </div>
               </Specimen>
             ))}
+          </div>
+        </Section>
+
+        <Section title="SkinTypeRoutine">
+          <div className="flex flex-col gap-5">
+            <Specimen label="first (h1), a text, 5 steps, the fourth empty">
+              <div className="w-full">
+                <SkinTypeRoutine
+                  first
+                  finder
+                  title={t('heading')}
+                  text={t('sampleShort')}
+                  types={typeRoutines(5)}
+                />
+              </div>
+            </Specimen>
+            <Specimen label="the care finder off, 8 steps">
+              <div className="w-full">
+                <SkinTypeRoutine
+                  finder={false}
+                  title={t('sampleZone')}
+                  types={typeRoutines(8)}
+                />
+              </div>
+            </Specimen>
           </div>
         </Section>
 

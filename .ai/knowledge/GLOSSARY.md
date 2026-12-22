@@ -42,7 +42,8 @@ Use in: source code, schema, API, documentation.
 
 ## Skin Type
 
-The baseline type of a shopper's skin: normal, dry, oily or combination; a product filter.
+The baseline type of a shopper's skin: normal, dry, oily or combination; a product filter, and the
+choice in the block «Тип шкіри».
 
 Informal synonyms: тип шкіри.
 Use in: source code, schema, API, documentation.
@@ -176,7 +177,8 @@ Use in: source code, schema, API, documentation.
 
 ## Routine
 
-The care finder's result: products in stock arranged by step, from cleansing to SPF.
+Products in stock arranged by step, from cleansing to SPF: the care finder's result for a shopper's
+answers, and, one product a step for a skin type alone, what the block «Тип шкіри» shows.
 
 Informal synonyms: рутина, схема догляду.
 Use in: source code, schema, API, documentation.
@@ -210,8 +212,8 @@ Use in: source code, schema, API, documentation.
 
 ## Block
 
-One part of a page or a post, of one kind: `hero` («Головний банер»), `products` («Товари»), `tiles`
-(«Плитки»), `brands` («Бренди»), `posts` («Блог», the newest posts), `consultation` («Консультація»),
+One part of a page or a post, of one kind: `hero` («Головний банер»), `products` («Товари»), `skinType`
+(«Тип шкіри», a skin type's routine), `tiles` («Плитки»), `brands` («Бренди»), `posts` («Блог», the newest posts), `consultation` («Консультація»),
 `text` («Текст»). A page shows its blocks in the admin's order; its banners show as one slider, at the first banner's place.
 A banner may have a phone photo («Фото для телефона»), shown below 640 px; a banner without a
 title is a *finished picture* — the owner's image with its text drawn in, shown whole and linked.
