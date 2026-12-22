@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useRouter } from '@/i18n/navigation';
 import { payByCard } from '@/lib/actions/card.actions';
+import { toMono } from '@/lib/to-mono';
 import { cardPayment } from '@/lib/validators';
 
 type Problem = 'emailInvalid' | 'failed';
@@ -51,7 +52,7 @@ const RetryForm = ({ token, email, problem: initial, sending }: Props) => {
           );
           if (paid?.status === 'pay') {
             setLeaving(true);
-            window.location.assign(paid.url);
+            toMono(paid.url);
             return;
           }
           if (paid?.status !== 'link') setProblem('failed');

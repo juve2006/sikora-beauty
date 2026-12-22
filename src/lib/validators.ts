@@ -660,7 +660,8 @@ export const orderDocumentRequest = z.object({
 // on, `pubkey` the base64 of a PEM key that signs webhooks.
 export const monoInvoice = z.object({
   invoiceId: z.string().min(1).max(100),
-  pageUrl: z.url(),
+  // Kept with the order and shown as a link: a web address alone.
+  pageUrl: z.url({ protocol: /^https?$/ }),
 });
 export const monoPubkey = z.object({ key: z.string().min(1) });
 // What mono says when it refuses a request.

@@ -5,6 +5,7 @@ import { PaymentDetails } from '@/globals/payment-details';
 import {
   getPaymentDetails,
   getPlacedOrder,
+  getReturnedOrder,
 } from '@/lib/actions/payment.actions';
 import { iban, returnToken, taxCode } from '@/lib/validators';
 
@@ -128,6 +129,7 @@ describe('the reads of the thank-you page', () => {
       cancelled: false,
       invoiced: false,
       payable: true,
+      payUrl: undefined,
       retry: false,
     });
     expect(payload.find).toHaveBeenCalledWith(
@@ -141,6 +143,7 @@ describe('the reads of the thank-you page', () => {
           status: true,
           paymentStatus: true,
           monoInvoiceId: true,
+          monoPageUrl: true,
         },
       }),
     );
@@ -169,6 +172,56 @@ describe('the reads of the thank-you page', () => {
       invoiced: true,
       retry: false,
     });
+  });
+
+  // Task `card-return`: the open invoice's page, for a shopper who left it.
+  it('gives the page to pay on only while the order is going and waits to be paid', async () => {
+    const invoiced = {
+      ...placed,
+      payment: 'card',
+      monoInvoiceId: 'inv-1',
+      monoPageUrl: 'https://pay.mbnk.biz/inv-1',
+    };
+    const payUrl = async (order: object) => {
+      payload.find.mockResolvedValueOnce({ docs: [{ ...invoiced, ...order }] });
+      return (await getPlacedOrder('a'.repeat(22)))?.payUrl;
+    };
+    expect(await payUrl({})).toBe('https://pay.mbnk.biz/inv-1');
+    expect(await payUrl({ status: 'confirmed' })).toBe(
+      'https://pay.mbnk.biz/inv-1',
+    );
+    // One sent or done may have been paid for by hand.
+    for (const status of ['shipped', 'completed', 'cancelled'])
+      expect(await payUrl({ status }), status).toBeUndefined();
+    for (const paymentStatus of ['paid', 'failed', 'refunded'])
+      expect(await payUrl({ paymentStatus }), paymentStatus).toBeUndefined();
+    // An order placed before the page was kept.
+    expect(await payUrl({ monoPageUrl: null })).toBeUndefined();
+  });
+
+  it('shows the order, as waiting, while mono is silent', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('timed out')));
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    payload.find
+      .mockResolvedValueOnce({ docs: [{ monoInvoiceId: 'inv-1' }] })
+      .mockResolvedValueOnce({
+        docs: [
+          {
+            ...placed,
+            payment: 'card',
+            monoInvoiceId: 'inv-1',
+            monoPageUrl: 'https://pay.mbnk.biz/inv-1',
+          },
+        ],
+      });
+    expect(await getReturnedOrder('a'.repeat(22))).toMatchObject({
+      number: 17,
+      paymentStatus: 'awaiting',
+      payUrl: 'https://pay.mbnk.biz/inv-1',
+      invoiceOpen: false,
+    });
+    expect(error).toHaveBeenCalledWith('monobank:', 'timed out');
+    vi.unstubAllGlobals();
   });
 
   it('offers a card that failed another try', async () => {

@@ -88,8 +88,9 @@ made in Nova Poshta's cabinet is typed in; the order's page prints the packing s
 and the sales invoice («видаткова накладна», two copies, without VAT); once a day a cron asks how each parcel is doing, shows it on
 the order and tells the Telegram group of one nobody collected. `/cart/thanks` finds the order by a secret its checkout was given and shows its
 number — for a transfer, the account to pay, each detail with a copy button; for a card, whether
-it paid, by mono's signed webhook or by asking mono on the way back and once a day, and another try
-when it did not. The order reaches the same Telegram group as a request, a message with the contacts,
+it paid, by mono's signed webhook or by asking mono on the way back and once a day, the same invoice to
+go on with when the shopper left mono's page («Back» leads here too), and another try when the card
+failed. Money for an order already cancelled is told in the Telegram group as money to give back. The order reaches the same Telegram group as a request, a message with the contacts,
 the address and the lines, and a link to it in the admin.
 «Підбір догляду» (`/care-finder`) asks the shopper about their skin, one question a screen, and
 builds a routine — cleansing, toning, serum, cream, SPF — of up to two products in stock a step,

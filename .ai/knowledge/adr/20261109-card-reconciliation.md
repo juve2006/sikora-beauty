@@ -17,7 +17,7 @@ paths:
   - tests/e2e/mono-stub.mjs
   - "src/app/*/(shop)/cart/thanks/**"
 summary: Why a card's payment is also settled by asking monobank — on the shopper's return and by a daily cron with CRON_SECRET — each in one conditional statement, and why a failed card may get a new invoice only once mono says the old one is dead
-reviewed_at: 2026-11-09
+reviewed_at: 2026-12-22
 ---
 # A card's payment is also settled by asking monobank, on the shopper's return and by a daily cron, in one conditional statement; a failed card gets a new invoice once mono says the old one is dead
 
@@ -31,8 +31,8 @@ password. Source: task `mono-reconcile`, the developer's approval at its gate of
   to three retries, so one can be lost: a lost `success` leaves a paid order «Очікує», and an
   `expired` invoice says nothing at all.
 - `GET /api/merchant/invoice/status` answers the webhook's body. An invoice lives 24 hours by default.
-- Whether mono lets a shopper pay an invoice again after `failure` is not known: its documentation
-  refuses automated readers.
+- Whether mono lets a shopper pay an invoice again after `failure` is not known: its documentation does
+  not say (read on 2026-12-22).
 - Vercel Hobby runs a cron once a day, within the hour, on Production only, as a `GET` with
   `Authorization: Bearer <CRON_SECRET>`, at best effort: a run may be missed or doubled.
 - A shopper whose card was refused had only the manager's call.
@@ -48,11 +48,13 @@ password. Source: task `mono-reconcile`, the developer's approval at its gate of
 - **`expired` is `failed`.** For the shopper and the manager alike: no money, another try or a call.
 - **The return.** A card still waiting, with an invoice, is asked of mono for at most three seconds
   while the page renders (`getReturnedOrder`), and the order is read again whatever came of it, as
-  the webhook may have moved it meanwhile. No answer shows what the order has.
+  the webhook may have moved it meanwhile. No answer shows what the order has. A failed card is asked
+  of too since adr-20261222-card-payment-goes-on-with-the-same-invoice.
 - **The cron.** `GET /api/mono/reconcile`, a root endpoint in `payload.config`, at 03:00 UTC
   (`vercel.json`): at most the 20 oldest card invoices still `awaiting`, older than 10 minutes and
   younger than a week, each asked of mono for at most five seconds, one failure not stopping the
-  rest. `CRON_SECRET` is compared in constant time before anything is read; with none on the server
+  rest; and since adr-20261222-card-payment-goes-on-with-the-same-invoice, by a second query, at most 20
+  failed ones whose order changed in the last two days. `CRON_SECRET` is compared in constant time before anything is read; with none on the server
   it refuses everyone.
   Exactly this method and path pass the site password. A Production build with `MONO_TOKEN` and no
   `CRON_SECRET` fails.

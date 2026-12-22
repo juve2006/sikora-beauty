@@ -28,8 +28,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: t('thanks'), robots: { index: false } };
 }
 
-// Where a card stands, as the shopper is back from monobank's page: paid; waiting for the bank's
-// word, as neither its webhook nor mono itself has said yet; or not paid — failed, or never sent to
+// Where a card stands, as the shopper is back from monobank's page: paid; open, as mono says nobody
+// has paid yet; waiting for the bank's word, as neither its webhook nor mono itself has said yet; or
+// not paid — failed, or never sent to
 // mono, as the browser left before the invoice — and the shopper tries again or the manager calls. A
 // cancelled or refunded order says no more.
 const cardState = (
@@ -37,9 +38,8 @@ const cardState = (
 ) => {
   if (order.cancelled || order.paymentStatus === 'refunded') return undefined;
   if (order.paymentStatus === 'paid') return 'paid';
-  return order.paymentStatus === 'awaiting' && order.invoiced
-    ? 'waiting'
-    : 'failed';
+  if (order.paymentStatus !== 'awaiting' || !order.invoiced) return 'failed';
+  return order.invoiceOpen ? 'open' : 'waiting';
 };
 
 // Where the checkout leads once the order is placed. The address carries the order's secret, never
@@ -63,6 +63,7 @@ const ThanksPage = async ({ params, searchParams }: Props) => {
         transfer={order && details && { details, total: order.total }}
         card={order?.payment === 'card' ? cardState(order) : undefined}
         again={token && `?t=${token}`}
+        payUrl={order?.payUrl}
         retry={
           token && order?.retry ? { token, email: customer?.email } : undefined
         }

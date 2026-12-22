@@ -5,6 +5,7 @@ import type { Endpoint, Payload } from 'payload';
 import {
   MONO_API,
   RECONCILE_AFTER,
+  RECONCILE_FAILED_WITHIN,
   RECONCILE_LIMIT,
   RECONCILE_WITHIN,
   SITE_URL,
@@ -12,6 +13,7 @@ import {
 import { fromCron } from '@/lib/cron';
 import { monoPayment, movesTo } from '@/lib/orders';
 import { whatFailed } from '@/lib/utils';
+import type { PaymentStatus } from '@/types';
 import {
   monoError,
   monoEvent,
@@ -77,7 +79,8 @@ export const invoiceStatus = async (invoiceId: string, timeout?: number) =>
 // Moves the order of an invoice by mono's word: `true` when this call moved it. One statement, so a
 // webhook, a shopper's return and the cron saying the same thing move it once and tell the manager
 // once; a repeat or an old word finds nothing to move. It goes past `keepPaymentForward`, which
-// refuses anyone changing a card's payment through Payload, and asks the table of it itself.
+// refuses anyone changing a card's payment through Payload, and asks the table of it itself. Money
+// for an order cancelled meanwhile is still money: the order is paid, and the manager gives it back.
 export async function settle(
   payload: Payload,
   invoiceId: string,
@@ -98,11 +101,13 @@ export async function settle(
   });
   if (!order) return false;
   if (next === 'paid' || next === 'failed') {
+    const event =
+      next === 'paid' && order.status === 'cancelled' ? 'paidCancelled' : next;
     after(async () => {
       // Loaded here, not at the top: telegram.ts is `server-only`, and payload.config loads this file.
       const { cardMessage, sendTelegram } = await import('@/lib/telegram');
       await sendTelegram(
-        cardMessage({ id: order.id, total: order.total }, next, SITE_URL),
+        cardMessage({ id: order.id, total: order.total }, event, SITE_URL),
       ).catch((error) => console.error('Telegram:', whatFailed(error)));
     });
   }
@@ -190,7 +195,9 @@ export const monoWebhook: Endpoint = {
 // mono and moved as its webhook would have. Past the site password (src/proxy.ts), and nothing is
 // read before the secret holds. Younger invoices are left to their shoppers; one mono cannot answer
 // for is logged and the rest go on, until a week has passed and it stops taking a place among the
-// oldest. An `expired` invoice has no webhook at all, so this is its way.
+// oldest. An `expired` invoice has no webhook at all, so this is its way. A card that failed may have
+// been paid since, so the failed ones that lately changed are asked of too, in places of their own:
+// failed is where most stay, and they would keep the waiting ones out.
 export const monoReconcile: Endpoint = {
   path: '/mono/reconcile',
   method: 'get',
@@ -199,34 +206,36 @@ export const monoReconcile: Endpoint = {
       return Response.json({ error: 'secret' }, { status: 401 });
 
     // No visitor's read: the cron's, once its secret holds, and only the invoices are selected.
-    const { docs } = await req.payload.find({
-      collection: 'orders',
-      where: {
-        and: [
-          { payment: { equals: 'card' } },
-          { paymentStatus: { equals: 'awaiting' } },
-          { monoInvoiceId: { exists: true } },
-          {
-            createdAt: {
-              less_than: new Date(Date.now() - RECONCILE_AFTER).toISOString(),
-            },
-          },
-          {
-            createdAt: {
-              greater_than: new Date(
-                Date.now() - RECONCILE_WITHIN,
-              ).toISOString(),
-            },
-          },
-        ],
-      },
-      sort: 'createdAt',
-      depth: 0,
-      limit: RECONCILE_LIMIT,
-      pagination: false,
-      overrideAccess: true,
-      select: { monoInvoiceId: true },
-    });
+    const ago = (time: number) => new Date(Date.now() - time).toISOString();
+    const oldest = (
+      paymentStatus: PaymentStatus,
+      since: 'createdAt' | 'updatedAt',
+      within: number,
+    ) =>
+      req.payload.find({
+        collection: 'orders',
+        where: {
+          and: [
+            { payment: { equals: 'card' } },
+            { paymentStatus: { equals: paymentStatus } },
+            { monoInvoiceId: { exists: true } },
+            { [since]: { less_than: ago(RECONCILE_AFTER) } },
+            { [since]: { greater_than: ago(within) } },
+          ],
+        },
+        sort: since,
+        depth: 0,
+        limit: RECONCILE_LIMIT,
+        pagination: false,
+        overrideAccess: true,
+        select: { monoInvoiceId: true },
+      });
+    const docs = (
+      await Promise.all([
+        oldest('awaiting', 'createdAt', RECONCILE_WITHIN),
+        oldest('failed', 'updatedAt', RECONCILE_FAILED_WITHIN),
+      ])
+    ).flatMap((found) => found.docs);
     const results = await Promise.allSettled(
       docs.map(async ({ monoInvoiceId }) => {
         const { status } = await invoiceStatus(monoInvoiceId ?? '', 5_000);

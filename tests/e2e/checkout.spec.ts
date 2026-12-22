@@ -187,14 +187,22 @@ const invoiceOf = async (id: number) => {
   );
   return rows[0];
 };
-const toMono = async (page: Page, email = 'olena@example.com') => {
-  await addSerum(page, '', uk);
-  await page.getByLabel(uk.Checkout.settlement).fill('Бров');
+const fillCardOrder = async (
+  page: Page,
+  email = 'olena@example.com',
+  m: typeof uk = uk,
+  prefix = '',
+) => {
+  await addSerum(page, prefix, m);
+  await page.getByLabel(m.Checkout.settlement).fill('Бров');
   await page.getByRole('button', { name: /Бровари/ }).click();
   await page.getByRole('button', { name: /Відділення №1/ }).click();
-  await fillContacts(page, uk, 'card');
-  await page.getByLabel(uk.Checkout.email).fill(email);
-  await page.getByRole('button', { name: uk.Checkout.submit }).click();
+  await fillContacts(page, m, 'card');
+  await page.getByLabel(m.Checkout.email).fill(email);
+};
+const toMono = async (page: Page, m?: typeof uk, prefix?: string) => {
+  await fillCardOrder(page, undefined, m, prefix);
+  await page.getByRole('button', { name: (m ?? uk).Checkout.submit }).click();
   await expect(page).toHaveURL(/^http:\/\/127\.0\.0\.1:4012\/pay\//);
   const invoice = new URL(page.url()).pathname.split('/')[2];
   const { rows } = await database.query(
@@ -218,6 +226,86 @@ test('pays by card on monobank’s page', async ({ page }) => {
   });
   // The ordered lines left the cart as the page went to mono.
   await expect.poll(() => cartInBrowser(page)).toBe('[]');
+});
+
+// Task `card-return`: the shopper leaves mono's page without paying.
+for (const [locale, m, prefix] of [
+  ['uk', uk, ''],
+  ['en', en, '/en'],
+] as const) {
+  test(`Back from monobank’s page leads to the order, paid on the same invoice (${locale})`, async ({
+    page,
+  }) => {
+    const invoice = await toMono(page, m, prefix);
+    await page.goBack();
+    const id = await thanked(page);
+    expect(new URL(page.url()).pathname).toBe(`${prefix}/cart/thanks`);
+    await expect(page.getByRole('status')).toHaveText(m.Checkout.cardOpen);
+    await expect.poll(() => cartInBrowser(page)).toBe('[]');
+
+    await page.getByRole('link', { name: m.Checkout.cardContinue }).click();
+    await expect(page).toHaveURL(`http://127.0.0.1:4012/pay/${invoice}`);
+    await page.getByRole('link', { name: 'Оплатити' }).click();
+    expect(await thanked(page)).toBe(id);
+    await expect(page.getByRole('status')).toHaveText(m.Checkout.cardPaid);
+    await expect(
+      page.getByRole('link', { name: m.Checkout.cardContinue }),
+    ).toHaveCount(0);
+    expect(await invoiceOf(id)).toEqual({
+      mono_invoice_id: invoice,
+      payment_status: 'paid',
+    });
+  });
+}
+
+// A browser that keeps the page left in its memory shows it again on «Back». This one never does, so
+// the way to mono is called off, which leaves the page where it was, and the page is told it is back.
+test('a page brought back from the browser’s memory is read again', async ({
+  page,
+}) => {
+  const back = () =>
+    page.evaluate(() =>
+      window.dispatchEvent(
+        new PageTransitionEvent('pageshow', { persisted: true }),
+      ),
+    );
+  await page.route('http://127.0.0.1:4012/pay/**', (route) =>
+    route.abort('aborted'),
+  );
+  await fillCardOrder(page);
+  await page.getByRole('button', { name: uk.Checkout.submit }).click();
+  await expect(page).toHaveURL(/\/cart\/thanks\?t=/);
+  await back();
+  const id = await thanked(page);
+  await expect(page.getByRole('status')).toHaveText(uk.Checkout.cardOpen);
+
+  const { mono_invoice_id: invoice } = await invoiceOf(id);
+  const left = page.waitForEvent('requestfailed');
+  await page.getByRole('link', { name: uk.Checkout.cardContinue }).click();
+  await left;
+  await monoStub(`send/${invoice}/success`);
+  await expect(page.getByRole('status')).toHaveText(uk.Checkout.cardOpen);
+  await back();
+  await expect(page.getByRole('status')).toHaveText(uk.Checkout.cardPaid);
+});
+
+test('an invoice whose answer was lost on the way is still paid from the thanks', async ({
+  page,
+}) => {
+  // `payByCard`'s request alone: it carries the order's secret first.
+  await page.route('**/cart', async (route) => {
+    if (!/^\["[\w-]{22}",/.test(route.request().postData() ?? ''))
+      return route.fallback();
+    await route.fetch();
+    return route.abort();
+  });
+  await fillCardOrder(page);
+  const id = await placed(page, uk);
+
+  await expect(page.getByRole('status')).toHaveText(uk.Checkout.cardOpen);
+  const { mono_invoice_id: invoice } = await invoiceOf(id);
+  await page.getByRole('link', { name: uk.Checkout.cardContinue }).click();
+  await expect(page).toHaveURL(`http://127.0.0.1:4012/pay/${invoice}`);
 });
 
 test('a card the bank refused is told, tried again on a new invoice and paid', async ({
@@ -306,9 +394,13 @@ test('the daily cron settles an invoice nobody came back for, and only with its 
 
 test('waits for the bank’s word, and a refresh shows it', async ({ page }) => {
   const invoice = await toMono(page);
+  await monoStub(`set/${invoice}/processing`);
   await page.getByRole('link', { name: 'Пізніше' }).click();
   await thanked(page);
   await expect(page.getByRole('status')).toHaveText(uk.Checkout.cardWaiting);
+  await expect(
+    page.getByRole('link', { name: uk.Checkout.cardContinue }),
+  ).toHaveAttribute('href', `http://127.0.0.1:4012/pay/${invoice}`);
 
   await fetch(`http://127.0.0.1:4012/send/${invoice}/success`);
   await page.getByRole('link', { name: uk.Checkout.refresh }).click();
@@ -316,12 +408,7 @@ test('waits for the bank’s word, and a refresh shows it', async ({ page }) => 
 });
 
 test('a card mono makes no invoice for becomes a link', async ({ page }) => {
-  await addSerum(page, '', uk);
-  await page.getByLabel(uk.Checkout.settlement).fill('Бров');
-  await page.getByRole('button', { name: /Бровари/ }).click();
-  await page.getByRole('button', { name: /Відділення №1/ }).click();
-  await fillContacts(page, uk, 'card');
-  await page.getByLabel(uk.Checkout.email).fill('down@example.com');
+  await fillCardOrder(page, 'down@example.com');
   const id = await placed(page, uk);
 
   await expect(page.getByText(uk.Checkout.linkText)).toBeVisible();

@@ -122,12 +122,15 @@ export const PAYMENT_STATUSES = [
 
 // monobank acquiring's API; MONO_API_URL replaces it for the e2e tests' stub.
 export const MONO_API = 'https://api.monobank.ua';
-// The daily reconciliation leaves an invoice younger than the first to its shopper's return, gives
-// up on one older than the second, as mono cannot answer for it, and asks of at most the third, the
-// oldest first: within what a Vercel function may take.
+// The daily reconciliation leaves an invoice younger than the first to its shopper's return and gives
+// up on one older than the second, as mono cannot answer for it. A card that failed is asked of for two
+// days after its order last changed: an invoice lives for one, and a daily run may be missed. Of each
+// kind it asks at most the limit, the oldest first and all at once: within what a Vercel function may
+// take.
 export const RECONCILE_AFTER = 10 * 60_000;
 export const RECONCILE_WITHIN = 7 * 24 * 60 * 60_000;
 export const RECONCILE_LIMIT = 20;
+export const RECONCILE_FAILED_WITHIN = 2 * 24 * 60 * 60_000;
 
 // A parcel's box as the waybill form starts it, in kilograms and centimetres.
 export const WAYBILL_BOX = {

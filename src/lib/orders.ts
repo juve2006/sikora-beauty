@@ -104,11 +104,19 @@ const monoPayments: Partial<Record<string, PaymentStatus>> = {
   reversed: 'refunded',
 };
 
-// What an invoice's status from monobank makes of an order's payment, or nothing for a status still
-// on its way (`created`, `processing`, `hold`). mono moves an invoice only forward itself, so a word
+// What an invoice's status from monobank makes of an order's payment, or nothing for a status that
+// settles none (`created`, `processing`, `hold`). mono moves an invoice only forward itself, so a word
 // `movesTo` refuses is a repeat or an old one. `expired` is `failed`: for the shopper and the manager
 // alike there is no money, and another try or a call.
 export const monoPayment = (status: string) => monoPayments[status];
+
+// Whether nobody has paid an invoice yet, as against a payment on its way. mono's documentation does
+// not say so of `created`; its name does (adr-20261222-card-payment-goes-on-with-the-same-invoice).
+export const nobodyPaidYet = (status?: string) => status === 'created';
+
+// A shopper pays by card on the site only for an order still going: money for one already sent may have
+// been taken another way.
+export const going: OrderStatus[] = ['new', 'confirmed'];
 
 // Whether the shopper may ask monobank for another invoice: the order is still going, nothing is
 // paid, and its invoice was refused or never made.
@@ -119,9 +127,20 @@ export const cardRetryable = ({
   monoInvoiceId,
 }: Pick<Order, 'payment' | 'status' | 'paymentStatus' | 'monoInvoiceId'>) =>
   payment === 'card' &&
-  (status === 'new' || status === 'confirmed') &&
+  going.includes(status) &&
   (paymentStatus === 'failed' ||
     (paymentStatus === 'awaiting' && !monoInvoiceId));
+
+// monobank's page for a shopper to go on with an invoice still open, or nothing once the order is not
+// going or waits for no money, or while its page was not kept.
+export const cardPayUrl = ({
+  status,
+  paymentStatus,
+  monoPageUrl,
+}: Pick<Order, 'status' | 'paymentStatus' | 'monoPageUrl'>) =>
+  going.includes(status) && paymentStatus === 'awaiting' && monoPageUrl
+    ? monoPageUrl
+    : undefined;
 
 // Why the button may not make this order's waybill, or nothing when it may: the admin's form shows
 // the reason and the endpoint refuses by it. A number whose parcel Nova Poshta says was deleted no

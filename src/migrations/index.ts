@@ -25,6 +25,7 @@ import * as migration_20261217_151132_banner_phone_photo from './20261217_151132
 import * as migration_20261217_164025_product_sale_price from './20261217_164025_product_sale_price';
 import * as migration_20261221_191508_shelf_colours from './20261221_191508_shelf_colours';
 import * as migration_20261221_200907_photo_cutouts from './20261221_200907_photo_cutouts';
+import * as migration_20261221_222921_card_return from './20261221_222921_card_return';
 
 export const migrations = [
   {
@@ -160,6 +161,11 @@ export const migrations = [
   {
     up: migration_20261221_200907_photo_cutouts.up,
     down: migration_20261221_200907_photo_cutouts.down,
-    name: '20261221_200907_photo_cutouts'
+    name: '20261221_200907_photo_cutouts',
+  },
+  {
+    up: migration_20261221_222921_card_return.up,
+    down: migration_20261221_222921_card_return.down,
+    name: '20261221_222921_card_return'
   },
 ];

@@ -14,7 +14,7 @@ paths:
   - src/collections/orders.ts
   - "src/app/*/(shop)/cart/**"
 summary: "Why a card is paid on monobank's page right after ordering: the payments module makes the invoice, the webhook passes the site password by its signature, and the payment status moves by one table"
-reviewed_at: 2026-11-09
+reviewed_at: 2026-12-22
 ---
 # A shopper pays by card on monobank's page right after ordering; the payments module makes the invoice and only mono's signed webhook moves a card's payment status
 
@@ -68,7 +68,9 @@ back, the cron and `expired` — is the task `mono-reconcile`.
   failed cards are told in Telegram; a refund is made by hand in mono's cabinet and its webhook marks
   the order «Повернено».
 - The thank-you page for a card: paid; waiting for the bank, with «Оновити», while the invoice is made
-  and nothing came back; otherwise failed, and the manager calls.
+  and nothing came back; otherwise failed, and the manager calls. Since
+  adr-20261222-card-payment-goes-on-with-the-same-invoice also not paid yet, with mono's page to go on
+  with.
 
 ## Alternatives
 
