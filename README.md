@@ -14,7 +14,8 @@ one — and the Payload admin at `/admin`. The home page, `/about` and any other
 the admin under «Сторінки» from blocks — a banner across the page with a photo behind its title (above it on a phone or a tablet,
 which may get a photo of its own; without a title the banner is a finished picture, whole and linked),
 subtitle, text, button and the store's three promises (a page's banners, wherever they stand, become one
-slider with arrows and «01 — 03»), a collection's products, tiles into the
+slider with arrows and «01 — 03»), products of a collection, a category or a brand (as cards, as a shelf
+of packs in a row or as the store's large showcase, the last two of what is in stock only), tiles into the
 catalog, a strip of the brands' logos, the blog's three newest posts, a consultation invitation, a
 text — and change without a deploy. The blog at `/blog` lists the posts written under «Сторінки →
 Блог» from the same blocks, the newest first, twelve to a page, each at `/blog/<slug>` with its day and
@@ -41,8 +42,8 @@ through first, and puts a product's old gallery back by `restore` (`src/db/photo
 its model, about 600 MB, is installed beside it in `.ai/runtime/photo-white/`, not with the project,
 and can go when the catalog is done, but for `restore.csv`);
 `npm run photo-cutouts` puts beside each product photo the same product with no background, for the
-coloured shelves of the coming home page, from sheets the developer looks through first
-(`src/db/photo-cutouts.ts` says how); the storefront does not show them yet. A published
+shelves and the showcase, from sheets the developer looks through first
+(`src/db/photo-cutouts.ts` says how); a product without one stands there on a white tile. A published
 product has its page at `/product/<slug>` (`/en/product/<slug>`): photos with the store's mark,
 added when a photo is shown where cosmetika.com.ua's mark stood, which it covers, the photo's
 backdrop carried out to the card's frame (the file in Blob stays without the mark; a photo's admin page shows
@@ -176,8 +177,8 @@ production build — `npm run build` first — against a throwaway database: its
 UI strings live in `messages/uk.json` and `messages/en.json`; both keep the same keys. The
 storefront's colours, fonts (Onest, and Playfair Display for headings) and radii are tokens in
 `src/app/[locale]/globals.css`, the header a scope of its own there. The owner can replace the four
-brand colours — the olive, the cream, the shelf's lavender and the highlight's pink, the last two
-waiting for the new home page — at «Сторінки → Кольори сайту»: `src/lib/palette.ts` mixes
+brand colours — the olive, the cream, the shelf's lavender and the highlight's pink — at
+«Сторінки → Кольори сайту»: `src/lib/palette.ts` mixes
 the other colours and the dark theme from them, refuses a choice whose text would be hard to read,
 and the store's pages take it without a deploy; the favicon, the photo mark, the admin and the
 error red keep the store's colours. The storefront's components

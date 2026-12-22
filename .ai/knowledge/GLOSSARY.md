@@ -219,6 +219,24 @@ title is a *finished picture* — the owner's image with its text drawn in, show
 Informal synonyms: блок, секція.
 Use in: source code, schema, documentation.
 
+## Shelf
+
+A products block whose packs stand without their background in a row on a board, each with its brand,
+name, price and cart button: a few products of a collection, a category or a brand, in stock only. A
+look of the products block (`look` `shelf`), never a block of its own.
+
+Informal synonyms: полиця, ряд товарів.
+Use in: source code, schema, UI strings («Полиця»), documentation.
+
+## Showcase
+
+A products block as the store's large shelf: a big title, a few words and a button over packs on a dark
+strip, a brand and a price under each. The other look of the products block (`look` `showcase`); on the
+home page it holds the bestsellers.
+
+Informal synonyms: вітрина, вітрина магазину.
+Use in: source code, schema, UI strings («Вітрина»), documentation.
+
 ## Search Synonym
 
 A group of spellings search takes for one another — a brand as shoppers write it in Cyrillic, an
@@ -463,8 +481,8 @@ Use in: source code, documentation.
 
 The storefront's four brand colours the owner picks in the admin — the main colour (`primary`, the
 olive), the background (`background`, the cream), the shelf (`shelf`, «Колір полиць», what products
-stand on) and the highlight (`highlight`, «Акцент», the button to notice; never `accent`, which is the
-hover tint). Every other colour token and the dark theme are mixed from the first two, all but the
+stand on) and the highlight (`highlight`, «Акцент», the button to notice and the ground of a shelf that
+takes it; never `accent`, which is the hover tint). Every other colour token and the dark theme are mixed from the first two, all but the
 error red, which stays the store's. Global `site-colours`, «Сторінки → Кольори сайту»; an empty field is the
 store's own colour.
 

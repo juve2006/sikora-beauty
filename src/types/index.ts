@@ -173,6 +173,11 @@ export type CardProduct = Pick<
 };
 export type Photo = { url: string; alt: string };
 
+// A product's photo without its background, as a shelf shows it.
+export type Cutout = { url: string; width: number; height: number };
+// A product on a shelf or in the showcase; without a cut-out it stands there on a white tile.
+export type ShelfProduct = { id: number; card: CardProduct; cutout?: Cutout };
+
 // The owner's price list.
 export type PricedProduct = {
   id: number;

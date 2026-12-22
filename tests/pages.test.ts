@@ -82,6 +82,39 @@ describe('a page', () => {
   });
 });
 
+describe('a products block', () => {
+  const { fields } = pageBlocks.find(({ slug }) => slug === 'products')!;
+  const field = (name: string) =>
+    fields.find((field) => 'name' in field && field.name === name) as
+      (Field & { required?: boolean; defaultValue?: unknown }) | undefined;
+  const asks = (name: string, siblingData: object) =>
+    Boolean(field(name)?.required) &&
+    field(name)?.admin?.condition?.({}, siblingData, {} as never);
+
+  // Payload validates a field only while its condition holds.
+  it('asks for a category or a brand once the products come from one, and only then', () => {
+    expect(asks('category', { collection: 'category' })).toBe(true);
+    expect(asks('brand', { collection: 'brand' })).toBe(true);
+    for (const collection of ['new', 'bestsellers', 'sets', 'minis', 'brand'])
+      expect(asks('category', { collection })).toBe(false);
+    for (const collection of [
+      'new',
+      'bestsellers',
+      'sets',
+      'minis',
+      'category',
+    ])
+      expect(asks('brand', { collection })).toBe(false);
+  });
+
+  it('is cards until the owner picks another look', () => {
+    expect(field('look')).toMatchObject({
+      required: true,
+      defaultValue: 'cards',
+    });
+  });
+});
+
 describe('the admin link', () => {
   it('shows only for a signed-in role', () => {
     const shown = (body: unknown) =>

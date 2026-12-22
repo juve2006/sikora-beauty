@@ -4,13 +4,14 @@ import config from '@payload-config';
 import { getPayload, type Where } from 'payload';
 import { cache } from 'react';
 
-import type { Config, Product } from '@/payload-types';
+import type { Config, Media, Product } from '@/payload-types';
 
-import type { ListingProduct } from '@/types';
+import type { Cutout, ListingProduct } from '@/types';
 import {
   brandName,
   cardPrices,
   paidPrice,
+  populated,
   productPhotos,
 } from '@/lib/product-page';
 
@@ -73,6 +74,31 @@ const termSlugs = (
     term && typeof term === 'object' && term.slug ? [term.slug] : [],
   );
 
+// The first photo's cut-out, by its id: the depth of these reads ends at the photo.
+const cutoutId = (images: Product['images']) => {
+  const cutout = populated<Media>(images)[0]?.cutout;
+  return typeof cutout === 'object' ? cutout?.id : cutout;
+};
+
+// The cut-outs a shelf shows, by id. One whose size is not known is left out: a pack is as wide as its
+// proportions say (src/lib/shelf.ts).
+export async function getCutouts(ids: number[]) {
+  if (ids.length === 0) return new Map<number, Cutout>();
+  const payload = await getPayload({ config });
+  const { docs } = await payload.find({
+    collection: 'media',
+    where: { id: { in: ids } },
+    depth: 0,
+    pagination: false,
+    overrideAccess: false,
+  });
+  return new Map(
+    docs.flatMap(({ id, url, width, height }) =>
+      url && width && height ? [[id, { url, width, height }] as const] : [],
+    ),
+  );
+}
+
 // Every published product a list may show, with what its card shows and its terms' slugs.
 // ponytail: the whole zone in memory for listing.ts; a query per facet when a zone holds thousands.
 export async function getListingProducts(where: Where, locale: Locale) {
@@ -124,6 +150,7 @@ export async function getListingProducts(where: Where, locale: Locale) {
       concern: termSlugs(product.skinConcerns),
       brand: termSlugs([product.brand]),
     },
+    cutout: cutoutId(product.images),
     card: {
       id: product.id,
       name: product.name,

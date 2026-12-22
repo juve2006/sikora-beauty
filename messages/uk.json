@@ -79,6 +79,7 @@
     "toCart": "У кошик",
     "addProduct": "У кошик: {name}",
     "inCart": "У кошику",
+    "inCartProduct": "У кошику: {name}",
     "outOfStock": "Цього товару зараз немає — додати в кошик не можна.",
     "photo": "Фото {n} з {total}",
     "noPhoto": "Фото ще немає",
@@ -220,6 +221,8 @@
       "sets": "Усі набори",
       "minis": "Усі мініатюри"
     },
+    "seeAll": "Дивитися всі",
+    "productCount": "{count, plural, one {# засіб} few {# засоби} many {# засобів} other {# засобу}}",
     "allBrands": "Усі бренди",
     "previousBrands": "Попередні бренди",
     "nextBrands": "Наступні бренди"

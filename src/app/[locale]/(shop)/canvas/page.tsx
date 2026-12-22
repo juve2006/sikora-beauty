@@ -10,6 +10,7 @@ import type {
   CardProduct,
   FinderQuestion,
   Menu,
+  ShelfProduct,
 } from '@/types';
 import type { Media } from '@/payload-types';
 import { routing } from '@/i18n/routing';
@@ -72,6 +73,8 @@ import PageBlocks from '@/components/shared/blocks/page-blocks';
 import BrandStrip from '@/components/shared/blocks/brand-strip';
 import BrandTile from '@/components/shared/brand/brand-tile';
 import ProductGrid from '@/components/shared/blocks/product-grid';
+import ProductShelf from '@/components/shared/blocks/product-shelf';
+import ProductShowcase from '@/components/shared/blocks/product-showcase';
 import TextBlock from '@/components/shared/blocks/text-block';
 import TileGrid from '@/components/shared/blocks/tile-grid';
 import { Badge } from '@/components/ui/badge';
@@ -157,6 +160,12 @@ const samples = [
   '/samples/tube.svg',
 ];
 
+const cutouts = [
+  { url: '/samples/bottle-cutout.svg', width: 120, height: 270 },
+  { url: '/samples/jar-cutout.svg', width: 180, height: 170 },
+  { url: '/samples/tube-cutout.svg', width: 100, height: 260 },
+];
+
 const madeToOrderDays = [1, 3, 5];
 
 type Props = { params: Promise<{ locale: string }> };
@@ -168,6 +177,7 @@ const CanvasPage = async ({ params }: Props) => {
   const t = await getTranslations('Canvas');
   const consultation = await getTranslations('Consultation');
   const nav = await getTranslations('Nav');
+  const blocks = await getTranslations('Page');
   const catalog = await getTranslations('Catalog');
   const sampleProduct = { id: 0, name: t('sampleName') };
   const sampleCustomer = {
@@ -215,6 +225,20 @@ const CanvasPage = async ({ params }: Props) => {
     photo: photos[0],
     ...overrides,
   });
+  // The second during a discount, the third with no cut-out yet, the fourth with no photo at all; all
+  // of the brand with the longest name, which a slim pack is narrower than.
+  const packs = (length: number): ShelfProduct[] =>
+    Array.from({ length }, (_, index) => ({
+      id: 900001 + index,
+      card: card({
+        name: index === 1 ? t('samplePostLong') : t('sampleName'),
+        brand: t('sampleBrand2'),
+        regularPrice: index === 1 ? 155000 : undefined,
+        photo: index === 3 ? undefined : photos[index % 3],
+      }),
+      cutout: index === 2 || index === 3 ? undefined : cutouts[index % 3],
+    }));
+  const all = { href: '/catalog/face', label: blocks('seeAll') };
   const post = (overrides: Partial<CardPost>): CardPost => ({
     slug: 'sample',
     title: t('samplePost'),
@@ -702,7 +726,7 @@ const CanvasPage = async ({ params }: Props) => {
         <Section title="ProductGrid">
           <ProductGrid
             title={nav('collections')}
-            collection="new"
+            {...all}
             products={[
               card({}),
               card({ photo: photos[1] }),
@@ -710,6 +734,49 @@ const CanvasPage = async ({ params }: Props) => {
               card({ photo: undefined }),
             ].map((product, id) => ({ id, card: product }))}
           />
+        </Section>
+
+        <Section title="ProductShelf">
+          <div className="flex flex-col gap-5">
+            {(
+              [
+                ['page', 4],
+                ['tint', 5],
+                ['highlight', 7],
+                ['page', 9],
+                ['page', 1],
+              ] as const
+            ).map(([tone, length]) => (
+              <Specimen key={length} label={`tone=${tone}, ${length}`}>
+                <div className="w-full">
+                  <ProductShelf
+                    {...all}
+                    title={t('sampleZone')}
+                    count={length * 7}
+                    tone={tone}
+                    products={packs(length)}
+                  />
+                </div>
+              </Specimen>
+            ))}
+          </div>
+        </Section>
+
+        <Section title="ProductShowcase">
+          <div className="flex flex-col gap-5">
+            {[1, 5, 9, 12].map((length) => (
+              <Specimen key={length} label={`${length}`}>
+                <div className="w-full">
+                  <ProductShowcase
+                    {...all}
+                    title={t('heading')}
+                    text={length === 5 ? t('sampleShort') : null}
+                    products={packs(length)}
+                  />
+                </div>
+              </Specimen>
+            ))}
+          </div>
         </Section>
 
         <Section title="PostGrid">
@@ -761,6 +828,9 @@ const CanvasPage = async ({ params }: Props) => {
               className="text-3xl font-semibold tracking-tight"
             />
             <ProductPrice price={124550} className="font-semibold" />
+          </Specimen>
+          <Specimen label="stacked: 114800 / 135000">
+            <ProductPrice price={114800} regularPrice={135000} stacked />
           </Specimen>
           <Specimen label="discount: 114800 / 135000">
             <ProductPrice
@@ -821,6 +891,27 @@ const CanvasPage = async ({ params }: Props) => {
                 name={t('sampleName')}
               />
             </div>
+          </Specimen>
+          <Specimen label="a shelf's, round: in the cart / out of stock / this browser's">
+            <AddToCart
+              id={900001}
+              availability="in_stock"
+              name={t('sampleName')}
+              round
+              inCart
+            />
+            <AddToCart
+              id={900001}
+              availability="out_of_stock"
+              name={t('sampleName')}
+              round
+            />
+            <AddToCart
+              id={900001}
+              availability="in_stock"
+              name={t('sampleName')}
+              round
+            />
           </Specimen>
         </Section>
 

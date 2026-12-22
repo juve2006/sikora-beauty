@@ -14,7 +14,7 @@ paths:
   - "src/app/*/(shop)/layout.tsx"
   - "src/app/*/globals.css"
 summary: The owner picks the storefront's main, background, shelf and highlight colours in «Кольори сайту»; palette() mixes every other token and the dark theme from them, a save is refused below WCAG AA, and the favicon, photo mark, admin and error red keep the store's colours; refines the rosynaskin look
-reviewed_at: 2026-12-21
+reviewed_at: 2026-12-22
 ---
 # The owner changes the storefront's two brand colours in the admin; every other colour is mixed from them
 
@@ -23,7 +23,8 @@ and the owner can now replace its two codes without a deploy.
 
 Since task `shelf-colours` (2026-12-21, the developer's word on the new home page) the owner picks
 four: «Колір полиць» (`shelf`, `#b9a0de` by default), what products stand on, and «Акцент»
-(`highlight`, `#f7a8bd`), the button to notice. Two colours could not give them: the lavender mixed
+(`highlight`, `#f7a8bd`), the button to notice and, since task `product-shelf`, the ground of a shelf that
+takes it. Two colours could not give them: the lavender mixed
 from the plum and its page is a greyish pink. The text on both is the theme's text, as the main colour
 on the shelf is not readable in every palette. A lighter shade of the shelf is a share of it over the
 page (`bg-shelf/45`), not a third field, and the save checks the text on each share a block may take

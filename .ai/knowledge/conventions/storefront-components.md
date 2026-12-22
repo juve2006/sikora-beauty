@@ -15,7 +15,7 @@ paths:
   - "src/components/shared/**"
   - "src/components/ui/**"
 summary: "What a storefront component may, must and must not do: tokens only, both themes, strings from messages, on /canvas; how shadcn components and its agent skill are added"
-reviewed_at: 2026-12-21
+reviewed_at: 2026-12-22
 ---
 # Storefront components take their look from the theme tokens
 
@@ -50,8 +50,9 @@ MUST NOT: use a raw colour, font or radius value; import from @payloadcms/ui; re
   which renames the generic tokens (adr-20261112-header-strip-and-banner); what renders inline inside
   such a scope but must look like the page stands in the selector lists of `:root` and `.dark`.
 - On `bg-shelf` and its shades (`bg-shelf/45`) text is `shelf-foreground` only, the one the save checks
-  there: `muted-foreground`, `primary` and `destructive` fall below 4.5 : 1 on it in some palettes. A
-  block that puts a component on a shelf renames `--foreground` and `--muted-foreground` inside itself,
+  there: `muted-foreground`, `primary` and `destructive` fall below 4.5 : 1 on it in some palettes. On
+  `bg-highlight` it is `highlight-foreground` only, in both themes: the pink stays the same at night. A
+  block that puts a component on either renames `--foreground` and `--muted-foreground` inside itself,
   as `FooterContent` does, and a shade not in `SHADES` (`src/lib/palette.ts`) is added there first
   (adr-20261213-site-colours-from-the-admin).
 - `rounded-full` is a shape, not a radius value: a circle or a pill (the heart over a card's photo,
@@ -74,7 +75,7 @@ MUST NOT: use a raw colour, font or radius value; import from @payloadcms/ui; re
   for two forms side by side and for a cart's rows, whose price would otherwise sit too far from its
   name. A photo's `sizes` follows the widest cell it can get. Every column — the header's rows, the
   footer, each page — pads its content by `px-4 sm:px-6 lg:px-16`, 64 px from `lg` as the client's
-  home mockup has at 1440, and a banner leaves that padding by the same negative margins (task
+  home mockup has at 1440, and a banner, a shelf and the showcase leave that padding by the same negative margins (task
   `home-ui-fixes`).
 - A product photo's frame is `aspect-photo` (`--aspect-photo`, the mockup's card, 316 × 340): the
   card's, the gallery's and `NoPhoto`'s. The marked photos are made to it, so they fill it with

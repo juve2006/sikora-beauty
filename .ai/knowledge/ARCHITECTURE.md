@@ -114,7 +114,15 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
     shows the store's title and description. A block that reads the store's data (`Tiles`,
     `ProductsBlock`, `BrandsBlock`, `PostsBlock`) hands it to a component that only shows it (`TileGrid`,
     `ProductGrid`, `BrandStrip`, `PostGrid`),
-    which `/canvas` feeds with samples. Pages have no drafts: a save is live at once (adr-20261030-header-menu-and-pages-from-payload).
+    which `/canvas` feeds with samples. A `products` block takes its products from a collection, a zone or
+    category, or a brand, never from a list of the owner's own, which would keep showing what sold out
+    (`getBlockProducts`, `page.actions.ts`, which resolves a zone as the catalog's page does), and links that
+    page. Its look is cards, a Shelf (`ProductShelf`) or the Showcase (`ProductShowcase`): the last two take
+    only what is in stock and a category's brands in turn, since its newest are often one brand's, and stand
+    each pack by its cut-out (`getCutouts`, `product.actions.ts`), or on a white tile while it has none. A
+    pack's size comes from its cut-out's shape (`packWidth`, `src/lib/shelf.ts`), as nobody measured the
+    real ones. A block left with nothing to show, or whose category or brand was deleted, is hidden. Pages
+    have no drafts: a save is live at once (adr-20261030-header-menu-and-pages-from-payload).
   - The blog: the collection `posts`, «Сторінки → Блог» — a title, a slug, a day (`publishedAt`), a
     summary, a cover and the pages' blocks, with drafts; a visitor reads published posts only and
     versions are staff's (adr-20261114-blog-posts-from-page-blocks). `getPosts` and `getPost`
@@ -167,7 +175,8 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
   its access from there (adr-20261029-admin-roles, adr-20261103-customer-accounts).
 - **Catalog** — the admin group «Каталог». The storefront reads it through
   `src/lib/actions/product.actions.ts` — `getProduct` and `getRelated`, published products only, a
-  draft among related products left out, and `getListingProducts` for the lists — and
+  draft among related products left out, `getListingProducts` for the lists and `getCutouts` for a
+  shelf — and
   `category.actions.ts` — `getCatalogTerm`, `getSkinTerm`, `getFacets`; it derives what a page
   shows from a product in `src/lib/product-page.ts`, what a list shows from its products and query
   in `src/lib/listing.ts`: within a facet values are OR, across facets AND, and a value's count
@@ -227,7 +236,8 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
     server re-encodes or crops it in the same save, so a cropped or replaced
     photo gets a new name and a new marked address; photos have no focal point
     (adr-20261130-photo-crop-with-sharp). A product's photos reach the storefront only through
-    `productPhotos()` (`src/lib/product-page.ts`) as `/api/photo/v2/<id>/<filename>`: a root endpoint
+    `productPhotos()` (`src/lib/product-page.ts`) — but for the cut-outs on a shelf, which `getCutouts`
+    gives from their own address, with no mark — as `/api/photo/v2/<id>/<filename>`: a root endpoint
     of Payload (`src/lib/watermark.ts`), past the site password and admitted by
     `images.localPatterns`, fetches the original from its `url` and answers it with the store's mark
     where cosmetika's stood, covering it on a plain backdrop, and the backdrop carried out to the
@@ -444,8 +454,8 @@ it too, as the AI draft's (`ai-draft-call.ts`) — its schemas in
   `src/i18n`, `messages/`) — pages in `uk` at `/` and `en` at `/en` — the layout, its look,
   `/canvas`, the header, the pages, the product page, the catalog's lists, the consultation dialog,
   search, favorites, the cart and the care finder are built (above). Knows domains through
-  their actions, their pure helpers (`src/lib/listing.ts`, `src/lib/product-page.ts`) and their
-  schemas (`src/lib/validators.ts`); never through a collection — `AdminLink`'s `/api/users/me`
+  their actions, their pure helpers (`src/lib/listing.ts`, `src/lib/product-page.ts`,
+  `src/lib/shelf.ts`) and their schemas (`src/lib/validators.ts`); never through a collection — `AdminLink`'s `/api/users/me`
   is the one exception (adr-20261030-header-menu-and-pages-from-payload).
 - **Admin** (`src/app/(payload)/admin`, `src/components/admin/`) — Payload's admin in Ukrainian
   for the Owner and the Cosmetologist.
@@ -453,7 +463,7 @@ it too, as the AI draft's (`ai-draft-call.ts`) — its schemas in
   `listing.ts`, `product-page.ts`) — the model, the product page's queries and the lists'
   filters and facets are built (above); collections are not. Depends on nothing else.
 - **Pages** (`src/collections/pages.ts`, `posts.ts`, `page-blocks.ts`, `page.actions.ts`,
-  `post.actions.ts`) — the store's own pages and its blog, built (above). Its blocks show catalog data through the catalog's actions; depends on
+  `post.actions.ts`, `src/lib/shelf.ts`) — the store's own pages and its blog, built (above). Its blocks show catalog data through the catalog's actions; depends on
   catalog.
 - **Search** (`src/lib/search.ts`, `search.actions.ts`, `suggest.actions.ts`, `search-synonyms`,
   `search-misses`) — built (above). Depends on catalog.
