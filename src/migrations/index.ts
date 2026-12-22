@@ -27,6 +27,7 @@ import * as migration_20261221_191508_shelf_colours from './20261221_191508_shel
 import * as migration_20261221_200907_photo_cutouts from './20261221_200907_photo_cutouts';
 import * as migration_20261221_222921_card_return from './20261221_222921_card_return';
 import * as migration_20261222_101644_product_shelf from './20261222_101644_product_shelf';
+import * as migration_20261222_123849_skin_type_block from './20261222_123849_skin_type_block';
 
 export const migrations = [
   {
@@ -172,6 +173,11 @@ export const migrations = [
   {
     up: migration_20261222_101644_product_shelf.up,
     down: migration_20261222_101644_product_shelf.down,
-    name: '20261222_101644_product_shelf'
+    name: '20261222_101644_product_shelf',
+  },
+  {
+    up: migration_20261222_123849_skin_type_block.up,
+    down: migration_20261222_123849_skin_type_block.down,
+    name: '20261222_123849_skin_type_block'
   },
 ];

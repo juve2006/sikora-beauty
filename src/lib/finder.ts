@@ -35,18 +35,24 @@ export function profile(questions: FinderQuestion[], chosen: string[]) {
   return { complete, terms };
 }
 
+type RoutineProduct = Pick<ListingProduct, 'id' | 'createdAt' | 'terms'> & {
+  categories: number[];
+};
+
 const shared = (a: string[], b: string[]) =>
   a.filter((slug) => b.includes(slug)).length;
 
-// The routine: per step, up to ROUTINE_STEP_PRODUCTS of its categories' products, the closest to
-// the answers first — a shared condition or concern counts one, a named skin type one more — then
-// the newest. A product that names skin types but not the shopper's is left out; one that names
-// none suits every skin. A product goes to the first step it is shown in.
-export function routine<
-  T extends Pick<ListingProduct, 'id' | 'createdAt' | 'terms'> & {
-    categories: number[];
-  },
->(steps: FinderStep[], terms: Record<SkinKey, string[]>, products: T[]) {
+// The routine: per step, up to `perStep` of its categories' products, the closest to the answers
+// first — a shared condition or concern counts one, a named skin type one more — then, where
+// `narrowFirst`, the one that names fewer skin types, then the newest. A product that names skin types
+// but not the shopper's is left out; one that names none suits every skin. A product goes to the first
+// step it is shown in.
+export function routine<T extends RoutineProduct>(
+  steps: FinderStep[],
+  terms: Record<SkinKey, string[]>,
+  products: T[],
+  { perStep = ROUTINE_STEP_PRODUCTS, narrowFirst = false } = {},
+) {
   const shown = new Set<number>();
   return steps.map((step) => {
     const picked = products
@@ -68,14 +74,37 @@ export function routine<
       .sort(
         (a, b) =>
           b.score - a.score ||
+          (narrowFirst
+            ? a.product.terms.type.length - b.product.terms.type.length
+            : 0) ||
           b.product.createdAt.localeCompare(a.product.createdAt),
       )
-      .slice(0, ROUTINE_STEP_PRODUCTS)
+      .slice(0, perStep)
       .map(({ product }) => product);
     picked.forEach(({ id }) => shown.add(id));
     return { ...step, products: picked };
   });
 }
+
+// The routine the block «Тип шкіри» shows for each skin type: one product a step, those made for fewer
+// types first, or the newest cream for everyone would stand under every type. A type no product suits
+// is left out.
+export const routineBySkinType = <T extends RoutineProduct>(
+  types: SkinTerm[],
+  steps: FinderStep[],
+  products: T[],
+) =>
+  types
+    .map((type) => ({
+      ...type,
+      steps: routine(
+        steps,
+        { type: [type.slug], condition: [], concern: [] },
+        products,
+        { perStep: 1, narrowFirst: true },
+      ),
+    }))
+    .filter((type) => type.steps.some((step) => step.products.length > 0));
 
 // The answers as a consultation request keeps them: each answered question with its chosen
 // answers, one per line, so the cosmetologist reads them as they were after the questionnaire

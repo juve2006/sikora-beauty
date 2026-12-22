@@ -28,11 +28,12 @@ owner's crop rewrites the original under a new name; the mark still never does.
 Refined by adr-20261212-photos-on-white (2026-12-12): every product photo is replaced by a new file
 on white made to the card's frame; the old file stays in Media and the product's versions.
 
-Narrowed by task `product-shelf` (2026-12-22): on a shelf and in the showcase a product with a cut-out
-shows it with no mark, from its own address in Media. A mark over a pack without a background would hang
-beside it, and the developer has decided, against the client's wish of 2026-11-12, that no photo will
-carry one (task `photo-mark-off`). Everywhere else,
-and on a shelf while a product has no cut-out, the photo is the marked one.
+Narrowed by task `product-shelf` (2026-12-22): on a shelf, in the showcase and, since task
+`skin-type-block`, in a skin type's routine a product with a cut-out shows it with no mark, from its
+own address in Media. A mark over a pack without a background would hang beside it, and the developer
+has decided, against the client's wish of 2026-11-12, that no photo will carry one (task
+`photo-mark-off`). Everywhere else, and there while a product has no cut-out, the photo is the marked
+one.
 
 ## Context
 

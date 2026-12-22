@@ -74,8 +74,8 @@ the developer's approval of 2026-12-21.
   nothing goes to Production before the developer has looked.
 - A cut-out whose photo is cropped, replaced or deleted stays in Media, out of the list, until `undo`.
 - A cut-out has no store mark, and `productPhotos()` does not give it out. Since task `product-shelf`
-  (2026-12-22) `getCutouts` (`src/lib/actions/product.actions.ts`) does, for the products standing on a
-  shelf or in the showcase and for no other list; a pack's size there follows the cut-out's own width and
+  (2026-12-22) `getShelfProducts` (`src/lib/actions/product.actions.ts`) does, for the products standing on a
+  shelf, in the showcase or in a skin type's routine (task `skin-type-block`) and for no other list; a pack's size there follows the cut-out's own width and
   height, so an owner's own file is cropped tight to the product (the field's hint says so).
 - Payload re-encodes the WebP once, at q80 (adr-20261130-photo-crop-with-sharp); its transparency stays.
 - Undone by `undo`, then the code's revert, and once that is deployed the migration's `down`, run from the

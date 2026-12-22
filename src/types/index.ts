@@ -175,8 +175,12 @@ export type Photo = { url: string; alt: string };
 
 // A product's photo without its background, as a shelf shows it.
 export type Cutout = { url: string; width: number; height: number };
-// A product on a shelf or in the showcase; without a cut-out it stands there on a white tile.
+// A product on a shelf, in the showcase or in a skin type's routine; without a cut-out it stands there on a white tile.
 export type ShelfProduct = { id: number; card: CardProduct; cutout?: Cutout };
+// A skin type and its routine: the steps, each with a product or none.
+export type TypeRoutine = SkinTerm & {
+  steps: { id: string; title: string; product?: ShelfProduct }[];
+};
 
 // The owner's price list.
 export type PricedProduct = {

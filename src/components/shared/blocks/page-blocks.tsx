@@ -5,8 +5,10 @@ import type { ReactNode } from 'react';
 import HeroSlider from './hero-slider';
 import PostsBlock from './posts-block';
 import ProductsBlock from './products-block';
+import SkinTypeRoutine from './skin-type-routine';
 import TextBlock from './text-block';
 import Tiles from './tiles';
+import { getSkinTypeRoutines } from '@/lib/actions/finder.actions';
 import { groupBanners, shownBlocks } from '@/lib/blocks';
 import type { Config } from '@/payload-types';
 import type { PageBlock } from '@/types';
@@ -16,21 +18,28 @@ type Props = {
   description?: string;
   blocks: PageBlock[];
   locale: Config['locale'];
-  // Under the heading, with it: a post's day and cover. A post keeps its heading over a banner.
+  // Under the heading, with it: a post's day and cover. A post keeps its heading over any block.
   children?: ReactNode;
 };
 
-// A page's blocks in the admin's order, under the page's own heading unless a banner opens it and
-// is the page's h1; the page's banners are one slider, at the first one's place.
-const PageBlocks = ({
+// A page's blocks in the admin's order, under the page's own heading unless a banner or the skin type
+// block opens it and is the page's h1; the page's banners are one slider, at the first one's place. The
+// skin types' routines are read here, before the heading: with nothing to show the block is not there,
+// and the next one opens the page.
+const PageBlocks = async ({
   title,
   description,
   blocks: saved,
   locale,
   children,
 }: Props) => {
-  const blocks = shownBlocks(saved);
-  const heading = children !== undefined || blocks[0]?.blockType !== 'hero';
+  const routines = saved.some(({ blockType }) => blockType === 'skinType')
+    ? await getSkinTypeRoutines(locale)
+    : null;
+  const blocks = shownBlocks(saved, routines !== null);
+  const opening = blocks[0]?.blockType;
+  const heading =
+    children !== undefined || (opening !== 'hero' && opening !== 'skinType');
   return (
     <main className="mx-auto w-full max-w-page flex-1 px-4 pb-16 sm:px-6 lg:px-16">
       {heading && (
@@ -69,6 +78,18 @@ const PageBlocks = ({
         switch (block.blockType) {
           case 'products':
             return <ProductsBlock key={key} block={block} locale={locale} />;
+          case 'skinType':
+            return (
+              routines && (
+                <SkinTypeRoutine
+                  key={key}
+                  title={block.title}
+                  text={block.text}
+                  first={!heading && index === 0}
+                  {...routines}
+                />
+              )
+            );
           case 'tiles':
             return <Tiles key={key} block={block} locale={locale} />;
           case 'brands':

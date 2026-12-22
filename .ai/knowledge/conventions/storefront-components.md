@@ -54,7 +54,9 @@ MUST NOT: use a raw colour, font or radius value; import from @payloadcms/ui; re
   `bg-highlight` it is `highlight-foreground` only, in both themes: the pink stays the same at night. A
   block that puts a component on either renames `--foreground` and `--muted-foreground` inside itself,
   as `FooterContent` does, and a shade not in `SHADES` (`src/lib/palette.ts`) is added there first
-  (adr-20261213-site-colours-from-the-admin).
+  (adr-20261213-site-colours-from-the-admin). On `bg-primary` the highlight tells nothing apart at
+  night, when both are light (1.07 : 1 with the store's own colours): what is chosen there is
+  `primary-foreground` in the dark theme (`SkinTypeRoutine`).
 - `rounded-full` is a shape, not a radius value: a circle or a pill (the heart over a card's photo,
   the count on it) takes it; anything with corners takes the theme's steps.
 - A toggle button — one that says whether something is on, like the favorites heart — keeps one
@@ -75,7 +77,7 @@ MUST NOT: use a raw colour, font or radius value; import from @payloadcms/ui; re
   for two forms side by side and for a cart's rows, whose price would otherwise sit too far from its
   name. A photo's `sizes` follows the widest cell it can get. Every column — the header's rows, the
   footer, each page — pads its content by `px-4 sm:px-6 lg:px-16`, 64 px from `lg` as the client's
-  home mockup has at 1440, and a banner, a shelf and the showcase leave that padding by the same negative margins (task
+  home mockup has at 1440, and a banner, a shelf, the showcase and the skin type block leave that padding by the same negative margins (task
   `home-ui-fixes`).
 - A product photo's frame is `aspect-photo` (`--aspect-photo`, the mockup's card, 316 × 340): the
   card's, the gallery's and `NoPhoto`'s. The marked photos are made to it, so they fill it with
