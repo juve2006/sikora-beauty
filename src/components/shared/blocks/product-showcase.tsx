@@ -27,7 +27,7 @@ const TILE = 200;
 const ProductShowcase = ({ title, text, href, label, products }: Props) => (
   <section className="-mx-4 bg-shelf/45 pt-12 text-foreground [--foreground:var(--shelf-foreground)] [--muted-foreground:var(--shelf-foreground)] sm:-mx-6 lg:-mx-16 lg:pt-16">
     <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-5 px-4 pb-11 sm:px-6 lg:flex-nowrap lg:px-16">
-      <h2 className="max-w-full font-heading text-[clamp(2.625rem,6.2vw,5.5rem)] leading-none tracking-tighter text-balance wrap-break-word">
+      <h2 className="max-w-full font-heading text-[clamp(2.625rem,6.2vw,5.5rem)] leading-none font-medium tracking-tighter text-balance wrap-break-word">
         {title}
       </h2>
       <div className="flex max-w-sm flex-col items-start gap-5 lg:shrink-0">

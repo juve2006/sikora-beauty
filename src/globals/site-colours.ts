@@ -21,8 +21,7 @@ const normalise = ({ value }: { value?: unknown }) =>
 const isColour = (value: unknown) =>
   !value || hexColour.safeParse(value).success;
 
-const NOT_A_COLOUR =
-  'Вкажіть колір як #596653: решітка й шість знаків 0–9, a–f';
+const NOT_A_COLOUR = `Вкажіть колір як ${STORE_COLOURS.primary}: решітка й шість знаків 0–9, a–f`;
 
 const colour: TextFieldSingleValidation = (value) =>
   isColour(value) || NOT_A_COLOUR;
@@ -56,7 +55,7 @@ export const SiteColours: GlobalConfig = {
       type: 'text',
       label: 'Основний колір',
       admin: {
-        description: 'Верхня смуга, кнопки, посилання, другорядний текст.',
+        description: 'Шапка, підвал, кнопки, посилання, другорядний текст.',
         placeholder: STORE_COLOURS.primary,
         components: { Field: '/components/admin/colour-field' },
       },
@@ -68,7 +67,8 @@ export const SiteColours: GlobalConfig = {
       type: 'text',
       label: 'Колір фону',
       admin: {
-        description: 'Тло сторінок; на ньому ж текст верхньої смуги й кнопок.',
+        description:
+          'Тло сторінок; ним же написано текст шапки, підвалу й кнопок.',
         placeholder: STORE_COLOURS.background,
         components: { Field: '/components/admin/colour-field' },
       },
@@ -81,7 +81,7 @@ export const SiteColours: GlobalConfig = {
       label: 'Колір полиць',
       admin: {
         description:
-          'Тло під товарами на полицях і вітрині (блок «Товари») та під кроками блоку «Тип шкіри», світліші відтінки сайт підбирає сам.',
+          'Тло під товарами на полицях і вітрині (блок «Товари»), під кроками блоку «Тип шкіри» та в блоці «Консультація», світліші відтінки сайт підбирає сам.',
         placeholder: STORE_COLOURS.shelf,
         components: { Field: '/components/admin/colour-field' },
       },
@@ -94,7 +94,7 @@ export const SiteColours: GlobalConfig = {
       label: 'Акцент',
       admin: {
         description:
-          'Тло полиці, якій вибрано «Акцент», кнопки й вибраний тип у блоці «Тип шкіри». Інші помітні кнопки — з новою головною.',
+          'Верхня смуга, тло полиці, якій вибрано «Акцент», кнопки й вибраний тип у блоці «Тип шкіри».',
         placeholder: STORE_COLOURS.highlight,
         components: { Field: '/components/admin/colour-field' },
       },

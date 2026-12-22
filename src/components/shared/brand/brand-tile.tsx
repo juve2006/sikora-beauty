@@ -13,8 +13,7 @@ type Props = {
 // the line and the fill a tone (the client's reference and the developer's word, 2026-12): its logo
 // in the brand's own colours (the client uploads them so), white in the dark theme, where a dark or
 // coloured mark would not read, or its name while it has none. A link names the brand by its logo; a
-// tile that is no link stands beside the brand's heading, so its logo says nothing more. The ring is
-// inset: a strip's carousel would clip one drawn outside.
+// tile that is no link stands beside the brand's heading, so its logo says nothing more.
 const BrandTile = ({ title, logo, href, className }: Props) => {
   const face = logo ? (
     <span className="relative h-1/2 w-3/4">
@@ -38,7 +37,7 @@ const BrandTile = ({ title, logo, href, className }: Props) => {
       href={href}
       className={cn(
         tile,
-        'outline-none transition-colors hover:border-primary/40 hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset',
+        'outline-none transition-colors hover:border-primary/40 hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50',
       )}
     >
       {face}

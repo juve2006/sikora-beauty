@@ -1,14 +1,12 @@
 // The storefront's colours from the four the owner picks in «Кольори сайту» (tasks site-colours,
 // shelf-colours): the main colour, the background, the shelf and the highlight. Every other token —
-// text, cards, borders, the hover tint, the whole dark theme and the strip over the header — is mixed
-// from the first two in the proportions that give back the hand-made palette of
-// src/app/[locale]/globals.css from the client's olive and cream
-// (adr-20261112-storefront-look-rosynaskin), within 7 of 255 per channel. Pure: the admin's preview
-// runs it in the browser, the global's check and the storefront on the server.
+// text, cards, borders, the hover tint, the whole dark theme, the header's ground and the strip over
+// it — is mixed from them; the store's own four give src/app/[locale]/globals.css. Pure: the admin's
+// preview runs it in the browser, the global's check and the storefront on the server.
 
 export const STORE_COLOURS = {
-  primary: '#596653',
-  background: '#f5f1e8',
+  primary: '#4b1d3f',
+  background: '#faf7fb',
   shelf: '#b9a0de',
   highlight: '#f7a8bd',
 } as const;
@@ -41,12 +39,18 @@ const mix = (from: Rgb, to: Rgb, share: number) =>
 
 export type Colours = Record<keyof typeof STORE_COLOURS, string>;
 export type Tokens = Record<string, string>;
-export type Palette = { light: Tokens; dark: Tokens; topBar: Tokens };
+export type Palette = {
+  light: Tokens;
+  dark: Tokens;
+  mainGround: Tokens;
+  topBar: Tokens;
+};
 
 export function palette(colours: Colours): Palette {
   const main = rgb(colours.primary);
   const page = rgb(colours.background);
   const shelf = rgb(colours.shelf);
+  const highlight = rgb(colours.highlight);
   const text = mix(BLACK, main, 0.5);
   const card = mix(page, WHITE, 0.54);
   const pale = mix(page, main, 0.09);
@@ -73,7 +77,7 @@ export function palette(colours: Colours): Palette {
     shelf: hex(shelf),
     'shelf-foreground': text,
     // The same at night, so the dark theme has no value of its own.
-    highlight: hex(rgb(colours.highlight)),
+    highlight: hex(highlight),
     'highlight-foreground': text,
   };
   const nightText = mix(page, main, 0.07);
@@ -102,21 +106,37 @@ export function palette(colours: Colours): Palette {
     shelf: mix(BLACK, shelf, 0.4),
     'shelf-foreground': nightText,
   };
-  // The strip over the header: the main colour with the background's text, in both themes.
-  const strip = mix(BLACK, main, 0.86);
-  const topBar = {
+  // The main colour as a ground with the background's text, in both themes: the header, its menu's
+  // panels, the footer and the skin type's question.
+  const mainGround = {
     background: hex(main),
     foreground: hex(page),
-    muted: strip,
+    popover: hex(main),
+    'popover-foreground': hex(page),
+    muted: mix(BLACK, main, 0.7),
     'muted-foreground': hex(page),
     primary: hex(page),
     'primary-foreground': hex(main),
     accent: hex(page),
     'accent-foreground': hex(main),
-    border: strip,
+    border: mix(page, main, 0.8),
     ring: hex(page),
   };
-  return { light, dark, topBar };
+  // The strip over the header: the highlight with the light theme's text, in both themes.
+  const stripHover = mix(highlight, main, 0.12);
+  const topBar = {
+    background: hex(highlight),
+    foreground: text,
+    muted: stripHover,
+    'muted-foreground': text,
+    primary: hex(main),
+    'primary-foreground': hex(page),
+    accent: hex(main),
+    'accent-foreground': hex(page),
+    border: stripHover,
+    ring: hex(main),
+  };
+  return { light, dark, mainGround, topBar };
 }
 
 // WCAG 2's contrast ratio, 1 to 21.
@@ -163,8 +183,8 @@ const hardestShade = (tokens: Tokens) =>
     .at(0)!;
 
 // What the owner would find hard to read, in her words: empty when every pair is AA in both themes,
-// on the highlight and on the strip.
-export function illegible({ light, dark, topBar }: Palette) {
+// on the highlight, in the header and on the strip.
+export function illegible({ light, dark, mainGround, topBar }: Palette) {
   const ratio = (value: number) =>
     String(Math.floor(value * 10) / 10).replace('.', ',');
   const check = (label: string, text: string, under: string) => {
@@ -198,6 +218,11 @@ export function illegible({ light, dark, topBar }: Palette) {
       light.highlight,
     ),
     ...check(
+      'Текст шапки й підвалу при наведенні',
+      mainGround['muted-foreground'],
+      mainGround.muted,
+    ),
+    ...check(
       'Текст верхньої смуги при наведенні',
       topBar['muted-foreground'],
       topBar.muted,
@@ -206,9 +231,9 @@ export function illegible({ light, dark, topBar }: Palette) {
 }
 
 // The rules that put a palette over globals.css. One selector each, more specific than its block
-// there (`:root`, `.dark`, `.top-bar`), so the order of the stylesheets does not matter; the dark
-// block comes after the light one, which it overrides on `html.dark`.
-export function paletteCss({ light, dark, topBar }: Palette) {
+// there (`:root`, `.dark`, `.main-ground`, `.top-bar`), so the order of the stylesheets does not
+// matter; the dark block comes after the light one, which it overrides on `html.dark`.
+export function paletteCss({ light, dark, mainGround, topBar }: Palette) {
   const block = (selector: string, tokens: Tokens) =>
     `${selector}{${Object.entries(tokens)
       .map(([name, value]) => `--${name}:${value};`)
@@ -216,6 +241,7 @@ export function paletteCss({ light, dark, topBar }: Palette) {
   return [
     block('html:root', light),
     block('html.dark', dark),
+    block('html .main-ground', mainGround),
     block('html .top-bar', topBar),
   ].join('');
 }

@@ -61,8 +61,7 @@ const InstagramMark = () => (
   </svg>
 );
 
-// The page's cream under a line, its text and `Logo` in the primary colour (olive), in both themes:
-// it renames the text tokens for what is inside, so they need no variant of their own.
+// On the main colour in both themes, as the header is (`.main-ground` in globals.css).
 const FooterContent = ({
   menu,
   finder = false,
@@ -86,9 +85,9 @@ const FooterContent = ({
   const address = contacts.address?.trim();
   const anyContact = phone || email || instagram || hours || address;
   return (
-    <footer className="mt-auto w-full border-t bg-background text-primary [--foreground:var(--primary)] [--muted-foreground:var(--primary)]">
+    <footer className="main-ground mt-auto w-full bg-background text-foreground">
       <div className="mx-auto w-full max-w-page px-4 py-10 sm:px-6 lg:px-16">
-        <Logo withTagline />
+        <Logo />
         <div className="mt-8 grid grid-cols-2 gap-8 lg:grid-cols-3">
           <Column title={nav('catalog')}>
             {menu.zones.map((zone) => (

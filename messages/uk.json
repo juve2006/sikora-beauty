@@ -223,9 +223,6 @@
     },
     "seeAll": "Дивитися всі",
     "productCount": "{count, plural, one {# засіб} few {# засоби} many {# засобів} other {# засобу}}",
-    "allBrands": "Усі бренди",
-    "previousBrands": "Попередні бренди",
-    "nextBrands": "Наступні бренди",
     "skinType": {
       "label": "Тип шкіри",
       "unsure": "Не знаєте свій тип?",

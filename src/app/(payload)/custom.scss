@@ -2,15 +2,15 @@
 // storefront's tokens, so `--primary` and `--primary-foreground` of each theme are repeated here.
 // Payload's styles sit in a layer, so these win as they are; a disabled button stays Payload's grey.
 :root {
-  --store-primary: #596653;
-  --store-on-primary: #f5f1e8;
+  --store-primary: #4b1d3f;
+  --store-on-primary: #faf7fb;
   --store-tint: color-mix(in srgb, var(--store-primary) 14%, transparent);
   --store-tint-strong: color-mix(in srgb, var(--store-primary) 24%, transparent);
 }
 
 html[data-theme='dark'] {
-  --store-primary: #b3bfa6;
-  --store-on-primary: #1b2018;
+  --store-primary: #b4a0b0;
+  --store-on-primary: #170913;
 }
 
 .btn--style-primary:not(.btn--disabled) {

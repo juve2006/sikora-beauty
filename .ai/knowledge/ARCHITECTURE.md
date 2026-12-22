@@ -26,13 +26,14 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
   redirected an English browser to `/en` and the switcher could not get back; `src/i18n/request.ts` takes the locale from `next/root-params`; strings in
   `messages/*.json`, kept to the same keys by `scripts/check-messages.mjs` in CI.
   - Its look is Tailwind CSS v4 and shadcn/ui on theme tokens in `src/app/[locale]/globals.css`,
-    which only this layout imports, so the admin never gets the storefront's styles; the owner's olive
-    and cream, Onest for text and Playfair Display for headings, a light and a dark theme set before
-    the first paint by an inline script in the layout, and the strip over the header a token scope of
-    its own (adr-20261112-storefront-look-rosynaskin, adr-20261112-header-strip-and-banner). The owner
-    may replace the olive, the cream, the shelf's colour and the highlight in the admin,
+    which only this layout imports, so the admin never gets the storefront's styles; plum on
+    a pale lilac page, Onest for text and headings, a light and a dark theme set before
+    the first paint by an inline script in the layout, and two grounds that are the same in both
+    themes, token scopes of their own: `.main-ground`, plum, and `.top-bar`, pink
+    (adr-20261222-storefront-look-plum, adr-20261112-header-strip-and-banner). The owner
+    may replace the main colour, the page's, the shelf's and the highlight in the admin,
     «Сторінки → Кольори сайту» (the global `site-colours`, hers alone): `(shop)/layout.tsx` reads it through `getSiteColoursCss`
-    (`site-colours.actions.ts`) and renders a `<style>` of every colour token of the three blocks,
+    (`site-colours.actions.ts`) and renders a `<style>` of every colour token of the four blocks,
     made from her four by `palette()` (`src/lib/palette.ts`) but the error red, the store's in any case,
     which `globals.css` stays the default of;
     a read that fails keeps `globals.css` and logs why (adr-20261213-site-colours-from-the-admin). A link to the other language is a plain `<a>`, never
@@ -51,16 +52,16 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
     delivery and payment in the product page's, the category chips in
     `/catalog/<slug>`'s, the cart's lines, the checkout form and the delivery fields in `/cart`'s,
     the questions and the routine in `/care-finder`'s.
-  - `Logo` is the client's ROSYNA SKIN wordmark as SVG paths traced from their artwork, filled with
-    the text colour of wherever it stands; the footer's carries YOUR BEAUTY EDIT under it. Its link is
+  - `Logo` is the ROSYNA SKIN wordmark in two rows, from the mock-up the client approved on 2026-12-21,
+    as one SVG path filled with the text colour of wherever it stands. Its link is
     named by the words it shows, «ROSYNA SKIN», so a voice command finds it. A new artwork is traced
     again, not set in a font; the header's is at most 128 px wide on a phone, or the header breaks
-    into two lines at 360 px (task `rosyna-skin-name`). Its paths are `src/lib/wordmark.ts`, which
+    into two lines at 360 px (task `rosyna-skin-name`), and 88 px keeps it no taller than its buttons need. Its path is `src/lib/wordmark.ts`, which
     an order's printed documents draw too.
-  - The header: every page under `(shop)/` gets it from `(shop)/layout.tsx`. On top, `TopBar`, olive in
+  - The header: every page under `(shop)/` gets it from `(shop)/layout.tsx`. On top, `TopBar`, pink in
     both themes (`.top-bar` in `globals.css`): free delivery from `FREE_DELIVERY_FROM`, «Акції» (the
     admin's page `promotions`) and, from `sm`, the language and the theme; under it the logo, the menu
-    and the icons in the page's colours (adr-20261112-header-strip-and-banner). It stays on the screen
+    and the icons on plum, the menu's panels too (`.main-ground`, adr-20261222-storefront-look-plum). It stays on the screen
     as a page scrolls, whole (`sticky`, the developer's wish, after sisters.co.ua), under the
     dialogs' z-50. So `scroll-pt` on `<html>` holds its height, to keep what the keyboard focuses
     out from under it, and the catalog's panel scrolls itself in a low window. `SiteHeader` reads the
@@ -69,10 +70,10 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
     «Консультація», and with `isFinderOn` (`finder.actions.ts`) whether to link the care finder (Care
     finder, below): the catalog's menu does not know the finder. A zone marked «Окремий пункт меню»
     (beauty gadgets) is an item of its own too; the skin concerns and the collections are hidden by
-    `SHOW_CONCERNS_AND_COLLECTIONS` (adr-20261112-storefront-look-rosynaskin). From `xl` the logo, the
+    `SHOW_CONCERNS_AND_COLLECTIONS` (adr-20261222-storefront-look-plum). From `xl` the logo, the
     menu, centred, and the icon buttons share one row, the buttons in the client's mockup's order —
     search, favorites, the account, the cart; from `md` the menu has a row of its own. Below `md`, on a
-    phone, the menu is `MobileMenu`, a sheet from the left; below `sm` the language
+    phone, the menu is `MobileMenu`, a sheet from the left, plum as the header; below `sm` the language
     and the theme move into that sheet and the buttons left in the header are 32 px, so it keeps
     one line at 360 px. «Обране» is `FavoritesLink` (Favorites, below), «Кошик» `CartLink` (Cart
     and orders, below), the account `AccountLink` (Accounts, below). «Пошук» opens `SearchDialog` (Search, below). «Адмінка» is
@@ -85,9 +86,8 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
     «Сторінки → Контакти», which both roles keep. What is left empty is not shown, and with nothing
     filled in the column goes, so the store never needs a contact it does not have. The shopper's
     column links `/blog`, `/delivery` (returns inside it), `/terms` (the public offer) and `/privacy`, pages
-    from the admin in sisters.co.ua's shape, which the checkout's consent line links too. The block is the
-    page's cream under a line, and renames `--foreground` and `--muted-foreground` to `--primary` for
-    what is inside, so its text and `Logo` are olive without a variant of their own.
+    from the admin in sisters.co.ua's shape, which the checkout's consent line links too. The block stands
+    on `.main-ground`, as the header does, so its text and `Logo` are light without a variant of their own.
   - The way back up: `BackToTop` (`src/components/shared/back-to-top/`, from the same layout) and the
     admin's own (`src/components/admin/back-to-top.tsx`, a Payload provider, as that is what reaches
     every admin page) share `src/lib/back-to-top.ts`, as they share no styles.
@@ -112,7 +112,7 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
     (adr-20261217-banner-photo-above-text-below-lg). The home page with no page
     shows the store's title and description. A block that reads the store's data (`Tiles`,
     `ProductsBlock`, `BrandsBlock`, `PostsBlock`) hands it to a component that only shows it (`TileGrid`,
-    `ProductGrid`, `BrandStrip`, `PostGrid`),
+    `ProductGrid`, `BrandNames`, `PostGrid`),
     which `/canvas` feeds with samples. A `products` block takes its products from a collection, a zone or
     category, or a brand, never from a list of the owner's own, which would keep showing what sold out
     (`getBlockProducts`, `page.actions.ts`, which resolves a zone as the catalog's page does), and links that
@@ -154,11 +154,8 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
     shows the brands that have a published product (`getBrands`), by name, each as a tile with its
     logo (`BrandTile`, on the page's background inside a thin line, the client's reference of
     2026-12; a pointer darkens its line and fill a tone, as on the zones' tiles), the name while it has
-    none; the block `brands` shows the same as one row of exactly two, three or four tiles (phone, sm,
-    lg), which arrows in its heading row move a screenful at a time once the brands outgrow it, an
-    arrow that can move nothing disabled (`BrandStrip` on shadcn's Carousel, without a loop: seven
-    brands past a row of four would loop by three or not at all; the client asked for arrows instead of
-    a scrollbar), and a brand's landing, when it has a logo, its tile beside its title. It
+    none; the block `brands` shows the same brands as big names with their number of products, the
+    largest first (`BrandNames`, the client's mock-up of 2026-12-21); and a brand's landing, when it has a logo, its tile beside its title. It
     is `force-dynamic`, as it reads no `searchParams`. Filters, sort and page live in the URL's
     query and are applied on the server: a list reads `searchParams`, so it renders on every
     request — never at build, never cached — and a published product or a new price shows at once. A page fetches every

@@ -121,6 +121,7 @@ const MobileMenu = ({
         </SheetTrigger>
         <SheetContent
           side="left"
+          className="main-ground"
           closeLabel={t('close')}
           aria-describedby={undefined}
         >

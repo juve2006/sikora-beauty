@@ -13,13 +13,20 @@ paths:
   - src/components/admin/colours-preview.tsx
   - "src/app/*/(shop)/layout.tsx"
   - "src/app/*/globals.css"
-summary: The owner picks the storefront's main, background, shelf and highlight colours in «Кольори сайту»; palette() mixes every other token and the dark theme from them, a save is refused below WCAG AA, and the favicon, admin and error red keep the store's colours; refines the rosynaskin look
+summary: The owner picks the storefront's main, background, shelf and highlight colours in «Кольори сайту»; palette() mixes every other token, the dark theme, the header's ground and the strip from them, a save is refused below WCAG AA, and the favicon, admin and error red keep the store's colours; refines the storefront look
 reviewed_at: 2026-12-22
 ---
 # The owner changes the storefront's two brand colours in the admin; every other colour is mixed from them
 
-Refines adr-20261112-storefront-look-rosynaskin: its palette stays the store's own and the default,
+Refines adr-20261112-storefront-look-rosynaskin, now adr-20261222-storefront-look-plum: its palette stays the store's own and the default,
 and the owner can now replace its two codes without a deploy.
+
+Since task `new-look` (2026-12-22, adr-20261222-storefront-look-plum) the store's own colours are plum
+`#4b1d3f` and pale lilac `#faf7fb`, and `globals.css` is `palette()`'s output for the store's four
+exactly, not within 7 of 255. `palette()` mixes a fourth block, `mainGround` (`html .main-ground`): the
+header, the footer and the skin type's question, on the main colour in both themes. The strip
+(`topBar`) is mixed from the highlight. The save checks the hover on both. What does not follow her
+colours, the favicon and the admin, is plum. The olive and the cream below are the colours of the time.
 
 Since task `shelf-colours` (2026-12-21, the developer's word on the new home page) the owner picks
 four: «Колір полиць» (`shelf`, `#b9a0de` by default), what products stand on, and «Акцент»
@@ -32,7 +39,7 @@ page (`bg-shelf/45`), not a third field, and the save checks the text on each sh
 F1). At night the shelf is 40% of the colour over black, so white packs do not
 stand on a glaring surface, and the highlight stays as it is. In code it is `highlight`: shadcn's
 `accent` is the hover tint. Below, «the two colours» are the main one and the background, from which
-the rest is still mixed.
+the rest is mixed but the night's shelf and, since `new-look`, the strip.
 
 ## Context
 

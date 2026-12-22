@@ -71,7 +71,7 @@ import Hero from '@/components/shared/blocks/hero';
 import HeroSlider from '@/components/shared/blocks/hero-slider';
 import TopBar from '@/components/shared/header/top-bar';
 import PageBlocks from '@/components/shared/blocks/page-blocks';
-import BrandStrip from '@/components/shared/blocks/brand-strip';
+import BrandNames from '@/components/shared/blocks/brand-names';
 import BrandTile from '@/components/shared/brand/brand-tile';
 import ProductGrid from '@/components/shared/blocks/product-grid';
 import ProductShelf from '@/components/shared/blocks/product-shelf';
@@ -448,9 +448,6 @@ const CanvasPage = async ({ params }: Props) => {
             <Specimen label="size=md">
               <Logo size="md" />
             </Specimen>
-            <Specimen label="size=md withTagline">
-              <Logo size="md" withTagline />
-            </Specimen>
           </div>
         </Section>
 
@@ -491,7 +488,7 @@ const CanvasPage = async ({ params }: Props) => {
         </Section>
 
         <Section title="MainMenu">
-          <div className="flex min-h-80 items-start">
+          <div className="main-ground flex min-h-80 items-start bg-background p-4 text-foreground">
             <MainMenu menu={menu} finder />
           </div>
         </Section>
@@ -500,7 +497,7 @@ const CanvasPage = async ({ params }: Props) => {
           <MobileMenu menu={menu} finder />
         </Section>
 
-        {/* The strip's own tokens: what stands on its olive. */}
+        {/* The strip's own tokens: what stands on the highlight. */}
         <Section title="TopBar">
           <div className="w-full overflow-hidden rounded-lg">
             <TopBar />
@@ -735,17 +732,14 @@ const CanvasPage = async ({ params }: Props) => {
           </div>
         </Section>
 
-        {/* BrandsBlock reads the brands with a published product and hides with none; here, a strip
-            longer than the column. */}
-        <Section title="BrandStrip">
-          <BrandStrip
+        {/* BrandsBlock reads the brands with a published product and hides with none. */}
+        <Section title="BrandNames">
+          <BrandNames
             title={nav('brands')}
-            brands={[1, 2, 3].flatMap((round) =>
-              brands.map((brand) => ({
-                ...brand,
-                slug: `${brand.slug}-${round}`,
-              })),
-            )}
+            brands={brands.map((brand, index) => ({
+              ...brand,
+              count: 1 + index * 20,
+            }))}
           />
         </Section>
 

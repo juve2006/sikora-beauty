@@ -17,7 +17,7 @@ subtitle, text, button and the store's three promises (a page's banners, whereve
 slider with arrows and «01 — 03»), products of a collection, a category or a brand (as cards, as a shelf
 of packs in a row or as the store's large showcase, the last two of what is in stock only), a choice of skin
 type that shows each one's care, a product in stock for a step of the care finder, tiles into the
-catalog, a strip of the brands' logos, the blog's three newest posts, a consultation invitation, a
+catalog, the brands' names with how many products each has, the blog's three newest posts, a consultation invitation, a
 text — and change without a deploy. The blog at `/blog` lists the posts written under «Сторінки →
 Блог» from the same blocks, the newest first, twelve to a page, each at `/blog/<slug>` with its day and
 cover; a draft is seen by the staff alone until it is published. In the admin the catalog can be filled in: brands with their logos, which `/brands` shows
@@ -51,13 +51,13 @@ their files are, whole on white (a photo's edit window in the admin crops it), p
 its texts, delivery and payment, related products and «Додати в кошик»; every product card — the
 brand, the name, the short description, the volume and the price — has «У кошик» too; a product the owner gave
 a discount («Ціна зі знижкою») sells at it, its regular price crossed out beside it; delivery is free from
-3500 грн, which the strip over the header, the product page and the checkout say. The strip, olive
-with the client's colours, also links «Акції» (a page from the admin) and holds the language and the
-theme; the header under it, in the page's colours, reads the zones with their categories from the catalog, a zone
+3500 грн, which the strip over the header, the product page and the checkout say. The strip, pink,
+also links «Акції» (a page from the admin) and holds the language and the
+theme; the header under it, plum in both themes, reads the zones with their categories from the catalog, a zone
 marked «Окремий пункт меню» (beauty gadgets) also as an item of its own, beside links to the brands and
 the about page, the blog and «Консультація» — in a sheet on a phone, with «Адмінка» for someone signed in to the
 admin; the skin concerns and the collections are hidden from the menu for now, their pages still open;
-the footer, cream with olive text, repeats the catalog's links beside a shopper's, among them payment
+the footer, plum too, repeats the catalog's links beside a shopper's, among them payment
 and delivery with returns, the terms of use (the public offer) and the privacy policy, with the contacts
 the owner fills in at «Сторінки → Контакти», showing only what is filled in; far down any page, in
 the store and in the admin, an arrow leads back up, and the store's header stays in view;
@@ -175,9 +175,9 @@ production build — `npm run build` first — against a throwaway database: its
 `e2e` does.
 
 UI strings live in `messages/uk.json` and `messages/en.json`; both keep the same keys. The
-storefront's colours, fonts (Onest, and Playfair Display for headings) and radii are tokens in
-`src/app/[locale]/globals.css`, the header a scope of its own there. The owner can replace the four
-brand colours — the olive, the cream, the shelf's lavender and the highlight's pink — at
+storefront's colours, font (Onest) and radii are tokens in
+`src/app/[locale]/globals.css`, the grounds of the header and the strip over it scopes of their own there. The owner can replace the four
+brand colours — the plum, the page's pale lilac, the shelf's lavender and the highlight's pink — at
 «Сторінки → Кольори сайту»: `src/lib/palette.ts` mixes
 the other colours and the dark theme from them, refuses a choice whose text would be hard to read,
 and the store's pages take it without a deploy; the favicon, the admin and the

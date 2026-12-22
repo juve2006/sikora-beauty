@@ -168,9 +168,9 @@ are never set on Vercel: a Production build with one of them fails.
 22. **Brand logos.** The deploy's migration adds the brands' field «Логотип» and the pages' block
     «Бренди». In «Каталог → Бренди» an editor gives each brand its logo from the brand's own site — a
     mark in the brand's colours on a transparent background, SVG or PNG; the store shows it as it is,
-    white in the dark theme (a logo with a background of its own would be a white block there). In «Сторінки → Головна» the block «Бренди» is added where the strip belongs (the seed puts
-    it after the last shelf), titled «Бренди» and «Brands» in English. Until then `/brands` and a
-    brand's page show the names, and the home has no strip.
+    white in the dark theme (a logo with a background of its own would be a white block there). In «Сторінки → Головна» the block «Бренди» is added where the brands belong (the seed puts
+    it after the last shelf), titled «Бренди» and «Brands» in English: their names, each with its number
+    of products. A brand without a logo shows its name on `/brands` and on its page.
 23. **The strip and the banner.** The deploy's migration adds the banner's «Підзаголовок». Then, by
     hand, in Ukrainian and in English: in «Сторінки» a page «Акції» («Promotions»), slug `promotions`,
     with a block «Текст» — the strip's «Акції» links it, and is 404 until it exists; in «Сторінки →
@@ -208,7 +208,14 @@ are never set on Vercel: a Production build with one of them fails.
 28. **The new home page.** A database seeded from now on has it as its home. A store that has a home
     already keeps it: the seed changes no page that exists. There the new one is a page of its own,
     `/new-home`, with the blocks and texts of `src/db/seed-data.ts` and the store's banner second; no
-    menu links it. It takes the home's place with the new look (task `new-look`).
+    menu links it. It takes the home's place with the new look (step 29).
+29. **The new look.** No migration. After the deploy the owner's admin does the rest, in this order:
+    «Сторінки → Кольори сайту», the saved values written down, then every field emptied and saved, as a
+    saved colour lies over the store's new one; «Сторінки», the home's address `home` changed to `home-old`; then `new-home` changed to
+    `home`. Between the last two saves `/` shows only the store's name and description. The old home stays at `/home-old`. To
+    take the page back, swap the two addresses again; the look goes back with the code and the written
+    down colours. The new home's shelves show only what is in stock: before the launch the owner marks
+    three more bestsellers and one more new product, so its rows are full.
 
 ## Check it
 

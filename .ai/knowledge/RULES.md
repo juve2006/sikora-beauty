@@ -55,7 +55,7 @@ Nothing below is built yet; "checked by" names the check each rule gets once cod
   in `tests/access.test.ts`)
 - The site colours are read by anyone and changed only by the owner, and no saved choice leaves a
   text pair of either theme below WCAG AA (4.5 : 1), the theme's text on the shelf, on its shades and
-  on the highlight among them. Whatever the global holds, the storefront's `<style>` carries only
+  on the highlight, and the text under the pointer in the header, the footer and the strip, among them. Whatever the global holds, the storefront's `<style>` carries only
   `#rrggbb` values. (adr-20261213-site-colours-from-the-admin; checked by:
   Vitest in `tests/access.test.ts` and `tests/palette.test.ts`, the e2e `tests/e2e/site-colours.spec.ts`)
 - A monobank webhook has no effect before its signature is verified: nothing is read before it

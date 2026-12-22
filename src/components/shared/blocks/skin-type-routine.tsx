@@ -53,8 +53,14 @@ const SkinTypeRoutine = ({
   const Step = first ? 'h2' : 'h3';
   return (
     <section className="-mx-4 sm:-mx-6 lg:-mx-16">
-      <div className="bg-primary px-4 py-12 text-primary-foreground sm:px-6 lg:px-16">
-        <Title className="font-heading text-[clamp(2.625rem,6.2vw,5.5rem)] leading-none tracking-tighter text-balance wrap-break-word">
+      <div
+        className={cn(
+          'main-ground bg-background px-4 py-12 text-foreground sm:px-6 lg:px-16',
+          // Under the header it runs into it, from edge to edge of the window.
+          first && 'bleed-background',
+        )}
+      >
+        <Title className="font-heading font-medium text-[clamp(2.625rem,6.2vw,5.5rem)] leading-none tracking-tighter text-balance wrap-break-word">
           {title}
         </Title>
         {text && <Paragraphs text={text} className="mt-4.5 text-lg" />}
@@ -63,7 +69,6 @@ const SkinTypeRoutine = ({
           aria-label={t('label')}
           className="mt-6.5 flex flex-wrap gap-2.5"
         >
-          {/* In the dark theme the highlight is as light as the strip, so the pressed one is dark. */}
           {types.map(({ slug, title }) => (
             <Button
               key={slug}
@@ -71,7 +76,7 @@ const SkinTypeRoutine = ({
               aria-pressed={slug === shown.slug}
               aria-controls={row}
               onClick={() => setPicked(slug)}
-              className="h-auto min-h-12 max-w-full rounded-full border-highlight bg-transparent py-2 whitespace-normal ring-offset-2 ring-offset-primary hover:bg-transparent hover:underline focus-visible:border-highlight focus-visible:ring-primary-foreground aria-pressed:bg-highlight aria-pressed:text-highlight-foreground dark:border-primary-foreground dark:aria-pressed:bg-primary-foreground dark:aria-pressed:text-primary"
+              className="h-auto min-h-12 max-w-full rounded-full border-highlight bg-transparent py-2 whitespace-normal text-foreground ring-offset-2 ring-offset-background hover:bg-transparent hover:underline focus-visible:border-highlight focus-visible:ring-foreground aria-pressed:bg-highlight aria-pressed:text-highlight-foreground"
             >
               {title}
             </Button>
@@ -97,8 +102,8 @@ const SkinTypeRoutine = ({
               GROUNDS[Math.min(index, GROUNDS.length - 1)],
             )}
           >
-            <Step className="mb-5 flex items-baseline gap-2.5 font-heading text-2xl tracking-tight wrap-anywhere xl:text-3xl">
-              <span className="font-sans text-base tracking-normal">
+            <Step className="mb-5 flex items-baseline gap-2.5 font-heading text-2xl font-medium tracking-tight wrap-anywhere xl:text-3xl">
+              <span className="font-sans text-base font-normal tracking-normal">
                 {index + 1}
               </span>
               {title}

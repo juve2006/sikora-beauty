@@ -464,8 +464,8 @@ Use in: source code, documentation.
 
 A CSS variable in `src/app/[locale]/globals.css` — `--primary`, `--background`, `--radius` and the
 rest of shadcn's set — with a value for the light theme (`:root`) and one for the dark theme
-(`.dark`), and the header's strip's own for both (`.top-bar`); Tailwind classes such as `bg-primary`
-read it. Storefront components take colours and radii only from theme tokens. The colour tokens'
+(`.dark`), and the two grounds' own for both: `.main-ground` (the header, the footer) and `.top-bar`
+(the strip over the header); Tailwind classes such as `bg-primary` read it. Storefront components take colours and radii only from theme tokens. The colour tokens'
 values are the owner's Site Colours when she has set them, mixed by `palette()`.
 
 Informal synonyms: design token, CSS variable, токен.
@@ -473,12 +473,12 @@ Use in: source code, documentation.
 
 ## Site Colours
 
-The storefront's four brand colours the owner picks in the admin — the main colour (`primary`, the
-olive), the background (`background`, the cream), the shelf (`shelf`, «Колір полиць», what products
-stand on) and the highlight (`highlight`, «Акцент», the button to notice and the ground of a shelf that
-takes it; never `accent`, which is the hover tint). Every other colour token and the dark theme are mixed from the first two, all but the
-error red, which stays the store's. Global `site-colours`, «Сторінки → Кольори сайту»; an empty field is the
-store's own colour.
+The storefront's four brand colours the owner picks in the admin — the main colour (`primary`, plum),
+the background (`background`, pale lilac), the shelf (`shelf`, «Колір полиць», what products stand on)
+and the highlight (`highlight`, «Акцент», pink: the strip over the header, the button to notice and the
+ground of a shelf that takes it; never `accent`, which is the hover tint). Every other colour token and
+the dark theme are mixed from these four, most from the first two; the error red stays the store's.
+Global `site-colours`, «Сторінки → Кольори сайту»; an empty field is the store's own colour.
 
 Informal synonyms: кольори сайту, кольори магазину, brand colours.
 Use in: source code, schema, documentation.

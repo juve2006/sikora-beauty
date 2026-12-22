@@ -223,9 +223,6 @@
     },
     "seeAll": "See all",
     "productCount": "{count, plural, one {# product} other {# products}}",
-    "allBrands": "All brands",
-    "previousBrands": "Previous brands",
-    "nextBrands": "Next brands",
     "skinType": {
       "label": "Skin type",
       "unsure": "Not sure of your skin type?",

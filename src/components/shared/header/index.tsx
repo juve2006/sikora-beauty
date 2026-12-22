@@ -17,9 +17,9 @@ import { Button } from '@/components/ui/button';
 
 // Every storefront page's header, from (shop)/layout.tsx. Its menu is read from Payload, so a page
 // under it is never prerendered at build (RULES.md).
-// The client's olive strip on top (TopBar), then the page's colours: the logo, the menu and the icons
-// in one row from xl, as the client's mockup has it; from md to xl the menu takes a row of its own, as
-// it and the buttons do not fit 976 px in one. Below md, on a phone, the menu is the burger's sheet.
+// The strip on top (TopBar), then the main colour as a ground (`.main-ground` in globals.css), its
+// menu's panels with it: the logo, the menu and the icons in one row from xl, as the client's mockup
+// has it; from md to xl the menu takes a row of its own, as it and the buttons do not fit 976 px in one. Below md, on a phone, the menu is the burger's sheet.
 // The consultation is in the menu from md, a button here below it. The icons stand in the mockup's
 // order: search, favorites, the account, the cart. The care finder's item comes from the finder
 // itself, not from the catalog's menu. On a phone the buttons are icons 32 px square, below the 36 px
@@ -31,9 +31,9 @@ const SiteHeader = async ({ locale }: { locale: Config['locale'] }) => {
   const [menu, finder] = await Promise.all([getMenu(locale), isFinderOn()]);
   const consultation = await getTranslations('Consultation');
   return (
-    <header className="sticky top-0 z-40 border-b bg-background text-foreground">
+    <header className="main-ground sticky top-0 z-40 bg-background text-foreground">
       <TopBar />
-      <div className="mx-auto flex w-full max-w-page flex-wrap items-center gap-x-2 gap-y-2 px-4 py-4 sm:gap-x-6 sm:px-6 lg:px-16 xl:py-6">
+      <div className="mx-auto flex w-full max-w-page flex-wrap items-center gap-x-2 gap-y-2 px-4 py-3 sm:gap-x-6 sm:px-6 sm:py-4 lg:px-16">
         <MobileMenu menu={menu} finder={finder} className="md:hidden" />
         <Logo size="sm" />
         <MainMenu
