@@ -18,6 +18,7 @@ import { payByCard } from '@/lib/actions/card.actions';
 import { placeOrder } from '@/lib/actions/order.actions';
 import { dropOrdered } from '@/lib/cart';
 import { CHECKOUT_PAYMENTS, FREE_DELIVERY_FROM } from '@/lib/constants';
+import { returnTokenFor } from '@/lib/orders';
 import { toMono } from '@/lib/to-mono';
 import { formatHryvnias } from '@/lib/utils';
 import { parseOrderForm } from '@/lib/validators';
@@ -79,8 +80,9 @@ export const sendOrder = async (
   try {
     placed = await placeOrder(previous, read());
   } catch {
-    // It never reached the server — offline, or an action a new deploy replaced: a failed order,
-    // not an error page, so the shopper keeps what they typed.
+    // No answer: offline, an action a new deploy replaced, or an order placed whose answer was lost.
+    // A failed order, not an error page, so the shopper keeps what they typed; the same form sent again
+    // carries the same return token, and finds the order if there is one.
     return { status: 'failed' };
   }
   if (placed.status !== 'placed' || parsed.data.payment !== 'card')
@@ -113,6 +115,8 @@ const CheckoutForm = ({
   // The fields' ids: /canvas shows the form several times.
   const id = useId();
   const form = useRef<HTMLFormElement>(null);
+  // The return tokens of the forms sent from here: what was sent already is the same order.
+  const tokens = useRef(new Map<string, string>());
   const [state, submit, pending] = useActionState(sendOrder, initialState);
   // The receipt's address is asked only while a card is chosen.
   const [chosen, setChosen] = useState(payment);
@@ -183,7 +187,13 @@ const CheckoutForm = ({
         onSubmit={(event) => {
           event.preventDefault();
           const element = event.currentTarget;
-          startTransition(() => submit(() => new FormData(element)));
+          startTransition(() =>
+            submit(() => {
+              const data = new FormData(element);
+              data.set('returnToken', returnTokenFor(data, tokens.current));
+              return data;
+            }),
+          );
         }}
       >
         <div className="flex flex-col gap-4">

@@ -15,7 +15,7 @@ paths:
   - src/lib/actions/account.actions.ts
   - src/lib/actions/customer.actions.ts
 summary: Shoppers are a Payload collection of their own, a session no longer means staff, email is confirmed by letter and password, and only a marked operation writes the columns that decide who may get in
-reviewed_at: 2026-11-05
+reviewed_at: 2026-12-22
 ---
 # A shopper's account is a row of its own Payload collection, `customers`, and a session no longer means staff
 
@@ -69,6 +69,12 @@ said it was changed.
   process, in `after()`; the pool has `connectionTimeoutMillis`, so a request that cannot get a client
   fails within 10 seconds instead of waiting for good. REST and GraphQL `forgot-password` are closed
   on both collections: letters are asked for through the store's form, behind Turnstile.
+- **REST's login stays open, but not to another site's page** (task `payment-hardening`, 2026-12-22).
+  Payload takes a form post there, and a browser sends one across sites: a stranger's page could sign a
+  shopper into the stranger's own account, where their order and address would then be read. A login
+  with an `Origin` other than the request's own host is refused; one without it comes from no browser.
+  Closing it to REST altogether was the other way: the e2e tests race it against the store's own form,
+  and a guard on the header is as good against a browser.
 - **Google is a task of its own**, `google-sign-in`, with its own gate.
 
 ## Alternatives

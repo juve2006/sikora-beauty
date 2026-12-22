@@ -22,7 +22,7 @@ paths:
   - playwright.config.ts
   - src/components/shared/product/add-to-cart.tsx
 summary: The cart is [{id, qty}] in the shopper's localStorage; /cart shows it with today's cards and orders it through placeOrder, which reprices from the database and answers changed when the shown total differs; Nova Poshta search with an optional key and manual fields on failure; forward-only statuses in the admin; no Telegram yet
-reviewed_at: 2026-11-13
+reviewed_at: 2026-12-22
 ---
 # The cart lives in the shopper's browser, and `/cart` orders it through a server action that reprices it
 
@@ -58,6 +58,12 @@ developer's decisions at its gate of 2026-11-01.
   snapshot and the total from them. A missing or out-of-stock product, or a total other than the
   shown one, answers `changed`; the page re-reads the cards and keeps the form. The browser's
   total is never the price.
+- **One form, one order** (task `payment-hardening`, 2026-12-22). An answer lost on its way back left the
+  shopper with «Не вдалося надіслати» and the store with an order, so the second press made another. The
+  browser now makes the order's return token before it sends the form (`returnTokenFor`) and has it for
+  the same fields again, though they were changed and put back between; `placeOrder` looks it up first, before Turnstile, whose token works
+  once, and answers `placed` with the order that is there. Of two requests at once the unique index keeps
+  one. A changed cart or field is another order, and so is a page loaded anew.
 - **Nova Poshta.** `findSettlements` and `findWarehouses` (`delivery.actions.ts`) call
   `src/lib/novaposhta.ts` (`server-only`, a 5 s timeout, every answer through Zod), cache a
   successful answer for 12 hours (`unstable_cache`) and answer any failure `unavailable`; a Latin
@@ -99,6 +105,12 @@ developer's decisions at its gate of 2026-11-01.
   while Nova Poshta answers; a sale blocked by an outside service.
 - **The real Nova Poshta API in CI, Next's `experimental.testProxy`, or e2e on the manual fields
   only** — flaky and rate-limited; an experimental option for tests; the main path untested.
+- **A key of the form's own beside the return token** — a column, an index and a migration for a value
+  that would live exactly as long as the token does.
+- **The same phone, lines and sum within some minutes taken for a repeat** — someone who orders the same
+  twice on purpose would get one parcel.
+- **The key in localStorage, so a reload keeps it** — a reload empties the form too, and what is typed
+  into it then is a new order.
 - **A random order code** — hides the volume, but needs a field, a unique index and a retry on a
   collision.
 - **A thank-you page that reads the order** — anyone could walk the numbers and read another

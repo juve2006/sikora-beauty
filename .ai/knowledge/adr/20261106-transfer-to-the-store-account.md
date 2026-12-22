@@ -13,7 +13,7 @@ paths:
   - src/collections/orders.ts
   - src/lib/orders.ts
 summary: Why a shopper may pay ahead by a transfer to the store's IBAN, for an order wholly in stock, with a payment status apart from the order's and the thank-you page found by a secret token
-reviewed_at: 2026-11-06
+reviewed_at: 2026-12-22
 ---
 # A shopper may pay ahead by a transfer to the store's account, for an order wholly in stock, and the thank-you page finds the order by a secret
 
@@ -53,7 +53,8 @@ thank-you page reads the order by a secret token, as it deferred.
   on seeing the money on the account. Every order starts `awaiting`, whatever its payment; a card
   payment's webhook will move it too.
 - Every order gets `returnToken`, 16 random bytes in base64url (22 characters), unique, which no role
-  reads or changes through REST, GraphQL or the admin. `placeOrder` answers it, the checkout leads to
+  reads or changes through REST, GraphQL or the admin. The browser makes it since task
+  `payment-hardening` (adr-20261101-cart-and-checkout, «One form, one order»). `placeOrder` answers it, the checkout leads to
   `/cart/thanks?t=<token>`, and the page reads the order's number, sum and payment by it through the
   Local API (`getPlacedOrder`). For a transfer still awaiting payment, in an order not cancelled, it
   shows the recipient, the IBAN in fours, the code, the sum and the purpose «Оплата замовлення №N»,

@@ -318,8 +318,9 @@ Use in: source code, schema, documentation.
 
 ## Return Token
 
-An order's secret, answered to the browser that placed it, by which the thank-you page
-`/cart/thanks?t=` finds the order. Field `returnToken` of `orders`; nobody reads it through the API.
+An order's secret, made in the browser that places it, by which the thank-you page
+`/cart/thanks?t=` finds the order, and the checkout one the same form has placed already. Field
+`returnToken` of `orders`; nobody reads it through the API.
 
 Informal synonyms: токен замовлення.
 Use in: source code, schema, documentation.

@@ -29,12 +29,13 @@ export const getPaymentDetails = async (): Promise<
     : undefined;
 };
 
-// The order the thank-you page names, by the secret its checkout was given: its number, sum and
-// payment, and whether it still waits to be paid — not once paid or cancelled, so a link kept for
-// later asks for no money the store would send back. For a card, where its payment stands, whether
-// monobank's invoice was made and, while it waits to be paid, the page to pay it on. Access is skipped on purpose — no rule lets an anonymous visitor read an order, and
-// the token's field is closed to every reader but this one — so whatever `select` adds, anyone
-// holding the link reads (RULES.md).
+// The order a return token names, for the thank-you page and for `placeOrder`, whose form may have
+// placed it already: its number, sum and payment, and whether it still waits to be paid — not once
+// paid or cancelled, so a link kept for later asks for no money the store would send back. For a
+// card, where its payment stands, whether monobank's invoice was made and, while it waits to be
+// paid, the page to pay it on. Access is skipped on purpose — no rule lets an anonymous visitor
+// read an order, and the token's field is closed to every reader but this one — so whatever
+// `select` adds, anyone holding the link reads (RULES.md).
 export const getPlacedOrder = async (token: string) => {
   const payload = await getPayload({ config });
   const { docs } = await payload.find({
@@ -51,6 +52,7 @@ export const getPlacedOrder = async (token: string) => {
       paymentStatus: true,
       monoInvoiceId: true,
       monoPageUrl: true,
+      createdAt: true,
     },
   });
   const order = docs[0];

@@ -39,6 +39,9 @@ Production moves to Hetzner + Coolify behind Cloudflare before launch (roadmap i
 | `NEXT_PUBLIC_SENTRY_DSN`                                            | where failures are sent; public, the browser holds it                                                                         | Vercel env, Production only; read at build, so a change needs a Redeploy; without it nothing starts and nothing is sent                                                     |
 | `SENTRY_AUTH_TOKEN`                                                 | an Organization Auth Token, for uploading source maps                                                                         | Vercel env, Production only, Sensitive; without it no maps are made and a browser's stack stays unreadable                                                                  |
 
+`MONO_API_URL`, `GOOGLE_STUB_URL` and `NOVA_POSHTA_API_URL` point the store at the e2e tests' stubs and
+are never set on Vercel: a Production build with one of them fails.
+
 ## Build it from nothing
 
 1. **Vercel account.** Sign up at vercel.com with GitHub, Hobby plan.

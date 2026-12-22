@@ -308,6 +308,44 @@ test('an invoice whose answer was lost on the way is still paid from the thanks'
   await expect(page).toHaveURL(`http://127.0.0.1:4012/pay/${invoice}`);
 });
 
+// Task `payment-hardening`: the order is saved, its answer is not, and the shopper presses again.
+test('an order whose answer was lost on the way is placed once', async ({
+  page,
+}) => {
+  const phone = `+38067${String(Date.now()).slice(-7)}`;
+  const { rows } = await database.query('select max(id) as last from orders');
+  const since = async () =>
+    (
+      await database.query(
+        'select phone from orders where id > $1 and phone = $2',
+        [rows[0].last ?? 0, phone],
+      )
+    ).rows.length;
+
+  await addSerum(page, '', uk);
+  await page.getByLabel(uk.Checkout.settlement).fill('Бров');
+  await page.getByRole('button', { name: /Бровари/ }).click();
+  await page.getByRole('button', { name: /Відділення №1/ }).click();
+  await fillContacts(page, uk);
+  await page.getByLabel(uk.Checkout.phone).fill(phone);
+
+  // `placeOrder`'s request alone, once: it carries the form.
+  let lost = false;
+  await page.route('**/cart', async (route) => {
+    const carries = route.request().postDataBuffer()?.includes(phone.slice(-7));
+    if (lost || !carries) return route.fallback();
+    lost = true;
+    await route.fetch();
+    return route.abort();
+  });
+  await page.getByRole('button', { name: uk.Checkout.submit }).click();
+  await expect(page.getByText(uk.Checkout.failed)).toBeVisible();
+  expect(await since()).toBe(1);
+
+  await placed(page, uk);
+  expect(await since()).toBe(1);
+});
+
 test('a card the bank refused is told, tried again on a new invoice and paid', async ({
   page,
 }) => {
@@ -376,7 +414,7 @@ test('the daily cron settles an invoice nobody came back for, and only with its 
   await monoStub(`set/${invoice}/success`);
   // Older than what the cron leaves to the shopper's return.
   const { rows } = await database.query(
-    "update orders set created_at = now() - interval '1 hour' where mono_invoice_id = $1 returning id",
+    "update orders set updated_at = now() - interval '1 hour' where mono_invoice_id = $1 returning id",
     [invoice],
   );
   const id = rows[0].id;

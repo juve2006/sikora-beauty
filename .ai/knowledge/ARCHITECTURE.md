@@ -304,9 +304,10 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
   out after it (`ProductPrice`). `/cart` (`(shop)/cart/`, `noindex`, `force-dynamic`): `CartList` gets the cards from
   `productCards` and shows them through `CartView` — the lines (`CartLine`), the total and
   `CheckoutForm` under it. The form and the server action `placeOrder` (`order.actions.ts`) check
-  the same `orderRequest`; then Turnstile, then `priceOrder` (`src/lib/orders.ts`, pure) reprices
-  from the database and answers `changed` when the total is not the one shown, or the order is
-  created with a return token it answers. A transfer to the store's account
+  the same `orderRequest`; an order the same form has placed already, found by the return token the
+  browser made for it (`returnTokenFor`), is the answer; then Turnstile, then `priceOrder` (`src/lib/orders.ts`,
+  pure) reprices from the database and answers `changed` when the total is not the one shown, or the
+  order is created with that token. A transfer to the store's account
   (adr-20261106-transfer-to-the-store-account) is offered when the global `payment-details`
   («Продажі → Реквізити для оплати», the owner's) is filled in — the `/cart` page reads it with
   `getPaymentDetails` (`payment.actions.ts`, `server-only`) — and `CartView` finds every line in
@@ -320,7 +321,9 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
   without a known token it names no order. The `orders` collection (admin group
   «Продажі»): no role creates one through the API, the snapshot and what the shopper sent are
   read-only, the status and the payment status move forward only (`canMoveStatus`,
-  `canMovePayment`), the return token is read by nobody, and the manager's note is free. The order's
+  `canMovePayment`), the return token is read by nobody, and the manager's note is free. A save goes
+  through only while the order is as it was read (`keepNewer`,
+  adr-20261222-an-order-is-saved-only-as-it-was-read). The order's
   page prints the store's own documents (`OrderDocuments`, `src/components/admin/order-documents.tsx`):
   the packing slip and the sales invoice, HTML pages that `GET /api/orders/:id/document/:kind`, an
   endpoint of the collection, builds with `src/lib/order-documents.ts` (pure) for an admin role
@@ -352,7 +355,7 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
   `resendVerification`, `requestReset`, `resetPassword`, `signOut`, `updateProfile`, `isSignedIn` —
   and the reads in `customer.actions.ts` (`server-only`). Turnstile stands in front of registration,
   a request for a letter, sign-in by number and a new number in the profile; sign-in by email passes
-  none, as `/api/customers/login` takes it anyway. `AccountLink` and the menu sheet's item link
+  none, as `/api/customers/login` takes it anyway, though not from another site's page. `AccountLink` and the menu sheet's item link
   to `/account` and read no session, so cached pages stay cached; a plain click asks `isSignedIn`
   (`useAccountEntry`) and, signed out, opens `AccountDialog` over the page, where a shopper stays
   after signing in. `/cart` fills the form from `currentCustomer`, and
@@ -393,8 +396,9 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
   (`getReturnedOrder`, three seconds) and by `GET /api/mono/reconcile`, a daily Vercel cron with
   `CRON_SECRET`, also past the password (adr-20261109-card-reconciliation), of cards that wait and of
   failed ones whose order changed in the last two days. Money for a cancelled order is told in Telegram as money to give back. A card that failed, or
-  got no invoice, may be tried again from the thank-you page (`RetryForm`, `payByCard`). `MONO_TOKEN`
-  is optional; e2e points `MONO_API_URL` at `tests/e2e/mono-stub.mjs`.
+  got no invoice, may be tried again from the thank-you page (`RetryForm`, `payByCard`), for three days
+  or, once the manager confirmed the order, at any time. `MONO_TOKEN`
+  is optional; e2e points `MONO_API_URL` at `tests/e2e/mono-stub.mjs`, and Production refuses it.
 - **Notify** — `src/lib/telegram.ts`: plain-text messages to the owner's Telegram group
   (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`; without them nothing is sent): consultation requests
   and orders, each kept within Telegram's limit with its link to the admin

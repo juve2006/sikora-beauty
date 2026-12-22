@@ -25,17 +25,22 @@ export const storedPhone = (value: unknown) => {
 // makes an account already verified; forgot-password has no access rule at all; REST's reset-password
 // would take a password Zod refuses; the store refreshes no session, and REST's refresh would write an
 // old copy of them back. `verify` has no such hook, and stays: only the mailbox has its token.
+// REST's login stays too, but not from another site's page: its form would sign a shopper into its
+// author's account, and what they order would land there. A browser names that site in `Origin`; what
+// is no browser's sends none.
 export const onlyThroughActions: CollectionBeforeOperationHook = ({
   args,
   operation,
   req,
 }) => {
+  if (req.payloadAPI === 'local') return args;
+  const origin = operation === 'login' && req.headers.get('origin');
   if (
-    (operation === 'create' ||
-      operation === 'forgotPassword' ||
-      operation === 'resetPassword' ||
-      operation === 'refresh') &&
-    req.payloadAPI !== 'local'
+    operation === 'create' ||
+    operation === 'forgotPassword' ||
+    operation === 'resetPassword' ||
+    operation === 'refresh' ||
+    (origin && !origin.endsWith(`//${req.headers.get('host')}`))
   )
     throw new Forbidden(req.t);
   return args;

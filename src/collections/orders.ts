@@ -1,4 +1,5 @@
 import {
+  APIError,
   type CollectionBeforeChangeHook,
   type CollectionConfig,
   type Endpoint,
@@ -85,7 +86,7 @@ export const keepStatusForward: CollectionBeforeChangeHook = ({
 // account, or a payment by link or on delivery. A card's nobody changes here, as only monobank knows
 // whether the card paid: its word is written past this hook, by `settle` (src/lib/monobank.ts). Only
 // a card's new invoice makes a failed payment wait again (`payByCard`): for a mark that is taking it
-// back.
+// back. And only its word refunds a payment nobody marked paid.
 export const keepPaymentForward: CollectionBeforeChangeHook = ({
   data,
   originalDoc,
@@ -96,7 +97,9 @@ export const keepPaymentForward: CollectionBeforeChangeHook = ({
   const to = data.paymentStatus;
   if (operation !== 'update' || !from || !to || from === to) return data;
   const message =
-    !canMovePayment(from, to) || to === 'awaiting'
+    !canMovePayment(from, to) ||
+    to === 'awaiting' ||
+    (to === 'refunded' && from !== 'paid')
       ? 'Позначка оплати не знімається'
       : originalDoc.payment === 'card'
         ? 'Стан оплати карткою змінює лише monobank'
@@ -129,6 +132,40 @@ export const keepWaybill: CollectionBeforeChangeHook = ({
         deliveryStatus: null,
         waybillRequestedAt: null,
       };
+};
+
+// Payload writes the whole row from the copy it read before the hooks: a card's payment, a waybill or a
+// parcel's status written meanwhile would be undone. So the row is taken only as it was read, in the
+// save's own transaction, and whoever writes it next waits for the save and lands on it. It holds as
+// long as every write to an order changes `updatedAt`: one past Payload sets it itself. The last hook,
+// so the row is held for no longer than it must be (adr-20261222-an-order-is-saved-only-as-it-was-read).
+export const keepNewer: CollectionBeforeChangeHook = async ({
+  data,
+  originalDoc,
+  operation,
+  req,
+}) => {
+  if (operation !== 'update') return data;
+  const taken = await req.payload.db.updateOne({
+    collection: 'orders',
+    data: { updatedAt: new Date().toISOString() },
+    options: { atomic: true },
+    req,
+    where: {
+      and: [
+        { id: { equals: originalDoc.id } },
+        { updatedAt: { equals: originalDoc.updatedAt } },
+      ],
+    },
+  });
+  if (!taken)
+    throw new APIError(
+      'Замовлення щойно змінилося. Оновіть сторінку й збережіть ще раз',
+      409,
+      null,
+      true,
+    );
+  return data;
 };
 
 const htmlPage = (body: string, status = 200) =>
@@ -208,7 +245,14 @@ export const Orders: CollectionConfig = {
     update: hasRole,
     delete: isOwner,
   },
-  hooks: { beforeChange: [keepStatusForward, keepPaymentForward, keepWaybill] },
+  hooks: {
+    beforeChange: [
+      keepStatusForward,
+      keepPaymentForward,
+      keepWaybill,
+      keepNewer,
+    ],
+  },
   endpoints: [orderDocument],
   fields: [
     {
@@ -462,7 +506,8 @@ export const Orders: CollectionConfig = {
       admin: { hidden: true },
     },
     // The thank-you page finds the order by it, never by its number, which anyone could count
-    // through: only the browser that placed the order has it, and nobody reads it back.
+    // through: only the browser that placed the order has it, having made it (`returnTokenFor`), and nobody
+    // reads it back. Unique, so of one form sent twice at once one order is kept.
     {
       name: 'returnToken',
       type: 'text',

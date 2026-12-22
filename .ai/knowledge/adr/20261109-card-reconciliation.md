@@ -45,6 +45,10 @@ password. Source: task `mono-reconcile`, the developer's approval at its gate of
   moved the row tells Telegram; `failure` and `success` end paid in either order. It goes past
   Payload's hooks, so `keepPaymentForward` now refuses anyone changing a card's payment through
   Payload, and `context.paymentProvider` is gone.
+- **A refund is taken from any payment** (task `payment-hardening`, 2026-12-22). `reversed` moved only a
+  paid order, so with the `success` lost it was dropped, and a late `success` then stood over it: an order
+  whose money went back read «Оплачено». Now it moves `awaiting` and `failed` too, and nothing leaves
+  `refunded`. A manager still marks a refund on a paid order alone.
 - **`expired` is `failed`.** For the shopper and the manager alike: no money, another try or a call.
 - **The return.** A card still waiting, with an invoice, is asked of mono for at most three seconds
   while the page renders (`getReturnedOrder`), and the order is read again whatever came of it, as
@@ -54,17 +58,24 @@ password. Source: task `mono-reconcile`, the developer's approval at its gate of
   (`vercel.json`): at most the 20 oldest card invoices still `awaiting`, older than 10 minutes and
   younger than a week, each asked of mono for at most five seconds, one failure not stopping the
   rest; and since adr-20261222-card-payment-goes-on-with-the-same-invoice, by a second query, at most 20
-  failed ones whose order changed in the last two days. `CRON_SECRET` is compared in constant time before anything is read; with none on the server
+  failed ones whose order changed in the last two days. Both ages are counted from the order's
+  `updatedAt`, which keeping an invoice sets: by `createdAt`, as it was until task `payment-hardening`,
+  another try on an order older than a week was never asked of. `CRON_SECRET` is compared in constant time before anything is read; with none on the server
   it refuses everyone.
   Exactly this method and path pass the site password. A Production build with `MONO_TOKEN` and no
   `CRON_SECRET` fails.
 - **Another try.** The thank-you page offers «Спробувати ще раз», with the receipt's address, for a
   card of an order `new` or `confirmed` that is `failed`, or `awaiting` without an invoice
-  (`cardRetryable`). `payByCard` first asks mono of the old invoice: only `failure` or `expired` gives
+  (`cardRetryable`). An order still `new` may be tried again for three days (`CARD_RETRY_WITHIN`), a
+  confirmed one at any time: nobody has looked at the first one's prices and stock since it was placed,
+  and the manager has at the second's. Past it the page says the manager will call (the developer's
+  decision of 2026-12-22, over seven days and over no limit). `payByCard` first asks mono of the old invoice: only `failure` or `expired` gives
   way; `success` marks it paid; anything else makes nothing. The new invoice replaces the old by one
   statement on the order as it was read, so of two tabs one keeps it, and one not kept gets no page
   to pay on.
-- **No invoice.** On the first try the payment becomes a link and the manager is told, as before. On
+- **No invoice.** On the first try the payment becomes a link and the manager is told, as before — by one
+  statement, while the order still has no invoice: another tab may have got one. And an invoice is kept
+  only while the payment is still a card's: the other tab may have made it a link. On
   another try the order stays failed, with no link. An invoice mono made and the database did not
   keep gives no page to pay on, no link and no message that it was not made.
 - **`failed → awaiting` is the new invoice's alone.** The table has the row; `keepPaymentForward`

@@ -20,21 +20,29 @@ Nothing below is built yet; "checked by" names the check each rule gets once cod
   is. (adr-20261028-own-orders-collection; checked by: `canMoveStatus` in the `beforeChange` hook
   on `orders`, Vitest in `tests/orders.test.ts`)
 - An order's payment status moves apart from its status and only by one table: `awaiting` →
-  `paid` or `failed`, `failed` → `paid`, `paid` → `refunded`, and a card's new invoice alone makes a
-  failed payment wait again; a mistaken mark is told in the manager's note, never taken back. A
-  card's is changed only by monobank's word, the owner's never: its webhook, the shopper's return
-  and the daily cron each write it by `settle`, one statement that asks the table of the row, and
-  only the one that moved it tells Telegram — of money for a cancelled order, that it goes back.
-  (adr-20261106-transfer-to-the-store-account, adr-20261106-card-payment-on-monobanks-page,
-  adr-20261109-card-reconciliation, adr-20261222-card-payment-goes-on-with-the-same-invoice; checked by:
-  `canMovePayment` in the `beforeChange` hook `keepPaymentForward`, `movesTo` in `settle`, Vitest in
-  `tests/orders.test.ts` and `tests/monobank.test.ts`)
+  `paid` or `failed`, `failed` → `paid`, any of them → `refunded`, and a card's new invoice alone makes a
+  failed payment wait again; a mistaken mark is told in the manager's note, never taken back, and a
+  manager marks a refund on a paid order alone. A card's is changed only by monobank's word, the owner's
+  never: its webhook, the shopper's return and the daily cron each write it by `settle`, one statement
+  that asks the table of the row, and only the one that moved it tells Telegram — of money for a
+  cancelled order, that it goes back. (adr-20261106-transfer-to-the-store-account,
+  adr-20261106-card-payment-on-monobanks-page, adr-20261109-card-reconciliation,
+  adr-20261222-card-payment-goes-on-with-the-same-invoice; checked by: `canMovePayment` in the
+  `beforeChange` hook `keepPaymentForward`, `movesTo` in `settle`, Vitest in `tests/orders.test.ts` and
+  `tests/monobank.test.ts`)
+- An order is saved through Payload only as it was read: one changed meanwhile — a card's payment, a
+  waybill, a parcel's status — refuses the save with 409, and the manager reloads the page. `keepNewer`
+  is the last `beforeChange` hook on `orders`, and every write that goes past Payload sets `updatedAt`,
+  by which it tells. (adr-20261222-an-order-is-saved-only-as-it-was-read; checked by: Vitest in
+  `tests/orders.test.ts`, which also looks at every `db.updateOne` on `orders` in `src`,
+  `tests/e2e/waybill.spec.ts`; any other way to write one: review)
 - An order is created only by `placeOrder`, after the form's Zod schema, Turnstile and repricing:
   no role creates one through REST or GraphQL, and no role changes what the shopper sent or the
   snapshot — only the status, the payment status, the manager's note and the waybill's number. An
   admin role reads every order and prints its documents, and a shopper reads only their own, without
   the manager's note and without its documents; nobody
-  reads its return token, which only the thank-you page looks an order up by; nobody changes its
+  reads its return token, made in the browser that places it, by which the thank-you page finds the order
+  and `placeOrder` one the same form has placed already, so a lost answer never makes two; nobody changes its
   monobank invoice or the page it is paid on, which only staff read, and the page also whoever holds the
   return token while the order is new or confirmed and waits to be paid; only the owner deletes one.
   (adr-20261101-cart-and-checkout, adr-20261103-customer-accounts,
@@ -67,7 +75,8 @@ Nothing below is built yet; "checked by" names the check each rule gets once cod
   (adr-20261109-waybills-and-prepayment-only-start; checked by: Vitest in `tests/orders.test.ts`)
 - A card's invoice gives way to a new one only once mono itself says it was refused or expired, and
   an invoice not saved on the order as it was read is never paid. A shopper who left an open invoice
-  goes on with that same one. (adr-20261109-card-reconciliation,
+  goes on with that same one. An order nobody confirmed gets no new invoice once it is three days old
+  (`CARD_RETRY_WITHIN`), as its prices and stock are no longer checked. (adr-20261109-card-reconciliation,
   adr-20261222-card-payment-goes-on-with-the-same-invoice; checked by: Vitest on `payByCard` in
   `tests/monobank.test.ts`, `tests/e2e/checkout.spec.ts`)
 - Paying ahead — a transfer to the store's account, and online card payment — is offered only when
@@ -97,6 +106,9 @@ Nothing below is built yet; "checked by" names the check each rule gets once cod
   adr-20261109-card-reconciliation, adr-20261109-waybills-and-prepayment-only-start,
   adr-20261113-product-photos-marked-when-shown; checked by:
   Vitest on `src/proxy.ts` and `src/lib/env.ts`)
+- A Production build with an address of the e2e tests' stubs — `MONO_API_URL`, `GOOGLE_STUB_URL`,
+  `NOVA_POSHTA_API_URL` — fails: what answers there is believed when it says that a card paid or who is
+  signing in. (task `payment-hardening`; checked by: Vitest on `src/lib/env.ts`)
 - A consultation request is created only by `requestConsultation`, after the form's Zod schema
   and Turnstile: no role creates one through REST or GraphQL, and no role changes what the shopper
   sent — only its status. Only an admin role reads a request; only the owner deletes one.
@@ -114,6 +126,9 @@ Nothing below is built yet; "checked by" names the check each rule gets once cod
 - A session is not staff: a shopper never passes `hasRole`, and no code draws a conclusion from
   `req.user` alone. (adr-20261103-customer-accounts; checked by: Vitest in `tests/access.test.ts`,
   with a shopper who has staff's id, and `tests/e2e/account.spec.ts`)
+- No page of another site signs a shopper in: REST's login refuses an `Origin` that is not the store's
+  own, or a form there would put a shopper into its author's account, and their order with them.
+  (adr-20261103-customer-accounts; checked by: `onlyThroughActions`, Vitest in `tests/access.test.ts`)
 - An email is confirmed only by the account's password on the letter's page; opening the link
   changes nothing. The one exception is an account Google creates, on the address Google has just
   said is verified. (adr-20261103-customer-accounts, adr-20261104-google-sign-in; checked by:
@@ -160,14 +175,14 @@ Nothing below is built yet; "checked by" names the check each rule gets once cod
 - The storefront reads Payload's Local API with `overrideAccess: false`. The Local API skips access
   control by default, so without it a page would show drafts. Four reads skip it, explicitly, each
   by a token only its holder has. Three go by an order's return token: `getPlacedOrder`, the thank-you
-  page's, which selects the order's number, sum, payment, statuses, whether it has a monobank invoice
-  and the page that is paid on, and nothing a shopper typed; `payByCard`, which selects the sum, the lines, the
-  payment, both statuses, the invoice and the language to make mono's invoice; and `checkCard`, which
-  selects only the invoice, to ask mono of it. `waitingLetter`, the
-  letter's page's, goes by an account's letter token and selects only the email the letter went to,
-  to fill it in. (task `catalog-model`, adr-20261106-transfer-to-the-store-account,
-  adr-20261106-card-payment-on-monobanks-page, task `verify-letter-password`; checked by: review,
-  Vitest in `tests/payment-details.test.ts`, `tests/monobank.test.ts` and `tests/account.test.ts`)
+  page's and `placeOrder`'s, which selects the order's number, sum, payment, statuses, day, whether it has
+  a monobank invoice and the page that is paid on, and nothing a shopper typed; `payByCard`, which selects
+  the sum, the lines, the payment, both statuses, the day, the invoice and the language to make mono's
+  invoice; and `checkCard`, which selects only the invoice, to ask mono of it. `waitingLetter`, the
+  letter's page's, goes by an account's letter token and selects only the email the letter went to, to
+  fill it in. (task `catalog-model`, adr-20261106-transfer-to-the-store-account,
+  adr-20261106-card-payment-on-monobanks-page, task `verify-letter-password`; checked by: review, Vitest
+  in `tests/payment-details.test.ts`, `tests/monobank.test.ts` and `tests/account.test.ts`)
 - Every collection states its own `create`, `update` and `delete` access per role, from
   `src/lib/access.ts`; Payload's default — any logged-in user may do anything — is never relied upon.
   A new collection goes into `src/collections/index.ts`. (adr-20261029-admin-roles; checked by:

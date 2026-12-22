@@ -8,6 +8,13 @@ const smtp = [
   'SMTP_FROM',
 ] as const;
 
+// Where the e2e tests' stubs stand in for the real services.
+const stubs = [
+  'MONO_API_URL',
+  'GOOGLE_STUB_URL',
+  'NOVA_POSHTA_API_URL',
+] as const;
+
 const schema = z
   .object({
     DATABASE_URL: z.url(),
@@ -77,6 +84,12 @@ const schema = z
       env.CRON_SECRET,
     { path: ['CRON_SECRET'] },
   )
+  // What answers there is believed: that a card paid, who is signing in. None on Production.
+  .superRefine((env, context) => {
+    if (env.VERCEL_ENV !== 'production') return;
+    for (const name of stubs)
+      if (env[name]) context.addIssue({ code: 'custom', path: [name] });
+  })
   // A pair or nothing: a secret without the widget refuses every request, a widget without the
   // secret checks nothing, a token without a chat sends nowhere, half of Google's keys fails every
   // sign-in.

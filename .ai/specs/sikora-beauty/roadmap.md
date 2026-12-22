@@ -129,8 +129,9 @@ the admin; a consultation request reaches the cosmetologist; Google Ads counts t
     (`prodMigrations`) behind a health check; Cloudflare Access in front of `/admin`; a rate limit
     at Cloudflare on sign-in and password reset (F17, F35 and F36 of customer-accounts); the first
     admin created from env, production refusing to start with an empty users collection; data
-    moved from Neon; the site password set in Coolify, and `src/env.ts` requiring it there, not
-    only when `VERCEL_ENV` is `production`
+    moved from Neon; the site password set in Coolify, and `src/lib/env.ts` requiring it there, not
+    only when `VERCEL_ENV` is `production` — and with it everything else that file asks of
+    Production: `CRON_SECRET`, and none of the e2e stubs' addresses
   - Frontend: —
 - [ ] backups and restore — the database survives a crash (after: production host — backs up its database)
   - Backend: a daily backup to R2, a tested restore, a runbook, secrets in a password manager

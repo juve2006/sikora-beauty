@@ -117,6 +117,7 @@ describe('the reads of the thank-you page', () => {
     payment: 'transfer',
     status: 'new',
     paymentStatus: 'awaiting',
+    createdAt: new Date().toISOString(),
   };
 
   it('finds an order by its secret and reads only its number, sum, payment and statuses', async () => {
@@ -144,6 +145,7 @@ describe('the reads of the thank-you page', () => {
           paymentStatus: true,
           monoInvoiceId: true,
           monoPageUrl: true,
+          createdAt: true,
         },
       }),
     );
