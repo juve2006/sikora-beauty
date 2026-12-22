@@ -204,16 +204,25 @@ for (const [colorScheme, path] of [
           );
           if (texts.length < 4) found.push(`${selector} is empty`);
           const boxes = texts.map((element) => {
-            // As wide as its words, which may run out of its box; as tall as the box, as a name is
-            // cut at three lines.
-            const range = document.createRange();
-            range.selectNodeContents(element);
+            // As wide as its own words, which may run out of its box, but not a reader's hidden ones
+            // inside it; as tall as the box, as a name is cut at three lines.
             const { top, bottom, left, right } =
               element.getBoundingClientRect();
-            const words = range.getBoundingClientRect();
-            return element.tagName === 'BUTTON'
-              ? { top, bottom, left, right }
-              : { top, bottom, left: words.left, right: words.right };
+            if (element.tagName === 'BUTTON')
+              return { top, bottom, left, right };
+            const words = [...element.childNodes]
+              .filter((node) => node.nodeType === Node.TEXT_NODE)
+              .map((node) => {
+                const range = document.createRange();
+                range.selectNodeContents(node);
+                return range.getBoundingClientRect();
+              });
+            return {
+              top,
+              bottom,
+              left: Math.min(...words.map((word) => word.left)),
+              right: Math.max(...words.map((word) => word.right)),
+            };
           });
           texts.forEach((element, index) => {
             const text = `${selector} «${element.textContent}»`;
