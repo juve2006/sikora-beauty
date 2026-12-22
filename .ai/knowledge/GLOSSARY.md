@@ -337,7 +337,8 @@ Use in: source code, schema, API, documentation.
 
 A monobank acquiring payment request created for an order; its status arrives by webhook, or mono is
 asked for it. Field
-`monoInvoiceId` of `orders`, «Рахунок mono»; never the store's account a transfer goes to.
+`monoInvoiceId` of `orders`, «Рахунок mono», with the page it is paid on in `monoPageUrl`, «Сторінка
+оплати mono»; never the store's account a transfer goes to.
 
 Informal synonyms: рахунок mono.
 Use in: source code, schema, API, documentation.

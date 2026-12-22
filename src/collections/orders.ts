@@ -397,6 +397,19 @@ export const Orders: CollectionConfig = {
       access: { read: hasRole, update: nobody },
       admin: { position: 'sidebar' },
     },
+    // Where that invoice is paid: mono gives it once, as it makes the invoice, so it is kept for a
+    // shopper who left the page.
+    {
+      name: 'monoPageUrl',
+      type: 'text',
+      label: 'Сторінка оплати mono',
+      access: { read: hasRole, update: nobody },
+      admin: {
+        position: 'sidebar',
+        description:
+          'Можна надіслати покупцеві, поки рахунок відкритий (зазвичай добу).',
+      },
+    },
     // The store's own documents of the order, to print: links, no data.
     {
       type: 'ui',

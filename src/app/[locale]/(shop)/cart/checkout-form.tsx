@@ -18,9 +18,10 @@ import { payByCard } from '@/lib/actions/card.actions';
 import { placeOrder } from '@/lib/actions/order.actions';
 import { dropOrdered } from '@/lib/cart';
 import { CHECKOUT_PAYMENTS, FREE_DELIVERY_FROM } from '@/lib/constants';
+import { toMono } from '@/lib/to-mono';
 import { formatHryvnias } from '@/lib/utils';
 import { parseOrderForm } from '@/lib/validators';
-import { Link, useRouter } from '@/i18n/navigation';
+import { getPathname, Link, useRouter } from '@/i18n/navigation';
 import type {
   CartLine,
   DeliveryAnswer,
@@ -87,7 +88,7 @@ export const sendOrder = async (
   const paid = await payByCard(placed.token, parsed.data.email ?? '').catch(
     () => undefined,
   );
-  return paid?.status === 'pay' ? paid : placed;
+  return paid?.status === 'pay' ? { ...paid, token: placed.token } : placed;
 };
 
 // The checkout under the cart's lines. Submitted by hand rather than through `action`: React resets
@@ -131,20 +132,24 @@ const CheckoutForm = ({
     if (state.status === 'invalid')
       form.current?.querySelector<HTMLElement>('[aria-invalid=true]')?.focus();
     if (state.status === 'changed') onChanged?.();
+    if (state.status !== 'placed' && state.status !== 'pay') return;
     const ordered = lines.map(({ id }) => id);
+    const thanks = { pathname: '/cart/thanks', query: { t: state.token } };
     if (state.status === 'pay') {
-      // Off to monobank's page: the ordered lines leave the cart as this page goes.
+      // Off to monobank's page: the ordered lines leave the cart as this page goes, and «Back» from
+      // there leads to the order, with its payment to go on with, not to the cart it emptied.
       window.addEventListener('pagehide', () => dropOrdered(ordered), {
         once: true,
       });
-      window.location.assign(state.url);
+      window.history.replaceState(
+        null,
+        '',
+        getPathname({ href: thanks, locale }),
+      );
+      toMono(state.url);
       return;
     }
-    if (state.status !== 'placed') return;
-    router.replace({
-      pathname: '/cart/thanks',
-      query: { t: state.token },
-    });
+    router.replace(thanks);
     // The ordered lines leave the cart as the page is left: sooner, it would empty under the form.
     return () => dropOrdered(ordered);
     // `lines` and `onChanged` follow the cart; the work is for a new answer only.

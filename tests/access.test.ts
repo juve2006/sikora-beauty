@@ -299,16 +299,19 @@ describe('consultation requests', () => {
     },
   );
 
-  // monobank's invoice: staff read it, and only the server writes it.
-  it('a role reads the invoice and nobody changes it', () => {
-    const { read, update } = fieldAccess(Orders.fields, 'monoInvoiceId');
-    expect(
-      [owner, cosmetologist, shopper, null].map((user) => run(read, user)),
-    ).toEqual([true, true, false, false]);
-    expect(
-      [owner, cosmetologist, shopper, null].map((user) => run(update, user)),
-    ).toEqual([false, false, false, false]);
-  });
+  // monobank's invoice and its page: staff read them, and only the server writes them.
+  it.each(['monoInvoiceId', 'monoPageUrl'])(
+    'a role reads %s and nobody changes it',
+    (name) => {
+      const { read, update } = fieldAccess(Orders.fields, name);
+      expect(
+        [owner, cosmetologist, shopper, null].map((user) => run(read, user)),
+      ).toEqual([true, true, false, false]);
+      expect(
+        [owner, cosmetologist, shopper, null].map((user) => run(update, user)),
+      ).toEqual([false, false, false, false]);
+    },
+  );
 
   // Nova Poshta's waybill: a shopper reads none of it; the number alone is the manager's to type.
   it('a role reads the waybill, and changes only its number', () => {

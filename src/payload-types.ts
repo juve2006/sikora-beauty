@@ -624,6 +624,10 @@ export interface Order {
   status: 'new' | 'confirmed' | 'shipped' | 'completed' | 'cancelled';
   paymentStatus: 'awaiting' | 'paid' | 'failed' | 'refunded';
   monoInvoiceId?: string | null;
+  /**
+   * Можна надіслати покупцеві, поки рахунок відкритий (зазвичай добу).
+   */
+  monoPageUrl?: string | null;
   waybillNumber?: string | null;
   waybillRequestedAt?: string | null;
   deliveryCode?: string | null;
@@ -1160,6 +1164,7 @@ export interface OrdersSelect<T extends boolean = true> {
   status?: T;
   paymentStatus?: T;
   monoInvoiceId?: T;
+  monoPageUrl?: T;
   waybillNumber?: T;
   waybillRequestedAt?: T;
   deliveryCode?: T;

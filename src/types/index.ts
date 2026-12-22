@@ -58,7 +58,7 @@ export type OrderState =
   | { status: 'idle' | 'failed' | 'changed' }
   | { status: 'invalid'; errors: Partial<Record<OrderField, string[]>> }
   | { status: 'placed'; number: number; token: string }
-  | { status: 'pay'; url: string };
+  | { status: 'pay'; url: string; token: string };
 // `payByCard`'s answer: the page to pay on; the order's payment turned to a link the manager sends,
 // as its first invoice was not made; or no page — nothing to pay any more, an old invoice still
 // alive, or a new one not made or not kept.

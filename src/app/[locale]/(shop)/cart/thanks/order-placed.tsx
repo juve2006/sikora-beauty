@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 import CopyButton from './copy-button';
+import PayLink from './pay-link';
 import RetryForm from './retry-form';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
@@ -10,10 +11,11 @@ type Props = {
   number?: number;
   // A transfer's: the store's account and the sum to send.
   transfer?: { details: PaymentDetails; total: number };
-  // A card's, back from monobank: paid, waiting for the bank, or not paid; and where the page is,
-  // to look again while it waits.
-  card?: 'paid' | 'waiting' | 'failed';
+  // A card's, back from monobank: paid, not paid yet, waiting for the bank, or failed; where the page
+  // is, to look again while it waits; and monobank's page, to go on with an invoice still open.
+  card?: 'paid' | 'open' | 'waiting' | 'failed';
   again?: string;
+  payUrl?: string;
   // A card that may be tried again: the order's secret, and the address to start from.
   retry?: { token: string; email?: string };
   // A payment by a link the manager sends — chosen, or what a card became without its invoice.
@@ -23,7 +25,15 @@ type Props = {
 // The thanks for an order: its number when the page found the order, and what happens next — for a
 // transfer, where to send the money, each detail with its own copy button; for a card, whether it
 // paid, and another try when it did not.
-const OrderPlaced = ({ number, transfer, card, again, retry, link }: Props) => {
+const OrderPlaced = ({
+  number,
+  transfer,
+  card,
+  again,
+  payUrl,
+  retry,
+  link,
+}: Props) => {
   const t = useTranslations('Checkout');
   const c = useTranslations('Cart');
   const p = useTranslations('Product');
@@ -84,6 +94,7 @@ const OrderPlaced = ({ number, transfer, card, again, retry, link }: Props) => {
             {card
               ? {
                   paid: t('cardPaid'),
+                  open: t('cardOpen'),
                   waiting: t('cardWaiting'),
                   failed: retry ? t('cardFailedRetry') : t('cardFailed'),
                 }[card]
@@ -99,6 +110,7 @@ const OrderPlaced = ({ number, transfer, card, again, retry, link }: Props) => {
             <a href={again}>{t('refresh')}</a>
           </Button>
         )}
+        {payUrl && <PayLink url={payUrl} leading={card === 'open'} />}
         <Button asChild variant="outline">
           <Link href="/brands">{c('brands')}</Link>
         </Button>

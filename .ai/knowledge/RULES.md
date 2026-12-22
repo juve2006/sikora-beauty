@@ -24,8 +24,9 @@ Nothing below is built yet; "checked by" names the check each rule gets once cod
   failed payment wait again; a mistaken mark is told in the manager's note, never taken back. A
   card's is changed only by monobank's word, the owner's never: its webhook, the shopper's return
   and the daily cron each write it by `settle`, one statement that asks the table of the row, and
-  only the one that moved it tells Telegram. (adr-20261106-transfer-to-the-store-account,
-  adr-20261106-card-payment-on-monobanks-page, adr-20261109-card-reconciliation; checked by:
+  only the one that moved it tells Telegram — of money for a cancelled order, that it goes back.
+  (adr-20261106-transfer-to-the-store-account, adr-20261106-card-payment-on-monobanks-page,
+  adr-20261109-card-reconciliation, adr-20261222-card-payment-goes-on-with-the-same-invoice; checked by:
   `canMovePayment` in the `beforeChange` hook `keepPaymentForward`, `movesTo` in `settle`, Vitest in
   `tests/orders.test.ts` and `tests/monobank.test.ts`)
 - An order is created only by `placeOrder`, after the form's Zod schema, Turnstile and repricing:
@@ -34,7 +35,8 @@ Nothing below is built yet; "checked by" names the check each rule gets once cod
   admin role reads every order and prints its documents, and a shopper reads only their own, without
   the manager's note and without its documents; nobody
   reads its return token, which only the thank-you page looks an order up by; nobody changes its
-  monobank invoice, which only staff read; only the owner deletes one.
+  monobank invoice or the page it is paid on, which only staff read, and the page also whoever holds the
+  return token while the order is new or confirmed and waits to be paid; only the owner deletes one.
   (adr-20261101-cart-and-checkout, adr-20261103-customer-accounts,
   adr-20261106-transfer-to-the-store-account, adr-20261106-card-payment-on-monobanks-page,
   adr-20261109-waybills-and-prepayment-only-start, adr-20261213-order-documents-printed-from-the-admin;
@@ -64,8 +66,10 @@ Nothing below is built yet; "checked by" names the check each rule gets once cod
 - The checkout takes no cash on delivery: `orderRequest` refuses `cod` from any request.
   (adr-20261109-waybills-and-prepayment-only-start; checked by: Vitest in `tests/orders.test.ts`)
 - A card's invoice gives way to a new one only once mono itself says it was refused or expired, and
-  an invoice not saved on the order as it was read is never paid. (adr-20261109-card-reconciliation;
-  checked by: Vitest on `payByCard` in `tests/monobank.test.ts`)
+  an invoice not saved on the order as it was read is never paid. A shopper who left an open invoice
+  goes on with that same one. (adr-20261109-card-reconciliation,
+  adr-20261222-card-payment-goes-on-with-the-same-invoice; checked by: Vitest on `payByCard` in
+  `tests/monobank.test.ts`, `tests/e2e/checkout.spec.ts`)
 - Paying ahead — a transfer to the store's account, and online card payment — is offered only when
   every order line is in stock, and `placeOrder` refuses it otherwise. (adr-20261028-two-step-launch,
   adr-20261106-transfer-to-the-store-account, adr-20261106-card-payment-on-monobanks-page; checked
@@ -156,8 +160,8 @@ Nothing below is built yet; "checked by" names the check each rule gets once cod
 - The storefront reads Payload's Local API with `overrideAccess: false`. The Local API skips access
   control by default, so without it a page would show drafts. Four reads skip it, explicitly, each
   by a token only its holder has. Three go by an order's return token: `getPlacedOrder`, the thank-you
-  page's, which selects the order's number, sum, payment, statuses and whether it has a monobank
-  invoice, and nothing a shopper typed; `payByCard`, which selects the sum, the lines, the
+  page's, which selects the order's number, sum, payment, statuses, whether it has a monobank invoice
+  and the page that is paid on, and nothing a shopper typed; `payByCard`, which selects the sum, the lines, the
   payment, both statuses, the invoice and the language to make mono's invoice; and `checkCard`, which
   selects only the invoice, to ask mono of it. `waitingLetter`, the
   letter's page's, goes by an account's letter token and selects only the email the letter went to,

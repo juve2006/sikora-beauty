@@ -325,6 +325,8 @@
     "placedNoNumber": "Order received",
     "placedText": "A manager will call you soon to confirm the order and delivery.",
     "cardPaid": "Payment received. A manager will call you to confirm the dispatch.",
+    "cardOpen": "Your order is not paid yet. The invoice is still open: go on with the payment on monobank’s page.",
+    "cardContinue": "Continue to payment",
     "cardWaiting": "Waiting for the bank to confirm — usually a minute. Refresh the page to see whether the payment went through.",
     "cardFailed": "The payment did not go through. A manager will call you and help you pay.",
     "cardFailedRetry": "The payment did not go through. Try again or wait for a manager's call.",

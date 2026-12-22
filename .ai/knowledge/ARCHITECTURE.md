@@ -313,9 +313,10 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
   stock (`canPrepay`); `placeOrder` checks both again. A card on monobank's page is offered on the
   same terms while `MONO_TOKEN` is set; the form then asks for the receipt's address and, once the
   order is placed, pays it through Payments (below). `/cart/thanks?t=<token>` reads the order's
-  number, sum and payment by its token (`getReturnedOrder`, which first asks mono of a card still
-  waiting) and, for a transfer neither paid nor cancelled, shows the details with copy buttons; for
-  a card, whether it paid, waits for the bank or failed, with another try while it may have one;
+  number, sum and payment by its token (`getReturnedOrder`, which first asks mono of a card that may yet
+  be paid) and, for a transfer neither paid nor cancelled, shows the details with copy buttons; for
+  a card, whether it paid; is not paid yet or waits for the bank, with mono's page to go on with; or
+  failed, with another try while it may have one;
   without a known token it names no order. The `orders` collection (admin group
   «Продажі»): no role creates one through the API, the snapshot and what the shopper sent are
   read-only, the status and the payment status move forward only (`canMoveStatus`,
@@ -381,15 +382,17 @@ The walking skeleton: one Next.js 16 application with Payload 3 inside it, on Po
 - **Payments** — a card paid on monobank acquiring's page right after the order
   (adr-20261106-card-payment-on-monobanks-page). The checkout calls the server action `payByCard`
   (`card.actions.ts`) with the order's return token: `src/lib/monobank.ts` makes the invoice for the
-  database's sum with the basket for Checkbox's receipt, the order keeps `monoInvoiceId`, and the
-  browser goes to mono; no invoice turns the payment into a link the manager sends. mono's webhook,
+  database's sum with the basket for Checkbox's receipt, the order keeps `monoInvoiceId` and the page it
+  is paid on (`monoPageUrl`), and the browser goes to mono, «Back» from where leads to the thank-you
+  page (`toMono`, adr-20261222-card-payment-goes-on-with-the-same-invoice); no invoice turns the payment into a link the manager sends. mono's webhook,
   `POST /api/mono/webhook`, is a root endpoint of Payload from the same module, registered in
   `payload.config` and past the site password: its signature first, then `settle` moves the order's
   payment status in one conditional statement, past `keepPaymentForward`, which refuses anyone
   changing a card's through Payload; `movesTo` (`src/lib/orders.ts`) names where from. A webhook may
   be lost, so mono is also asked (`invoiceStatus`), by the same `settle`: on the shopper's way back
   (`getReturnedOrder`, three seconds) and by `GET /api/mono/reconcile`, a daily Vercel cron with
-  `CRON_SECRET`, also past the password (adr-20261109-card-reconciliation). A card that failed, or
+  `CRON_SECRET`, also past the password (adr-20261109-card-reconciliation), of cards that wait and of
+  failed ones whose order changed in the last two days. Money for a cancelled order is told in Telegram as money to give back. A card that failed, or
   got no invoice, may be tried again from the thank-you page (`RetryForm`, `payByCard`). `MONO_TOKEN`
   is optional; e2e points `MONO_API_URL` at `tests/e2e/mono-stub.mjs`.
 - **Notify** — `src/lib/telegram.ts`: plain-text messages to the owner's Telegram group
@@ -460,7 +463,8 @@ it too, as the AI draft's (`ai-draft-call.ts`) — its schemas in
   `account.actions.ts`, `customer.actions.ts`, `src/lib/auth-writes.ts`, `src/lib/email.ts`,
   `src/lib/google.ts`) — built (above). It meets orders in one field,
   `orders.customer`: `placeOrder` fills it from `currentCustomer`, `myOrders` reads it.
-- **Payments** (`src/lib/monobank.ts`, `card.actions.ts`, `checkCard` in `payment.actions.ts`) —
+- **Payments** (`src/lib/monobank.ts`, `src/lib/to-mono.ts`, `card.actions.ts`, `checkCard` in
+  `payment.actions.ts`) —
   monobank invoices, the webhook and reconciliation are built (above). Depends on orders: it reads and writes orders, and orders only know that a payment provider moves a card's
   payment status.
 - **Delivery** (`src/lib/novaposhta.ts`, `delivery.actions.ts`, `src/components/admin/waybill-*`) —
@@ -499,7 +503,9 @@ it too, as the AI draft's (`ai-draft-call.ts`) — its schemas in
 3. **Card payment (launch step 2).** Order fully in stock → a monobank invoice → redirect →
    signed webhook → verify → idempotent forward-only status change → Checkbox issues the fiscal
    receipt on monobank's side; the shopper's return and a daily cron reconcile invoices without a
-   webhook (adr-20261106-card-payment-on-monobanks-page, adr-20261109-card-reconciliation).
+   webhook, and a shopper who left goes on with the same invoice
+   (adr-20261106-card-payment-on-monobanks-page, adr-20261109-card-reconciliation,
+   adr-20261222-card-payment-goes-on-with-the-same-invoice).
 
 ### Deployment
 

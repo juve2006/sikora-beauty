@@ -12,7 +12,7 @@ import {
   invoiceStatus,
   settle,
 } from '@/lib/monobank';
-import { basketOrder, cardRetryable } from '@/lib/orders';
+import { basketOrder, cardRetryable, going } from '@/lib/orders';
 import { cardMessage, sendTelegram } from '@/lib/telegram';
 import { whatFailed } from '@/lib/utils';
 import { cardPayment } from '@/lib/validators';
@@ -23,8 +23,9 @@ import { cardPayment } from '@/lib/validators';
 // An invoice before another: mono is asked first what became of it, as it may be paid after all, or
 // still open — and only one it refused or let expire gives way. When mono makes no first invoice the
 // order is kept and its payment becomes a link the manager sends, and the manager is told; on another
-// try it stays failed, with the shopper able to try once more. An invoice is saved by one statement
-// on the order as it was read: of two tabs one keeps its invoice, and one not kept is never paid.
+// try it stays failed, with the shopper able to try once more. An invoice is saved with its page by one
+// statement on the order as it was read: of two tabs one keeps its invoice, and one not kept is never
+// paid.
 export async function payByCard(
   token: string,
   email: string,
@@ -96,6 +97,7 @@ export async function payByCard(
       collection: 'orders',
       data: {
         monoInvoiceId: invoice.invoiceId,
+        monoPageUrl: invoice.pageUrl,
         paymentStatus: 'awaiting',
         updatedAt: new Date().toISOString(),
       },
@@ -103,7 +105,7 @@ export async function payByCard(
       where: {
         and: [
           { id: { equals: order.id } },
-          { status: { in: ['new', 'confirmed'] } },
+          { status: { in: going } },
           { paymentStatus: { equals: order.paymentStatus } },
           {
             monoInvoiceId: order.monoInvoiceId

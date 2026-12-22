@@ -196,6 +196,9 @@ Production moves to Hetzner + Coolify behind Cloudflare before launch (roadmap i
   without spaces on the clipboard. With `MONO_TOKEN` set, «Карткою на сайті» is offered too and
   asks for an email; the order opens mono's page with its sum, and a paid test card comes back to
   «Оплату отримано», the order «Оплачено» in `/admin` and «Оплачено карткою» in the Telegram group.
+  «Back» from mono's page, on a phone too, leads to «Замовлення ще не оплачене», whose «Продовжити
+  оплату» opens the same page. Two things mono's documentation leaves open are worth a look with a test
+  token: whether that page opens again, and whether it takes another card after a refused one.
 - At `/account`, a new account gets its letter, in the language it registered in; its link opens the
   sign-in form, and the account's password there confirms the email and leads to the home page.
   Signed in, an order shows in «Кабінет» and in `/admin` → Замовлення, with its «Покупець». The owner signs in at the same form and lands in

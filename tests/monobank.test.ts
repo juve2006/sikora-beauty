@@ -173,6 +173,27 @@ describe("monobank's webhook", () => {
     );
   });
 
+  // Task `card-return`: an invoice outlives a cancelled order for a day, and its money goes back.
+  it('tells the manager to give back the money of a cancelled order', async () => {
+    vi.stubEnv('TELEGRAM_BOT_TOKEN', 'bot');
+    vi.stubEnv('TELEGRAM_CHAT_ID', '1');
+    payload.db.updateOne.mockResolvedValue({
+      id: 17,
+      total: 249100,
+      status: 'cancelled',
+    });
+    expect(await monobank.settle(payload as never, 'inv-1', 'success')).toBe(
+      true,
+    );
+    await afterTheAnswer();
+    const [[, telegram], ...more] = asked('/botbot/sendMessage');
+    expect(more).toEqual([]);
+    const { text } = JSON.parse(telegram.body);
+    expect(text).toContain('СКАСОВАНЕ замовлення №17');
+    expect(text).toContain('поверніть гроші');
+    expect(text).toContain('/admin/collections/orders/17');
+  });
+
   it('marks a refused card failed', async () => {
     await send({ invoiceId: 'inv-1', status: 'failure' });
     expect(payload.db.updateOne).toHaveBeenCalledWith(
@@ -312,7 +333,8 @@ describe("monobank's reconciliation", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'], now: NOW });
     vi.stubEnv('CRON_SECRET', SECRET);
-    payload.find.mockResolvedValue({
+    // The invoices still waiting, then those of failed orders.
+    payload.find.mockResolvedValue({ docs: [] }).mockResolvedValueOnce({
       docs: [
         { id: 1, monoInvoiceId: 'inv-1' },
         { id: 2, monoInvoiceId: 'inv-2' },
@@ -320,6 +342,8 @@ describe("monobank's reconciliation", () => {
     });
     vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
+  // `clearAllMocks` keeps an answer nobody took.
+  afterEach(() => payload.find.mockReset());
 
   it('answers 401 and reads nothing without the right secret', async () => {
     for (const header of [undefined, `Bearer ${SECRET}x`, SECRET, 'Basic abc'])
@@ -369,6 +393,41 @@ describe("monobank's reconciliation", () => {
     );
   });
 
+  // Task `card-return`: a `success` after a `failure` whose webhook was lost.
+  it('asks of the failed cards that changed in the last two days too, in places of their own', async () => {
+    invoiceNow = 'success';
+    payload.find
+      .mockReset()
+      .mockResolvedValueOnce({ docs: [{ id: 1, monoInvoiceId: 'inv-1' }] })
+      .mockResolvedValueOnce({ docs: [{ id: 3, monoInvoiceId: 'inv-3' }] });
+    payload.db.updateOne.mockResolvedValue({ id: 3, total: 100 });
+    const response = await run(`Bearer ${SECRET}`);
+
+    expect(await response.json()).toEqual({ checked: 2, moved: 2 });
+    expect(payload.find).toHaveBeenCalledTimes(2);
+    expect(payload.find).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        collection: 'orders',
+        where: {
+          and: [
+            { payment: { equals: 'card' } },
+            { paymentStatus: { equals: 'failed' } },
+            { monoInvoiceId: { exists: true } },
+            { updatedAt: { less_than: '2026-11-09T02:50:00.000Z' } },
+            { updatedAt: { greater_than: '2026-11-07T03:00:00.000Z' } },
+          ],
+        },
+        sort: 'updatedAt',
+        limit: 20,
+        overrideAccess: true,
+        select: { monoInvoiceId: true },
+      }),
+    );
+    expect(payload.db.updateOne).toHaveBeenCalledWith(
+      moved('inv-3', 'paid', ['awaiting', 'failed']),
+    );
+  });
+
   it('goes on past an invoice mono cannot answer for, and logs no more than what failed', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     fetch.mockImplementation(async (url) =>
@@ -405,33 +464,41 @@ describe('checkCard', () => {
   });
 
   // The webhook lands while mono is asked: this statement finds nothing, and the page still says paid.
-  it('reads the order again after asking mono, whoever moved it', async () => {
+  it('reads the order after asking mono, whoever moved it', async () => {
     invoiceNow = 'success';
     payload.db.updateOne.mockResolvedValue(null);
     payload.find
-      .mockResolvedValueOnce({ docs: [waiting] })
       .mockResolvedValueOnce({ docs: [{ monoInvoiceId: 'inv-1' }] })
       .mockResolvedValueOnce({ docs: [{ ...waiting, paymentStatus: 'paid' }] });
     expect(await getReturnedOrder(token)).toMatchObject({
       paymentStatus: 'paid',
+      invoiceOpen: false,
     });
   });
 
-  it('asks mono nothing on the way back when the card does not wait', async () => {
-    for (const other of [
-      { paymentStatus: 'paid' },
-      { status: 'cancelled' },
-      { monoInvoiceId: null },
-      { payment: 'transfer' },
-    ]) {
-      payload.find.mockResolvedValueOnce({ docs: [{ ...waiting, ...other }] });
-      await getReturnedOrder(token);
-    }
-    expect(payload.find).toHaveBeenCalledTimes(4);
-    expect(fetch).not.toHaveBeenCalled();
-  });
+  // Task `card-return`: whether the shopper has yet to pay, or the bank has yet to answer.
+  it.each([
+    ['created', { monoPageUrl: 'https://pay.mbnk.biz/inv-1' }, true],
+    ['processing', { monoPageUrl: 'https://pay.mbnk.biz/inv-1' }, false],
+    ['hold', { monoPageUrl: 'https://pay.mbnk.biz/inv-1' }, false],
+    // Placed before the page was kept: there is nothing to go on with.
+    ['created', { monoPageUrl: null }, false],
+  ])(
+    'says whether an invoice is open to go on with: %s, %o',
+    async (status, page, invoiceOpen) => {
+      invoiceNow = status;
+      payload.find
+        .mockResolvedValueOnce({ docs: [{ monoInvoiceId: 'inv-1' }] })
+        .mockResolvedValueOnce({ docs: [{ ...waiting, ...page }] });
+      expect(await getReturnedOrder(token)).toMatchObject({
+        paymentStatus: 'awaiting',
+        invoiceOpen,
+      });
+    },
+  );
 
-  it('moves a card still waiting by what mono says in three seconds, as the webhook would', async () => {
+  // One that failed too: it may be paid since, on the same invoice, and the webhook lost.
+  it('moves a card not paid yet by what mono says in three seconds, as the webhook would', async () => {
     invoiceNow = 'success';
     payload.db.updateOne.mockResolvedValue({ id: 17, total: 249100 });
     const timeout = vi.spyOn(AbortSignal, 'timeout');
@@ -446,7 +513,7 @@ describe('checkCard', () => {
           and: [
             { returnToken: { equals: token } },
             { payment: { equals: 'card' } },
-            { paymentStatus: { equals: 'awaiting' } },
+            { paymentStatus: { in: ['awaiting', 'failed'] } },
             { status: { not_equals: 'cancelled' } },
             { monoInvoiceId: { exists: true } },
           ],
@@ -494,6 +561,7 @@ describe('payByCard', () => {
     collection: 'orders',
     data: {
       monoInvoiceId: 'inv-1',
+      monoPageUrl: 'https://pay.mbnk.biz/inv-1',
       paymentStatus: 'awaiting',
       updatedAt: expect.any(String),
     },
@@ -637,6 +705,14 @@ describe('payByCard', () => {
 
   it('logs which fields of mono’s answer did not hold', async () => {
     const error = await logged(Response.json({ invoiceId: 'a' }));
+    expect(error).toHaveBeenCalledWith('monobank:', 'invalid: pageUrl');
+  });
+
+  // The address is kept and becomes a link on the thank-you page.
+  it('takes no page to pay on but a web address', async () => {
+    const error = await logged(
+      Response.json({ invoiceId: 'a', pageUrl: 'javascript:alert(1)' }),
+    );
     expect(error).toHaveBeenCalledWith('monobank:', 'invalid: pageUrl');
   });
 

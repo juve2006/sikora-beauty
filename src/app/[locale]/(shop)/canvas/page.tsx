@@ -1306,7 +1306,22 @@ const CanvasPage = async ({ params }: Props) => {
                 <OrderPlaced number={1042} card="paid" />
               </div>
             </Specimen>
+            <Specimen label="a card, not paid yet">
+              <div>
+                <OrderPlaced number={1042} card="open" payUrl="?" />
+              </div>
+            </Specimen>
             <Specimen label="a card, waiting for the bank">
+              <div>
+                <OrderPlaced
+                  number={1042}
+                  card="waiting"
+                  again="?"
+                  payUrl="?"
+                />
+              </div>
+            </Specimen>
+            <Specimen label="a card, waiting, its page unknown">
               <div>
                 <OrderPlaced number={1042} card="waiting" again="?" />
               </div>

@@ -86,18 +86,19 @@ export const orderMessage = (order: Order, siteUrl: URL) =>
     siteUrl,
   );
 
-// What became of a card's payment: paid or failed, as monobank says, or an invoice mono
-// did not make, so the manager sends a link. The number and the sum only: the order's own message
-// carries the rest.
+// What became of a card's payment: paid or failed, as monobank says; paid for an order already
+// cancelled, so the money goes back by hand; or an invoice mono did not make, so the manager sends a
+// link. The number and the sum only: the order's own message carries the rest.
 export const cardMessage = (
   order: Pick<Order, 'id' | 'total'>,
-  event: 'paid' | 'failed' | 'link',
+  event: 'paid' | 'paidCancelled' | 'failed' | 'link',
   siteUrl: URL,
 ) =>
   withLink(
     [
       {
         paid: `Оплачено карткою: замовлення №${order.id}, ${formatHryvnias(order.total)} грн`,
+        paidCancelled: `Оплачено карткою СКАСОВАНЕ замовлення №${order.id}, ${formatHryvnias(order.total)} грн: поверніть гроші в кабінеті mono`,
         failed: `Оплата карткою не пройшла: замовлення №${order.id}, ${formatHryvnias(order.total)} грн`,
         link: `Рахунок mono не створився: замовлення №${order.id} — надішліть посилання`,
       }[event],
